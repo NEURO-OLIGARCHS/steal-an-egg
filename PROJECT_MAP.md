@@ -1,0 +1,22 @@
+# Project map
+
+Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. The 32 runtime sources in `src/` mirror Studio. No automatic file sync.
+
+| Location | Responsibility |
+| --- | --- |
+| ReplicatedStorage.Content.Biomes | One configuration per stable biome ID |
+| Content.Creatures, Calendar | Permanent species registry and scheduled events |
+| Content.Models, Sculpt, Sculptures | Mesh loading, painting and individual definitions |
+| ReplicatedStorage.Library | Curated meshes, portraits, mineral models, icons and scenery |
+| ReplicatedStorage.Amount, Balance | Decimal arithmetic, phases, prices and content registration |
+| ReplicatedStorage.Specimens, RanchStyle, Cutter | Actor and fossil factories, pens and drill visuals |
+| ReplicatedStorage.Interface, Motion | HUD, index, stores, effects and animation |
+| StarterPlayer.StarterPlayerScripts.ExpeditionClient | Input, targeting, training and local atmosphere |
+| ServerScriptService.Ranch | Authoritative loop, rewards, inventory and remote handling |
+| ServerScriptService.Profiles, Rankings | Profile migration, leases, saves and global scores |
+| ServerScriptService.Guardians, Events | Pursuit and special deposits |
+| Workspace.Expedition | Built terrain, biomes, pens, stalls, fossils and guardians |
+
+Run `src/BuildWorld.luau` in Edit only to regenerate the Expedition hierarchy after structural world changes. Move any manually placed custom art into the builder first. Run `src/BalanceCheck.luau` in Edit for diagnostics. Neither script ships at runtime.
+
+See CONTENT_GUIDE.md for edits, GAME_DESIGN.md for tuning, ASSET_CATALOG.md for new assets, ASSETS.md for legacy store credits and reviews/ for Studio captures.

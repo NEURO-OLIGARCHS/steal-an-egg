@@ -1,0 +1,77 @@
+local C=require(game.ReplicatedStorage.Balance)
+local V=Vector3.new
+local function transition(g,name,now)
+    g.phase=name
+    g.since=now
+    g.model:SetAttribute("State",name)
+end
+return function(world,states,character,onCatch)
+    local group={}
+    for i,zone in C.Zones do
+        local m=world.Guardians[tostring(i)]
+        local home=m:GetPivot()
+        group[i]={model=m,home=home,pos=home.Position,phase="Idle",since=0,speed=0,zone=zone}
+        m:SetAttribute("BasePose",home)
+    end
+    local function target(g,i)
+        local best,dist,goal=nil,math.huge,nil
+        for p,s in states do
+            if s.zone~=i then continue end
+            local root=character(p)
+            if not root or root.Position.Z>=0 then continue end
+            local point=V(root.Position.X,g.pos.Y,root.Position.Z)
+            local length=(point-g.pos).Magnitude
+            if length<dist then best,dist,goal=p,length,point end
+        end
+        return best,dist,goal
+    end
+    local function move(g,goal,dt)
+        local delta=goal-g.pos
+        if delta.Magnitude<.15 then return end
+        local dir=delta.Unit
+        g.pos+=dir*math.min(delta.Magnitude,g.speed*dt)
+        g.model:SetAttribute("BasePose",CFrame.lookAt(g.pos,g.pos-dir))
+    end
+    local function step(g,i,dt,now)
+        local z=g.zone
+        local age=now-g.since
+        if g.phase=="Attack" then
+            if age>=.54 then transition(g,"Recovery",now) end
+            return
+        end
+        local p,dist,goal=target(g,i)
+        if g.phase=="Recovery" then
+            g.speed=z.speed*1.35
+            move(g,g.home.Position,dt)
+            if age>=z.recovery then transition(g,"Return",now) end
+            return
+        end
+        if not p then
+            if g.phase=="Idle" then return end
+            if g.phase~="Return" then transition(g,"Return",now) end
+            g.speed=z.speed*1.45
+            move(g,g.home.Position,dt)
+            if (g.pos-g.home.Position).Magnitude<.2 then
+                g.pos=g.home.Position
+                g.model:SetAttribute("BasePose",g.home)
+                transition(g,"Idle",now)
+            end
+        elseif g.phase=="Idle" or g.phase=="Return" then
+            g.speed=0
+            transition(g,"Alert",now)
+        elseif g.phase=="Alert" then
+            if age>=.38 then transition(g,"Chase",now) end
+        elseif g.phase=="Chase" then
+            g.speed=math.min(z.speed,g.speed+dt*z.accel)
+            if dist<=z.reach and states[p].deadline<=now then
+                transition(g,"Attack",now)
+                onCatch(p,states[p],i,z,now)
+            else
+                move(g,V(goal.X,goal.Y,math.min(-4,goal.Z)),dt)
+            end
+        end
+    end
+    return function(dt,now)
+        for i,g in group do step(g,i,dt,now) end
+    end
+end

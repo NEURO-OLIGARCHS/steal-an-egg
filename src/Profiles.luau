@@ -1,0 +1,89 @@
+local Http=game:GetService("HttpService")
+local Run=game:GetService("RunService")
+local studio=Run:IsStudio() or game.GameId==0
+local store=not studio and game:GetService("DataStoreService"):GetDataStore("Excavation_1")
+local C=require(game.ReplicatedStorage.Balance)
+local N=require(game.ReplicatedStorage.Amount)
+local Profiles={}
+local function defaults()
+    return {Version=1,Cash=0,Speed=0,Tier=1,Found={},Animals={},Runes={0,0,0,0,0,0},Rescues=0,Choices=0}
+end
+function Profiles.migrate(d)
+    assert(d.Version==1 or d.Version==2 or d.Version==3)
+    assert(type(d.Runes)=="table" and type(d.Animals)=="table" and type(d.Found)=="table")
+    d.Cash=N.read(d.Cash)
+    d.Speed=N.read(d.Speed)
+    if d.Version==1 then
+        d.Version=2
+        d.Ranch=1
+        while #d.Animals>C.RanchSlots[d.Ranch] do d.Ranch+=1 end
+        d.Mill=1
+        d.Trails=0
+        d.Trail=0
+        d.Drill=d.Tier
+        d.Bag={}
+        d.Claims={}
+        d.Variants={}
+        d.Carryover=0
+    end
+    d.Version=3
+    d.Playtime=d.Playtime or 0
+    d.Peak=d.Peak or d.Cash
+    for _,list in {d.Animals,d.Bag} do
+        for _,a in list do
+            a[3]=a[3] or 2
+            a[4]=a[4] or false
+            a[5]=a[5] or ""
+            assert(C.Sizes[a[3]] and C.Animals[a[1]] and C.Mutations[a[2]])
+            d.Variants["a"..a[1].."m"..a[2]]=true
+        end
+    end
+    assert(C.RanchSlots[d.Ranch]>=#d.Animals and C.Drills[d.Tier] and C.Drills[d.Drill])
+    assert(d.Trails>=d.Trail and d.Trails<=#C.Trails and C.Economy[d.Mill])
+    assert(type(d.Claims)=="table")
+    return d
+end
+local function fresh() return Profiles.migrate(defaults()) end
+function Profiles.open(player)
+    local self={token=Http:GenerateGUID(false),key="User_"..player.UserId}
+    if studio then self.data=fresh() return self end
+    for attempt=1,4 do
+        local ok,value=pcall(function()
+            return store:UpdateAsync(self.key,function(old)
+                local data=old and Profiles.migrate(old) or fresh()
+                if data.Lease and data.Lease~=self.token and data.Expires>os.time() then return nil end
+                data.Lease=self.token
+                data.Expires=os.time()+155
+                return data
+            end)
+        end)
+        if ok and value and value.Lease==self.token then self.data=value return self end
+        task.wait(attempt)
+    end
+end
+function Profiles.save(self,release)
+    if studio then return true end
+    if release then self.closing=true end
+    while self.writing do task.wait(.1) end
+    if self.closed or (self.closing and not release) then return true end
+    self.writing=true
+    local snapshot=Http:JSONDecode(Http:JSONEncode(self.data))
+    if release then snapshot.Lease=nil snapshot.Expires=nil end
+    local success=false
+    for attempt=1,3 do
+        local ok,result=pcall(function()
+            return store:UpdateAsync(self.key,function(old)
+                if not old or old.Lease~=self.token then return nil end
+                if not release then snapshot.Expires=os.time()+155 end
+                return snapshot
+            end)
+        end)
+        if ok then success=result~=nil break end
+        task.wait(attempt)
+    end
+    self.writing=false
+    if success and release then self.closed=true end
+    if not success then warn("Save failed for",self.key) end
+    return success
+end
+return Profiles

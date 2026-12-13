@@ -1,0 +1,21 @@
+-- Permanent numerical keys. Retired entries remain resolvable for old profiles.
+return {
+    {"Galinha","Chickpea",1,1},{"LopBunny","Moss Bunny",2,2},{"minirex","Mini Rex",3,3},
+    {"Raposa","Fennec",4,3},{"sandwyrm","Sand Wyrm",5,4},{"Leao","Sun Lion",6,5},
+    {"icepuffin","Ice Puffin",7,4},{"Lobo","Aurora Wolf",8,5},{"glacierdrake","Frost Drake",9,6},
+    {"verdantstag","Emerald Stag",11,6},{"auroraowl","Nova Owl",12,6},
+    {"Ovelha","Cloud Sheep",2,1},{"Hyena","Dune Hyena",5,3},{"Panda","Snow Panda",10,5},
+    [15]={"Dewdrop","Dewdrop",1,1,"tilt"},
+    [16]={"Emberjaw","Emberjaw",3,3,"stomp"},
+    [17]={"Pompom","Pompom",4,2,"wobble"},
+    [18]={"Grumble","Grumble",6,4,"grump"},
+    [19]={"Pillowbun","Pillowbun",7,3,"hop"},
+    [20]={"Buttonberry","Buttonberry",8,4,"tilt"},
+    [21]={"Moonpurr","Moonpurr",9,4,"float"},
+    [22]={"CountPeep","CountPeep",9,5,"flap"},
+    [23]={"Ticktock","Ticktock",10,4,"clock"},
+    [24]={"Twizzle","Twizzle",10,5,"spring"},
+    [25]={"Wishwing","Wishwing",11,5,"flutter"},
+    [26]={"Orione","Orione",12,6,"float"},
+    [27]={"Eclipse","Eclipse",10,6,"float"},
+}

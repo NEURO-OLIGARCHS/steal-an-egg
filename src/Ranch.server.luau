@@ -1,0 +1,620 @@
+local Players=game:GetService("Players")
+local R=game.ReplicatedStorage
+local Run=game:GetService("RunService")
+local Http=game:GetService("HttpService")
+local C=require(R.Balance)
+local S=require(R.Specimens)
+local Profiles=require(script.Parent.Profiles)
+local W=workspace.Expedition
+local V,CF,hex=Vector3.new,CFrame.new,Color3.fromHex
+local random=Random.new()
+local states,occupied,loose={},{},{}
+local N=require(R.Amount)
+local Style=require(R.RanchStyle)
+local function folder(name)
+    local f=Instance.new("Folder",W)
+    f.Name=name
+    return f
+end
+local free=folder("Hatchlings")
+local residents=folder("Residents")
+local signal=Instance.new("RemoteEvent")
+signal.Name="ExpeditionSignal"
+local function clock() return workspace:GetServerTimeNow() end
+local function choose(list) return list[random:NextInteger(1,#list)] end
+local function notify(p,message,sound)
+    signal:FireClient(p,"Message",message,sound)
+end
+local function character(p)
+    local char=p.Character
+    local h=char and char:FindFirstChildOfClass("Humanoid")
+    local root=char and char:FindFirstChild("HumanoidRootPart")
+    if h and root and h.Health>0 then return root,h end
+end
+local function stats(p,state)
+    local d=state.profile.data
+    local income="0"
+    for _,a in d.Animals do income=N.add(income,C.rate(a)) end
+    state.income=N.scale(income,100+d.Runes[4]*35,100)
+    state.speed=state.slow and C.StartSpeed or C.walk(d.Speed,d.Runes[3])
+    state.power=N.scale(C.Drills[d.Tier][2],100+d.Runes[1]*30,100)
+    state.revision=(state.revision or 0)+1
+    p:SetAttribute("Revision",state.revision)
+    for k,v in {Speed=d.Speed,Effective=state.speed,Slow=state.slow or false,Power=state.power,Cash=d.Cash,Tier=d.Tier,
+        Drill=d.Drill,Income=state.income,Pen=state.slot,Selected=state.selected,Mill=d.Mill,Ranch=d.Ranch,Trail=d.Trail,Trails=d.Trails} do
+        p:SetAttribute(k,v)
+    end
+    for k,v in {Found=d.Found,Variants=d.Variants,Owned=d.Animals,Bag=d.Bag,Claims=d.Claims,Runes=d.Runes} do
+        p:SetAttribute(k,Http:JSONEncode(v))
+    end
+    local _,h=character(p)
+    if h then h.WalkSpeed=state.speed end
+end
+local function appearance(state)
+    local d=state.profile.data
+    Style.apply(state.pen,d.Ranch,d.Mill,d.Trail)
+end
+local function animal(a,pos,height)
+    local spec=C.Animals[a[1]]
+    local size=C.Sizes[a[3] or 2]
+    height*=size[2]
+    local m=S.creature(spec[1],pos,height)
+    m:SetAttribute("SizeId",a[3] or 2)
+    local mut=C.Mutations[a[2]]
+    local tint=a[2]>1 and mut[3] or C.Colors[spec[4]]
+    if a[2]>1 or spec[4]>=4 then
+        local glow=Instance.new("Highlight",m)
+        glow.FillColor=hex(tint)
+        glow.OutlineColor=hex(tint)
+        glow.FillTransparency=a[2]>1 and .57 or .9
+        glow.DepthMode=Enum.HighlightDepthMode.Occluded
+        local core=m:FindFirstChildWhichIsA("BasePart")
+        local effect=S.particles(core,tint,math.min(12,spec[4]+a[2]*2))
+        if a[2]==2 or a[2]==3 then
+            for _,part in m:GetChildren() do
+                if part:IsA("BasePart") and part.Name~="cubo_231e1e" and part.Color.R+part.Color.B+part.Color.G>.38 then
+                    part.Material=a[2]==2 and Enum.Material.Metal or Enum.Material.Glass
+                    part.Color=part.Color:Lerp(hex(tint),.52)
+                end
+            end
+        elseif a[2]==4 then
+            effect.Texture="rbxasset://textures/particles/smoke_main.dds"
+            effect.Acceleration=V(2,-4,0)
+            effect.RotSpeed=NumberRange.new(-95,95)
+            effect.SpreadAngle=Vector2.new(90,90)
+        end
+        if spec[4]>=5 or a[2]>1 then
+            local light=Instance.new("PointLight",core)
+            light.Color=hex(tint)
+            light.Brightness=1.5
+            light.Range=8
+        end
+    end
+    local gui=S.label(m,pos+V(0,height+2.55,0),(a[2]>1 and mut[1].." " or "")..spec[2],tint,58,194)
+    local badge=a[5] and a[5]~="" and "★ " or ""
+    gui.Detail.Text=badge..C.Tiers[spec[4]]..(size[1]~="" and " • "..size[1] or "")
+    gui.Detail.TextColor3=hex(C.Colors[spec[4]])
+    local value=gui.Title:Clone()
+    value.Name="Yield"
+    value.Text="$"..N.fmt(C.rate(a)).."/s"
+    value.Position=UDim2.fromScale(0,.63)
+    value.TextColor3=hex("7aff54")
+    value.Parent=gui
+    m:SetAttribute("Animal",a[1])
+    m:SetAttribute("Mutation",a[2])
+    return m
+end
+local function placeAnimal(state,i)
+    local a=state.profile.data.Animals[i]
+    local m=animal(a,Style.position(state.pen,i),3.2+C.Animals[a[1]][4]*.28)
+    m:PivotTo(m:GetPivot()*CFrame.Angles(0,math.pi,0))
+    m:SetAttribute("Owner",state.profile.key)
+    m.Name=state.slot.."_"..i
+    m.Parent=residents
+    state.models[i]=m
+end
+local function selectSlot(p,s,index)
+    local a=s.profile.data.Bag[index]
+    s.selected=a and index or 0
+    p:SetAttribute("CarrySize",a and a[3])
+    p:SetAttribute("Selected",s.selected)
+    p:SetAttribute("Variant",a and a[2])
+    p:SetAttribute("Carry",a and a[1])
+end
+local function clearCarry(p,state)
+    state.carry=nil
+    selectSlot(p,state,0)
+    state.zone=nil
+    p:SetAttribute("CarrySize",nil)
+    p:SetAttribute("Carry",nil)
+    p:SetAttribute("Variant",nil)
+    p:SetAttribute("Danger",nil)
+end
+local function home(p,state)
+    local root,h=character(p)
+    if not root then return end
+    clearCarry(p,state)
+    root.CFrame=CF(state.pen.Gate.Position+V(0,3.4,-9))
+    root.AssemblyLinearVelocity=Vector3.zero
+    h.WalkSpeed=state.speed
+    state.last=root.Position
+    state.credit=8
+end
+local function offer(p,state)
+    local d=state.profile.data
+    if d.Choices==0 and #d.Animals==0 then return end
+    local required=C.Milestones[d.Choices+1]
+    if state.offer or state.carry or not required or d.Rescues<required then return end
+    local choices={}
+    for _=1,3 do
+        local pool={}
+        for i,r in C.Runes do
+            if not table.find(choices,i) and d.Runes[i]<r[6] then
+                for j=1,r[5] do table.insert(pool,i) end
+            end
+        end
+        if #pool==0 then return end
+        table.insert(choices,choose(pool))
+    end
+    state.offer=choices
+    p:SetAttribute("Offer",Http:JSONEncode(choices))
+end
+local function join(p)
+    local profile=Profiles.open(p)
+    if not profile then p:Kick("Could not safely open your ranch. Please reconnect.") return end
+    if not p.Parent then Profiles.save(profile,true) return end
+    local slot=table.find(occupied,false)
+    if not slot then Profiles.save(profile,true) p:Kick("All eight ranches are occupied.") return end
+    occupied[slot]=true
+    local pen=W.Pens[tostring(slot)]
+    local state={profile=profile,slot=slot,models={},pen=pen,selected=0,training=0,lastRequest=0,nextHit=0,credit=10}
+    states[p]=state
+    pen.Owner.Sign.Title.Text=p.DisplayName.."'s Ranch"
+    appearance(state)
+    stats(p,state)
+    for i in profile.data.Animals do placeAnimal(state,i) end
+    local function spawned(char)
+        char:WaitForChild("HumanoidRootPart",10)
+        if p.Character==char and states[p] then home(p,state) end
+    end
+    p.CharacterAdded:Connect(spawned)
+    if p.Character then task.spawn(spawned,p.Character) end
+    offer(p,state)
+end
+local closing=0
+local function leave(p)
+    local state=states[p]
+    if not state then return end
+    states[p]=nil
+    occupied[state.slot]=false
+    state.pen.Owner.Sign.Title.Text="Open ranch"
+    Style.apply(state.pen,1,1,0)
+    for _,m in state.models do m:Destroy() end
+    closing+=1
+    Profiles.save(state.profile,true)
+    closing-=1
+end
+for i=1,#W.Pens:GetChildren() do occupied[i]=false end
+Players.PlayerAdded:Connect(join)
+Players.PlayerRemoving:Connect(leave)
+for _,p in Players:GetPlayers() do task.spawn(join,p) end
+game:BindToClose(function()
+    for p in states do task.spawn(leave,p) end
+    while closing>0 do task.wait(.1) end
+end)
+task.spawn(function()
+    while task.wait(54) do
+        for p,state in states do
+            task.spawn(function()
+                if not Profiles.save(state.profile,false) and states[p] then p:Kick("Ranch save interrupted. Reconnect to protect progress.") end
+            end)
+        end
+    end
+end)
+local function spawnAnimal(a,pos,zone,owner)
+    local height=3.4+C.Animals[a[1]][4]*.34
+    local m=animal(a,pos,height)
+    local info={animal=a,zone=zone,untilTime=clock()+C.Lifetime,pos=pos,owner=owner,release=clock()+C.Reserve}
+    loose[m]=info
+    m:SetAttribute("Expires",info.untilTime)
+    if owner then
+        m:SetAttribute("Reserved",owner.UserId)
+        m:SetAttribute("Release",info.release)
+    end
+    local gui=m.Marker.Info
+    gui.AlwaysOnTop=false
+    gui.Size=UDim2.fromOffset(194,106)
+    gui.Title.Position=UDim2.fromScale(0,.24)
+    gui.Title.Size=UDim2.fromScale(1,.27)
+    gui.Detail.Position=UDim2.fromScale(0,.51)
+    gui.Detail.Size=UDim2.fromScale(1,.22)
+    gui.Yield.Position=UDim2.fromScale(0,.72)
+    gui.Yield.Size=UDim2.fromScale(1,.27)
+    local timer=gui.Detail:Clone()
+    timer.Name="Time"
+    timer.Position=UDim2.fromScale(.47,0)
+    timer.Size=UDim2.fromScale(.22,.235)
+    timer.TextColor3=hex("82ebff")
+    timer.Text=C.Lifetime.."s"
+    timer.Parent=gui
+    local icon=Instance.new("ImageLabel",gui)
+    icon.BackgroundTransparency=1
+    icon.Image=R.Library.Icons:GetAttribute("Playtime")
+    icon.Size=UDim2.fromScale(.15,.235)
+    icon.Position=UDim2.fromScale(.31,0)
+    icon.ScaleType=Enum.ScaleType.Fit
+    m.Parent=free
+    task.delay(C.Lifetime,function()
+        if loose[m] then loose[m]=nil m:Destroy() end
+    end)
+end
+local refill=table.create(#C.Zones,0)
+local function valid(pos,zone)
+    local depth=-pos.Z-(zone-1)*C.Depth
+    if math.abs(pos.X)>45 or depth<8 or depth>C.Depth-8 then return false end
+    for _,other in W.Fossils:GetChildren() do
+        if (other:GetPivot().Position-pos).Magnitude<14 then return false end
+    end
+    for _,info in loose do if (info.pos-pos).Magnitude<6 then return false end end
+    return true
+end
+local function restore(anchor,zone)
+    for i=1,16 do
+        local pos=anchor+V(random:NextNumber(-C.Offset,C.Offset),0,random:NextNumber(-C.Offset,C.Offset))
+        if not valid(pos,zone) then continue end
+        local m=S.fossil(choose(C.Zones[zone].nodes),pos,zone)
+        m:SetAttribute("Born",clock())
+        m:SetAttribute("Anchor",anchor)
+        m.Parent=W.Fossils
+        return
+    end
+    task.delay(2,restore,anchor,zone)
+end
+local function mine(p,s,root,m)
+    if typeof(m)~="Instance" or m.Parent~=W.Fossils or s.carry or s.selected>0 or clock()<s.nextHit then return end
+    local pos=m:GetPivot().Position
+    if (pos-root.Position).Magnitude>C.Range or root.Position.Z>0 then return end
+    local d=s.profile.data
+    s.nextHit=clock()+C.Tick/(1+.2*d.Runes[2])
+    local crit=random:NextNumber()<.15*d.Runes[5]
+    local damage=crit and N.scale(s.power,2) or s.power
+    local echo=false
+    if d.Runes[1]>0 then
+        s.hits=((s.hits or 0)+1)%C.Echo.hits
+        echo=s.hits==0
+        if echo then damage=N.scale(damage,100+C.Echo.bonus,100) end
+    end
+    local current=m:GetAttribute("HP")
+    local hp=N.less(damage,current) and N.sub(current,damage) or "0"
+    m:SetAttribute("HP",hp)
+    local id,zone=m:GetAttribute("Kind"),m:GetAttribute("Zone")
+    local luck=1+8*d.Runes[6]/C.BaseOdds
+    if hp~="0" then
+        signal:FireAllClients("Hit",p,pos+V(0,2,0),id,hp,damage,crit,luck,0,0,nil,echo)
+        return
+    end
+    local anchor=m:GetAttribute("Anchor")
+    m:Destroy()
+    local roll=random:NextNumber(0,10000)
+    local variant=1
+    for i=2,#C.Mutations do
+        roll-=C.Mutations[i][4]*luck
+        if roll<0 then variant=i break end
+    end
+    local sizeRoll=random:NextInteger(1,10000)
+    local size=2
+    for i,entry in C.Sizes do
+        sizeRoll-=entry[4]
+        if sizeRoll<=0 then size=i break end
+    end
+    local a={choose(C.Rocks[id][5]),variant,size,false,C.Rocks[id].event or ""}
+    local duration,power,tint=C.reveal(a)
+    local deadlineAt=clock()+duration
+    local hatch={id=deadlineAt,pos=pos,finish=deadlineAt}
+    s.hatch=hatch
+    signal:FireAllClients("Hit",p,pos+V(0,2,0),id,hp,damage,crit,luck,duration,power,tint,echo,deadlineAt)
+    task.spawn(function()
+        while clock()<hatch.finish do task.wait(.025) end
+        if s.hatch==hatch then s.hatch=nil end
+        spawnAnimal(a,pos+V(pos.X>0 and -1 or 1,0,1.3),zone)
+    end)
+    if C.Rocks[id].event then return end
+    local deadline=math.max(clock()+C.Respawn,refill[zone])
+    refill[zone]=deadline+C.Refill/(C.Nodes-1)
+    task.delay(deadline-clock(),restore,anchor,zone)
+end
+local function pick(p,s,root,m)
+    local info=loose[m]
+    if not info or s.carry or s.selected>0 or clock()>=info.untilTime or root.Position.Z>=0 or (root.Position-info.pos).Magnitude>10 then return end
+    if info.owner and info.owner~=p and clock()<info.release then return end
+    if #s.profile.data.Bag>=C.BagLimit then notify(p,"Pack full • Place or trade in a pet","pop") return end
+    loose[m]=nil
+    m:Destroy()
+    s.carry=info.animal
+    s.zone=info.zone
+    s.deadline=clock()+C.Grace
+    p:SetAttribute("CarrySize",info.animal[3])
+    p:SetAttribute("Variant",info.animal[2])
+    p:SetAttribute("Danger",info.zone)
+    p:SetAttribute("Carry",info.animal[1])
+    signal:FireAllClients("Alert",info.zone,p)
+end
+local function secure(p,s)
+    local d=s.profile.data
+    local a=s.carry
+    table.insert(d.Bag,a)
+    if not d.Found[tostring(a[1])] then signal:FireClient(p,"Discovery",a[1]) end
+    d.Found[tostring(a[1])]=true
+    d.Variants["a"..a[1].."m"..a[2]]=true
+    d.Rescues+=1
+    s.carry=nil
+    s.zone=nil
+    p:SetAttribute("Danger",nil)
+    selectSlot(p,s,#d.Bag)
+    stats(p,s)
+    offer(p,s)
+    notify(p,"Secured!  Take your animal home","sparkle")
+end
+local function deposit(p,s,root,index)
+    local d=s.profile.data
+    if s.carry or s.selected==0 or index~=s.selected or (s.pen.Gate.Position-root.Position).Magnitude>12 then return end
+    if #d.Animals>=C.RanchSlots[d.Ranch] then notify(p,"Ranch full • Open Ranch to expand or swap","pop") return end
+    local a=table.remove(d.Bag,index)
+    table.insert(d.Animals,a)
+    placeAnimal(s,#d.Animals)
+    selectSlot(p,s,0)
+    stats(p,s)
+    notify(p,"New resident!  +$"..N.fmt(C.rate(a)).."/s","coin")
+    offer(p,s)
+end
+local function manage(p,s,root,index)
+    local d=s.profile.data
+    if not d.Animals[index] or (s.pen.Lawn.Position-root.Position).Magnitude>25 then return end
+    local at=s.selected
+    if at==0 and #d.Bag>=C.BagLimit then return end
+    local a=d.Animals[index]
+    s.models[index]:Destroy()
+    if at>0 then
+        d.Animals[index],d.Bag[at]=d.Bag[at],a
+        placeAnimal(s,index)
+    else
+        local last=#d.Animals
+        if last~=index then
+            d.Animals[index]=d.Animals[last]
+            s.models[last]:Destroy()
+            placeAnimal(s,index)
+        end
+        s.models[last]=nil
+        d.Animals[last]=nil
+        table.insert(d.Bag,a)
+    end
+    selectSlot(p,s,0)
+    stats(p,s)
+    offer(p,s)
+    notify(p,"Ranch updated","coin")
+end
+local function claim(p,s,id)
+    local d=s.profile.data
+    local reward=C.Rewards[id]
+    if not reward or d.Claims[reward.key] then return end
+    if not C.eligible(reward,d.Found) then return end
+    d.Claims[reward.key]=true
+    d.Cash=N.add(d.Cash,reward.cash)
+    signal:FireClient(p,"Upgrade",p,"Collection",s.slot)
+    stats(p,s)
+    notify(p,"Collection  +$"..N.fmt(reward.cash),"upgrade")
+end
+local limits={Drill=#C.Drills,Trail=#C.Trails,Mill=#C.Economy,Ranch=#C.RanchSlots}
+local function purchase(p,s,kind,index)
+    local d=s.profile.data
+    local key=kind=="Trail" and "Trails" or kind
+    if index<1 or index>limits[kind] then return end
+    local upgrade=index==d[key]+1
+    if upgrade then
+        local price=C.cost(kind,index)
+        if N.less(d.Cash,price) then notify(p,"Need $"..N.fmt(N.sub(price,d.Cash)).." more","pop") return end
+        d.Cash=N.sub(d.Cash,price)
+        d[key]=index
+    elseif index>d[key] or (kind~="Drill" and kind~="Trail") then return end
+    if kind=="Drill" then d.Tier=index end
+    if kind=="Trail" then d.Trail=index end
+    stats(p,s)
+    if kind~="Drill" then appearance(s) end
+    if upgrade then signal:FireAllClients("Upgrade",p,kind,s.slot) end
+    notify(p,kind..(upgrade and " upgraded!" or " equipped!"),upgrade and "upgrade" or "coin")
+end
+local function bounce(root,speed)
+    if root:CanSetNetworkOwnership() then root:SetNetworkOwner(nil) end
+    local h=root.Parent:FindFirstChildOfClass("Humanoid")
+    h:ChangeState(Enum.HumanoidStateType.Freefall)
+    local anchor=Instance.new("Attachment",root)
+    local impulse=Instance.new("LinearVelocity")
+    impulse.Attachment0=anchor
+    impulse.VectorVelocity=V(-root.Position.X*.15,20,speed)
+    impulse.MaxForce=root.AssemblyMass*950
+    impulse.Parent=root
+    task.delay(.18,function()
+        impulse:Destroy()
+        anchor:Destroy()
+        if root.Parent and root:CanSetNetworkOwnership() then root:SetNetworkOwnershipAuto() end
+    end)
+end
+signal.OnServerEvent:Connect(function(p,action,arg,revision)
+    local s=states[p]
+    if not s or s.profile.closing or clock()-s.lastRequest<.052 then return end
+    s.lastRequest=clock()
+    local root=character(p)
+    if not root or not s.last or (root.Position-s.last).Magnitude>math.min(8,s.credit+2) then return end
+    local d=s.profile.data
+    if type(action)~="string" then return end
+    if action=="Bounce" and root.Position.Z< -3 and not s.carry and s.selected==0 and clock()>=(s.pulse or 0) then
+        local best,nearest=C.Bounce.distance,nil
+        for other,state in states do
+            local target=character(other)
+            if not target or not state.carry or target.Position.Z>=-3 or clock()<state.deadline or clock()<(state.shield or 0) then continue end
+            local delta=target.Position-root.Position
+            if delta.Magnitude<best and delta.Unit:Dot(root.CFrame.LookVector)>.25 then
+                best=delta.Magnitude
+                nearest=other
+            end
+        end
+        if nearest then
+            local victim=states[nearest]
+            local pos=character(nearest).Position
+            s.pulse=clock()+C.Bounce.cooldown
+            victim.shield=clock()+C.Bounce.protection
+            spawnAnimal(victim.carry,V(pos.X,0,pos.Z),victim.zone,nil)
+            clearCarry(nearest,victim)
+            victim.knockUntil=clock()+.55
+            bounce(character(nearest),C.Bounce.kick)
+            signal:FireAllClients("Bounce",nearest,root.Position)
+        end
+        return
+    end
+    if action=="Hasten" then
+        local h=s.hatch
+        local now=clock()
+        if h and not h.used and arg==h.id and now<h.finish and not s.carry and (root.Position-h.pos).Magnitude<=C.Range then
+            h.used=true
+            h.finish=now+(h.finish-now)*.38
+            signal:FireAllClients("Hasten",h.id,h.finish)
+        end
+        return
+    end
+    if action=="Mine" then mine(p,s,root,arg) return end
+    if action=="Pick" and typeof(arg)=="Instance" then pick(p,s,root,arg) return end
+    if action=="LeaveBelt" then s.leaveUntil=clock()+3 return end
+    if action=="Slow" then s.slow=not s.slow stats(p,s) return end
+    if s.carry or type(arg)~="number" or arg%1~=0 or arg<0 or arg>math.max(#C.Rewards,C.BagLimit,#C.Drills) then return end
+    if action=="Select" and arg<=#d.Bag then selectSlot(p,s,arg) return end
+    if root.Position.Z<0 then return end
+    if action=="Pet" then
+        local m=s.models[arg]
+        if m and (root.Position-m:GetPivot().Position).Magnitude<10 and clock()>(s.nextPet or 0) then
+            s.nextPet=clock()+2
+            signal:FireAllClients("Pet",p,m)
+        end
+        return
+    end
+    if action=="Lock" or action=="Sell" or action=="Bulk" then
+        if revision~=s.revision then return end
+        if action=="Lock" and d.Bag[arg] then
+            d.Bag[arg][4]=not d.Bag[arg][4]
+        elseif action~="Lock" then
+            local total="0"
+            local selected=s.selected
+            for i=#d.Bag,1,-1 do
+                local a=d.Bag[i]
+                local eligible=action=="Sell" and arg==i or action=="Bulk" and C.bulkSafe(a)
+                if eligible and selected~=i and not a[4] then
+                    total=N.add(total,N.scale(C.rate(a),3))
+                    table.remove(d.Bag,i)
+                    if i<selected then selected-=1 end
+                end
+            end
+            selectSlot(p,s,selected)
+            d.Cash=N.add(d.Cash,total)
+            if total~="0" then notify(p,"Sold  +$"..N.fmt(total),"coin") end
+        end
+        stats(p,s)
+        return
+    end
+    if action=="Place" then deposit(p,s,root,arg)
+    elseif action=="Manage" then manage(p,s,root,arg)
+    elseif action=="Claim" then claim(p,s,arg)
+    elseif action=="Trade" and revision==s.revision and d.Bag[arg] and s.selected==arg and not d.Bag[arg][4] then
+        local a=table.remove(d.Bag,arg)
+        local payout=N.scale(C.rate(a),3)
+        d.Cash=N.add(d.Cash,payout)
+        selectSlot(p,s,0)
+        stats(p,s)
+        notify(p,"Released  +$"..N.fmt(payout),"coin")
+    elseif limits[action] then purchase(p,s,action,arg)
+    elseif action=="Rune" and s.offer and table.find(s.offer,arg) then
+        d.Runes[arg]+=1
+        d.Choices+=1
+        s.offer=nil
+        p:SetAttribute("Offer",nil)
+        stats(p,s)
+        offer(p,s)
+        notify(p,C.Runes[arg][1].." activated!","sparkle")
+    end
+end)
+local function capture(p,s,i,z,now)
+    local root=character(p)
+    local pos=root.Position
+    spawnAnimal(s.carry,V(pos.X,0,pos.Z),i,p)
+    clearCarry(p,s)
+    s.knockUntil=now+.65
+    bounce(root,z.kick)
+    signal:FireAllClients("Caught",i,p)
+    notify(p,"Dropped!  Return to recover your animal","whoosh")
+end
+local guardians=require(script.Parent.Guardians)(W,states,character,capture)
+local function train(p,s,dt,h)
+    local d=s.profile.data
+    s.training+=dt
+    if s.training<C.TrainSeconds then return end
+    s.training-=C.TrainSeconds
+    local multiplier=100+(d.Trail>0 and C.Trails[d.Trail][3] or 0)
+    local raw=N.scale(C.Economy[d.Mill].gain,multiplier)
+    raw=N.add(raw,tostring(d.Carryover))
+    local amount=N.scale(raw,1,100)
+    d.Carryover=tonumber(raw:sub(-2))%100
+    d.Speed=N.add(d.Speed,amount)
+    s.speed=s.slow and C.StartSpeed or C.walk(d.Speed,d.Runes[3])
+    h.WalkSpeed=s.speed
+    p:SetAttribute("Speed",d.Speed)
+    p:SetAttribute("Effective",s.speed)
+    signal:FireClient(p,"Gain",amount,d.Mill)
+end
+local function update(p,s,dt)
+    local root,h=character(p)
+    if not root then
+        if s.carry then clearCarry(p,s) end
+        return
+    end
+    local pos=root.Position
+    if not s.last then home(p,s) return end
+    local distance=((pos-s.last)*V(1,0,1)).Magnitude
+    local limit=clock()<(s.knockUntil or 0) and 80 or s.speed
+    s.credit=math.min(limit*.65+6,s.credit+limit*dt*1.14)-distance
+    if s.credit<0 or pos.Y>23 or pos.Y< -5 or math.abs(pos.X)>98 or pos.Z>139 or pos.Z< -C.Depth*#C.Zones-1 then
+        root.CFrame=CF(s.last)
+        root.AssemblyLinearVelocity=V()
+        s.credit=4
+        return
+    end
+    s.last=pos
+    if s.zone and pos.Z>=0 then secure(p,s) end
+    local localPos=pos-s.pen.Mill.Belt.Position
+    local on=not s.carry and math.abs(localPos.X)<2.7 and math.abs(localPos.Z)<4.7 and localPos.Y>1 and localPos.Y<6
+    if s.onBelt and (h.Jump or root.AssemblyLinearVelocity.Y>8) then
+        s.leaveUntil=clock()+2.5
+    end
+    on=on and clock()>(s.leaveUntil or 0)
+    if on then train(p,s,dt,h) end
+    if on~=s.onBelt then s.onBelt=on p:SetAttribute("Training",on or nil) end
+end
+local tickTime,bank=0,0
+Run.Heartbeat:Connect(function(dt)
+    tickTime+=dt
+    bank+=dt
+    if tickTime<.05 then return end
+    local now=clock()
+    local seconds=math.floor(bank)
+    bank-=seconds
+    for p,s in states do
+        update(p,s,tickTime)
+        s.profile.data.Playtime+=seconds
+        if seconds>0 and s.income~="0" then
+            s.profile.data.Cash=N.add(s.profile.data.Cash,N.scale(s.income,seconds))
+            p:SetAttribute("Cash",s.profile.data.Cash)
+        end
+    end
+    guardians(tickTime,now)
+    tickTime=0
+end)
+signal.Parent=R
+task.spawn(require(script.Parent.Rankings),states)
+require(script.Parent.Events)(W,signal,valid)

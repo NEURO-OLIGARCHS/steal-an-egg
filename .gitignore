@@ -1,0 +1,5 @@
+references/*.mp4
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxl.autosave
+game_feel/

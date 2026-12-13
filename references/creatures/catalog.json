@@ -1,0 +1,182 @@
+[
+  {
+    "sha256": "AA8485EBDEDB9B28F85E61231643B6F7943CD89FE4B276C53878F476A2D39A0D",
+    "path": "celestial/19_reference.png",
+    "biome": "celestial",
+    "traits": "Ice blue swept crown and exuberant open jaw",
+    "asset": "",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "5EF27ACC2AF7A3C61448C9D93C9FEE452D1A10471B6E4B2D71C9103B10FAD078",
+    "path": "celestial/20_reference.png",
+    "biome": "celestial",
+    "traits": "Ivory jade coiled dragon, peach blossoms, slender whiskers",
+    "asset": "",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "327AE7BDF1779B853F5B02A3170C9FDE2751A24589DA6FD7462B1803983D8291",
+    "path": "cursed/08_reference.png",
+    "biome": "cursed",
+    "traits": "Transparent violet cat, luminous anatomy, plume tail",
+    "asset": "",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "CFF4A5BA5F3EB5A10B66C0AADB360395516EF49E06F613AD41229F912B76AE2C",
+    "path": "cursed/09_reference.png",
+    "biome": "cursed",
+    "traits": "Indigo mist, pale eyes, spectral cat",
+    "asset": "Moonpurr",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "8F34F5F18B3309E04FE77474F17A46A5C11CBD03386BBA103709948D049AEAD1",
+    "path": "cursed/11_reference.png",
+    "biome": "cursed",
+    "traits": "Black kitten in crimson horned hood",
+    "asset": "",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "F9D4CEF79885C2238E662F08662C9B3332ACA338425C800A27A24E0CC22D1FBA",
+    "path": "cursed/14_reference.png",
+    "biome": "cursed",
+    "traits": "Mint glowing equine ribs and smoky hooves",
+    "asset": "",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "297932698B5B23E5D5098F2C47CEA2ACE7FAC09BC6712A7958F29B976C36C12A",
+    "path": "cursed/15_reference.png",
+    "biome": "cursed",
+    "traits": "Black mane and pale skull silhouette",
+    "asset": "",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "4470A948FE0F1362E8FFFC6F2A77B7DE5EA6985747B43C0F12F5803FD2090527",
+    "path": "factory/01_reference.png",
+    "biome": "factory",
+    "traits": "Abandoned workshop, overhead pipes, glowing conveyor and dangling toys",
+    "asset": "",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "B74DB9BF7C5656F09C79FE6714A924F44013B588AB47DB904C4A78CFEE7B2A2E",
+    "path": "factory/06_reference.png",
+    "biome": "factory",
+    "traits": "Oversized shoulders, long swinging arms and miniature face",
+    "asset": "",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "7DE6B6770D5FB1890042646E48CFE3CF97AB9EC7C67B21FAB5D7223B5D93A26A",
+    "path": "jungle/16_reference.png",
+    "biome": "jungle",
+    "traits": "Teal infant reptile, citrus belly, coral spines",
+    "asset": "Dewdrop",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "C9D337074A95847A28C185F81A43327933F54AFD66BB75631A3AB6D9B0699840",
+    "path": "jungle/17_reference.png",
+    "biome": "jungle",
+    "traits": "Coiled tail, shiny eyes, tiny aqua scales",
+    "asset": "Dewdrop",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "09D6E72583AE9ECFCCEC523A37ABE4F0129306280C70C5560A79491323FABFEC",
+    "path": "jungle/18_reference.png",
+    "biome": "jungle",
+    "traits": "Chunky crimson theropod, cream jaw and spotted back",
+    "asset": "Emberjaw",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "97F8ACC82EBD2C11257E67D1A31DD9C329D69345D90B9A31C55447BA5A0CB75C",
+    "path": "plush/03_reference.png",
+    "biome": "plush",
+    "traits": "Candy streets, soft ears, pastel felt scenery",
+    "asset": "",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "7420C5ED8916F1B1C9B4873734EDE350D639094EE2F4AB2D2281CF59DA0FB469",
+    "path": "plush/13_reference.png",
+    "biome": "plush",
+    "traits": "Soft blush fleece, large stitched eyes and pale star accents",
+    "asset": "Pillowbun",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "05D17A180BEC5F7D231F51040DD9EC6B6E49D210EFEFC80BDD5F8E6DD661DF19",
+    "path": "reserve/10_reference.png",
+    "biome": "reserve",
+    "traits": "Multieyed cat, unusually aggressive mouth, hold for later",
+    "asset": "",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "AD07AC8A4C5EAA8F081B9C550B8AF01C7EB09496B9EA044472350ABDBFC96F9E",
+    "path": "reserve/12_reference.png",
+    "biome": "reserve",
+    "traits": "Extreme scale contrast, dark spires, avoid direct character use",
+    "asset": "",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "6CB72909F32253F78FFA97D44524EA57AEDE0A3E4062C78453E251A2BFADA1BA",
+    "path": "valley/02_reference.png",
+    "biome": "valley",
+    "traits": "Oversized magenta mushroom forest, contrasting candy colors",
+    "asset": "",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "285A5F148759D3A02FABB85C96B243E39836F3C0F29DF6A8D17722BD90D65AF1",
+    "path": "valley/04_reference.png",
+    "biome": "valley",
+    "traits": "Powder blue shaggy fur, triangular ears, horizontal eye",
+    "asset": "Grumble",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "D09A199247DE71E4145BA5D1B5DDA4787A45BDA16A2DF97C32BD5F8B9C4701D8",
+    "path": "valley/05_reference.png",
+    "biome": "valley",
+    "traits": "Long shag silhouette and two round eyes",
+    "asset": "",
+    "status": "reviewed",
+    "usage": "local-only"
+  },
+  {
+    "sha256": "5E6C41A4BDAC5C51AA6F131807F4273F77BFDB5183E4E7530E61C9B3D23DDD17",
+    "path": "valley/07_reference.png",
+    "biome": "valley",
+    "traits": "Pear silhouette, gradient fur and sleepy brow",
+    "asset": "Grumble",
+    "status": "reviewed",
+    "usage": "local-only"
+  }
+]
