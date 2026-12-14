@@ -52,41 +52,19 @@ function S.particles(part,tint,rate)
     e.Parent=part
     return e
 end
-function S.egg(id)
-    local spec=C.Rocks[id]
-    local egg=lib.GoldenEgg:Clone()
-    local core=egg:GetChildren()[1]
-    core.Color=hex(spec[6]):Lerp(hex("ffffff"),.21)
-    core.Material=Enum.Material.Glass
-    core.Transparency=.09
-    local center=egg:GetPivot()
-    local size=core.Size
-    local z=spec[7] and C.Zones[spec[7]]
-    local accent=hex(z and z.palette[6] or "fff477")
-    for band=1,2 do
-        for i=1,8 do
-            local angle=i*math.pi/4+band*.37
-            local flake=Instance.new("Part")
-            flake.Name="Inclusion"
-            flake.Anchored=true
-            flake.CanCollide=false
-            flake.CanTouch=false
-            flake.CanQuery=false
-            flake.Size=V(.107,.107,.026)*size.X
-            flake.CFrame=center*rot(0,angle,0)*CF(0,(band==1 and -.11 or .135)*size.Y,size.Z*(band==1 and .49 or .431))*rot(0,0,.785)
-            flake.Material=Enum.Material.Neon
-            flake.Color=band==1 and accent or hex("fff6c1")
-            flake.Parent=egg
-        end
-    end
-    return egg
+local eggRandom=Random.new()
+function S.prepareEgg(m)
+    local eggSize=C.eggSize(eggRandom:NextInteger(1,100))
+    local egg=C.EggSizes[eggSize]
+    local rock=C.Rocks[m:GetAttribute("Kind")]
+    m:SetAttribute("EggSize",eggSize)
+    m:SetAttribute("HP",rock[3])
+    m:ScaleTo(egg[3])
+    m.Marker.Info.Title.Text=(eggSize==2 and "" or egg[1].." ")..rock[1].." Egg"
 end
 function S.fossil(id,pos,zone)
     local spec=C.Rocks[id]
     local tier=spec[2]
-    local theme=if spec.event then "event" else C.Zones[zone].theme
-    local accents={plush="ff89b7",cursed="914dff",factory="ffa428",celestial="fff9eb"}
-    local inlay=accents[theme] or spec[6]
     local m=Instance.new("Model")
     m.Name=spec[1]
     m.WorldPivot=CF(pos)
@@ -94,110 +72,9 @@ function S.fossil(id,pos,zone)
     m:SetAttribute("Kind",id)
     m:SetAttribute("Zone",zone)
     m:SetAttribute("HP",spec[3])
-    local rock=lib[spec[4]]:Clone()
-    rock.Name="Shell"
-    local h=2.2+tier*.36
-    rock:ScaleTo(h/rock:GetExtentsSize().Y)
-    rock:PivotTo(CF(pos+V(0,h*.38,0))*rot(0,id*1.7,0))
-    rock.Parent=m
-    for _,v in rock:GetChildren() do
-        v.CanQuery=true
-        if v.Size.X<h*.82 then
-            v.Color=hex(spec[6])
-        else
-            v.Color=hex(C.Zones[zone].palette[3])
-            if C.Zones[zone].theme=="jungle" then
-                v.Material=Enum.Material.Rock
-                v.MaterialVariant="SunAmber"
-                v.Color=hex("ffcc83")
-            end
-        end
-    end
-    local egg=S.egg(id)
-    egg.Name="Egg"
-    egg:ScaleTo((h+.62)/egg:GetExtentsSize().Y)
-    egg:PivotTo(CF(pos+V(0,h*.96,0))*rot(0,id,math.rad(id%2==1 and 9 or -8)))
-    egg.Parent=m
-    local core=egg:GetChildren()[1]
-    core.CanQuery=true
-
-    S.particles(core,spec[6],tier*1.5)
-    for i=1,tier+2 do
-        local a=math.pi*2*i/(tier+2)
-        local p=Instance.new("Part")
-        p.Anchored=true
-        p.CanCollide=false
-        p.CanTouch=false
-        p.Name="Shard"
-        p.Color=hex(i%2==1 and inlay or spec[6])
-        p.Material=i%2==0 and Enum.Material.Neon or Enum.Material.Glass
-        local height=h*(.45+.13*(i%3))
-        p.Size=V(h*.24,height,h*.24)
-        p.CFrame=CF(pos)*rot(0,a,0)*CF(0,h*.45,h*.57)*rot(.42,.7,0)
-        if theme=="plush" then
-            p.Shape=Enum.PartType.Ball
-            p.Color=hex(i%2==0 and "ff9abc" or "fff1b6")
-            p.Size=V(h*.55,h*.94,h*.46)
-            p.Material=Enum.Material.Fabric
-        elseif theme=="factory" then
-            p.Size=V(h*.36,h*.34,h*.38)
-            p.CFrame=CF(pos)*rot(0,a,0)*CF(0,h*.64,h*.72)
-            p.Color=hex("ffaf32")
-            p.Material=Enum.Material.Metal
-        end
-        p.Parent=rock
-    end
-    if theme=="factory" then
-        for i,col in {"262137","ff8730","393955"} do
-            local band=Instance.new("Part")
-            band.Name="Rim"
-            band.Shape=Enum.PartType.Cylinder
-            band.Size=V(.14*h,1.53*h,1.53*h)
-            band.CFrame=CF(pos+V(0,(.26+i*.13)*h,0))*rot(0,0,math.pi/2)
-            band.Anchored=true
-            band.CanCollide=false
-            band.CanTouch=false
-            band.Material=i==2 and Enum.Material.Neon or Enum.Material.Metal
-            band.Color=hex(col)
-            band.Parent=rock
-        end
-    end
-    if tier>=3 and theme~="plush" and theme~="factory" then
-        for i=1,tier do
-            local angle=i*2*math.pi/tier
-            local shard=Instance.new("WedgePart")
-            shard.Name="Shard"
-            shard.Anchored=true
-            shard.CanCollide=false
-            shard.CanTouch=false
-            shard.Size=V(h*.32,h*(.78+.17*(i%3)),h*.42)
-            shard.Color=hex(inlay)
-            shard.Material=theme=="celestial" and Enum.Material.Marble or Enum.Material.Glass
-            shard.CFrame=CF(pos)*rot(0,angle,0)*CF(0,.61*h,-h*.67)*rot(-.35,0,0)
-            if theme=="cursed" then
-                shard.Size=V(h*.28,h*1.3,h*.28)
-                shard.CFrame=CF(pos)*rot(0,angle,0)*CF(0,h*.89,-h*.64)*rot(.26,0,0)
-            end
-            shard.Parent=rock
-        end
-    end
-    if spec.event~=nil then
-        for i=1,2 do
-            local halo=Instance.new("Part")
-            halo.Shape=Enum.PartType.Cylinder
-            halo.Anchored=true
-            halo.CanCollide=false
-            halo.CanQuery=false
-            halo.Size=V(.07,10+i,10+i)
-            halo.Material=Enum.Material.Neon
-            halo.Color=hex(i==1 and "ff42ba" or "fff394")
-            halo.Transparency=.64
-            halo.CFrame=CF(pos+V(0,1.8,0))*rot(0,0,math.pi/2+(-1)^i*.24)
-            halo.Parent=rock
-        end
-        S.particles(core,"ff50d4",24)
-    end
-    local ui=S.label(m,pos+V(0,h*1.65+2.25,0),spec[1].." Egg","ffffff",spec.event~=nil and 140 or 78,168)
+    local markerHeight=require(R.EggArt).deposit(m,pos,id)
+    S.particles(m.Shell.Resin,spec[6],spec.event and 18 or tier*.9)
+    local ui=S.label(m,pos+V(0,markerHeight,0),spec[1].." Egg","ffffff",spec.event~=nil and 140 or 78,168)
     ui.Detail.Text=C.Tiers[tier]
     ui.Detail.TextColor3=hex(C.Colors[tier])
     local bar=Instance.new("Frame",ui)
@@ -211,7 +88,7 @@ function S.fossil(id,pos,zone)
     fill.Name="Fill"
     fill.Size=UDim2.fromScale(1,1)
     fill.Position=UDim2.new()
-    fill.BackgroundColor3=hex("19caff")
+    fill.BackgroundColor3=hex("19aaff")
     fill.Parent=bar
     local hp=ui.Title:Clone()
     hp.Name="Value"
@@ -222,6 +99,7 @@ function S.fossil(id,pos,zone)
     hp.Parent=bar
     bar.Visible=false
     Instance.new("UIStroke",bar).Thickness=2.6
+    S.prepareEgg(m)
     return m
 end
 function S.creature(key,pos,height)
@@ -231,6 +109,29 @@ function S.creature(key,pos,height)
     m.ModelStreamingMode=Enum.ModelStreamingMode.Atomic
     return m
 end
+-- Use the same clearance tests on first build, seasonal arrivals and replacements.
+function S.guardPost(zone)
+    return V(zone%2==1 and 14 or -14,0,-(zone-1)*C.Depth-(zone==1 and 45 or 52))
+end
+function S.clear(pos,zone,points)
+    local depth=-pos.Z-(zone-1)*C.Depth
+    if math.abs(pos.X)>43 or depth<(zone==1 and C.FirstDepth or 17) or depth>C.Depth-15 then return false end
+    if (pos-S.guardPost(zone)).Magnitude<16 then return false end
+    for _,other in points do
+        if (pos-other).Magnitude<C.FossilSpacing then return false end
+    end
+    return true
+end
+function S.scatter(rng,zone,points,starter)
+    local entry=-(zone-1)*C.Depth
+    for i=1,240 do
+        local center=starter and i<=70
+        local x=center and rng:NextNumber(-16,0) or rng:NextNumber(-43,43)
+        local d=center and rng:NextNumber(C.FirstDepth,C.FirstDepth+12) or rng:NextNumber(zone==1 and C.FirstDepth or 17,C.Depth-15)
+        local point=V(x,0,entry-d)
+        if S.clear(point,zone,points) then return point end
+    end
+end
 function S.populate(world)
     for _,key in {"Fossils","Guardians"} do
         if world:FindFirstChild(key) then world[key]:Destroy() end
@@ -239,9 +140,8 @@ function S.populate(world)
     end
     local random=Random.new(328)
     for zone,z in C.Zones do
-        local entry=-(zone-1)*C.Depth
         local y=z.height
-        local pos=V(10,0,entry-58)
+        local pos=S.guardPost(zone)
         local g=S.creature(z.guardian,pos,y)
         g.Name=tostring(zone)
         local gui=S.label(g,pos+V(0,y+3,0),z.title,z.color,105,184)
@@ -249,15 +149,14 @@ function S.populate(world)
         g:SetAttribute("Zone",zone)
         g.Parent=world.Guardians
         g:SetAttribute("State","Idle")
+        local points={}
         for slot=1,C.Nodes do
-            local row=math.floor((slot-1)/C.Columns)
-            local col=(slot-1)%C.Columns
-            local x=(col-(C.Columns-1)/2)*(96/C.Columns)
-            local point=V(x+random:NextNumber(-6,6),0,entry-16-row*(C.Depth-32)/(C.Rows-1)+random:NextNumber(-5,5))
+            local starter=zone==1 and slot==1
+            local point=assert(S.scatter(random,zone,points,starter),"No clear fossil site in "..z.id)
+            table.insert(points,point)
             local id=z.nodes[1+(slot-1)%#z.nodes]
-            if zone==1 and slot==2 then id=z.nodes[1] point=V(0,0,-12) end
             local m=S.fossil(id,point,zone)
-            m:SetAttribute("Anchor",point)
+            m:SetAttribute("Starter",starter)
             m.Parent=world.Fossils
         end
     end

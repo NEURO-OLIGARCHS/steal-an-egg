@@ -15,6 +15,9 @@ Free Roblox Creator Store entries selected for this experience. Imported visuals
 | Bore | [129881870851765](https://create.roblox.com/store/asset/129881870851765) | Robloxiani1p3q8u7s |
 | Cloud | [14665403907](https://create.roblox.com/store/asset/14665403907) | Callme_jj |
 | Fence | [127333847844280](https://create.roblox.com/store/asset/127333847844280) | imislandgoddd |
+| Rock Crack 4 | [9118582680](https://create.roblox.com/store/asset/9118582680) | ProSoundEffects |
+| Rock Cracks Rock Hitting Rock Impact Debris | [9125869138](https://create.roblox.com/store/asset/9125869138) | ProSoundEffects |
+| Big Rocks Drop Interior Muffled Some Debris | [9125392745](https://create.roblox.com/store/asset/9125392745) | ProSoundEffects |
 | electric drill | [9114243723](https://create.roblox.com/store/asset/9114243723) | ProSoundEffects |
 | stone crumble | [102760501381978](https://create.roblox.com/store/asset/102760501381978) | TheAverageDucky |
 | cartoon pop | [109359226723492](https://create.roblox.com/store/asset/109359226723492) | ad0xsus |
@@ -30,6 +33,7 @@ Free Roblox Creator Store entries selected for this experience. Imported visuals
 | Fixed Studs Texture | [12240877387](https://create.roblox.com/store/asset/12240877387) | ant_magic |
 | Glockenspiel C6 | [72644163309528](https://create.roblox.com/store/asset/72644163309528) | AEinsertnamelol |
 | Crack Egg Crunchy 11 (SFX) | [9113959343](https://create.roblox.com/store/asset/9113959343) | ProSoundEffects |
+| Comedy Chase Sequence | [9041995870](https://create.roblox.com/store/asset/9041995870) | APMOfficial, [Roblox licensed music](https://en.help.roblox.com/hc/en-us/articles/360000927163-Using-Licensed-Music-on-Roblox) |
 | Beautiful Shimmer | [1841209502](https://create.roblox.com/store/asset/1841209502) | APMOfficial |
 
 The Studio place contains the curated library. BuildWorld is an edit-time rebuild script and requires Library, Amount, Balance, RanchStyle and Specimens. The shared modules live in ReplicatedStorage. Server scripts and private modules live in ServerScriptService. The local script goes in StarterPlayerScripts.

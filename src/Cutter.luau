@@ -70,8 +70,12 @@ return function(tier)
         part("Booster",V(.38,.47,1.6),a*CF(0,1,.48),dark)
         part("Cell",V(.25,.13,1.37),a*CF(0,1.24,.48),glow,neon)
     end
-    part("Grip",V(.44,1.2,.55),CF(0,-1,.56)*A(-.23,0,0),dark)
-    part("Battery",V(.82,.43,.94),CF(0,-1.58,.74),main)
+    -- A rear pistol grip gives the wrist a clear approach behind the motor.
+    part("Bridge",V(.63,.49,1.19),CF(0,-.55,1.49)*A(.12,0,0),main)
+    part("Grip",V(.42,1.06,.48),CF(0,-1.08,1.98)*A(-.20,0,0),dark)
+    part("Trigger",V(.34,.32,.26),CF(0,-.94,1.62),glow,neon)
+    part("Battery",V(.8,.38,1.04),CF(0,-1.64,1.99),main)
+    part("Sole",V(.75,.11,.95),CF(0,-1.87,1.99),dark)
     part("Gauge",V(.74,.26,.88),CF(0,.8,.25),dark)
     for i=1,3 do part("LED",V(.13,.04,.5),CF((i-2)*.2,.945,.25),glow,neon) end
     local hub=part("Hub",V(.1,.1,.1),CF(),dark)

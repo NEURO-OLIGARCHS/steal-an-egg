@@ -12,12 +12,9 @@ local V,hex=Vector3.new,Color3.fromHex
 local held,active,subject,wasNear=false,nil,nil,false
 local lastShot=0
 local revealing=0
-local hatchId,nearPet
+local nearPet
 U.secondary=function()
-    if U.menu then return end
-    if hatchId and workspace:GetServerTimeNow()<hatchId then
-        signal:FireServer("Hasten",hatchId)
-    elseif nearPet then signal:FireServer("Pick",nearPet) end
+    if not U.menu and nearPet then signal:FireServer("Pick",nearPet) end
 end
 -- A raised starting view keeps the first excavation clear of the avatar.
 task.spawn(function()
@@ -54,7 +51,240 @@ direction.TextColor3=hex("ffea60")
 direction.BackgroundTransparency=1
 direction.TextScaled=true
 Instance.new("UIStroke",direction).Thickness=2
+local routeGoal
+local paths=game:GetService("PathfindingService")
+local route=Instance.new("Folder",workspace)
+route.Name="ObjectiveRoute"
+local ground=RaycastParams.new()
+ground.RespectCanCollide=true
+local pieces={}
+local function ribbon(i)
+    if pieces[i] then return pieces[i] end
+    local core=Instance.new("Part")
+    core.Name="Ribbon"
+    core.Anchored=true
+    core.CanCollide=false
+    core.CanQuery=false
+    core.CanTouch=false
+    core.CastShadow=false
+    core.Material=Enum.Material.Neon
+    core.Color=hex("ffbc1f")
+    core.Transparency=1
+    local edge=core:Clone()
+    edge.Name="Glow"
+    edge.Material=Enum.Material.SmoothPlastic
+    edge.Color=hex("d3760e")
+    edge.Parent=core
+    core.Parent=route
+    pieces[i]={core=core,edge=edge}
+    return pieces[i]
+end
+-- Round within the agent's clearance and resample by arc length.
+local function bake(waypoints)
+    if #waypoints<2 then return end
+    local curve={waypoints[1].Position}
+    for i=2,#waypoints-1 do
+        local v=waypoints[i].Position
+        local a,b=waypoints[i-1].Position-v,waypoints[i+1].Position-v
+        local trim=math.min(2,a.Magnitude*.42,b.Magnitude*.42)
+        if trim>.01 then
+            local first,last=v+a.Unit*trim,v+b.Unit*trim
+            for j=0,4 do
+                local t=j/4
+                table.insert(curve,first:Lerp(v,t):Lerp(v:Lerp(last,t),t))
+            end
+        end
+    end
+    table.insert(curve,waypoints[#waypoints].Position)
+    ground.FilterDescendantsInstances={p.Character}
+    local nodes={}
+    local step=0
+    local function add(point)
+        local hit=workspace:Raycast(point+V(0,2,0),V(0,-5,0),ground)
+        if not hit or hit.Normal.Y<.72 then return end
+        table.insert(nodes,hit.Position+hit.Normal*.13)
+    end
+    for i=2,#curve do
+        local start=curve[i-1]
+        local d=curve[i]-start
+        while step<d.Magnitude do
+            add(start+d.Unit*step)
+            step+=1.35
+        end
+        step-=d.Magnitude
+    end
+    add(curve[#curve])
+    if #nodes>1 then return nodes end
+end
+local goal,nodes,blocked
+local horizon=140
+local busy=false
+local nextPlan,version,opacity,progress,phase=0,0,0,0,0
+local dirty=false
+local nextProbe=0
+-- A newly streamed solid can appear before Path.Blocked fires. Probe only
+-- the visible corridor, never rebuild the path just because a timer fired.
+local function obstructed()
+    local first=math.floor(progress/1.35)+1
+    local last=math.min(first+46,#nodes)
+    local lift=V(0,1.8,0)
+    for i=first,last-1,4 do
+        local dest=nodes[math.min(last,i+4)]
+        if workspace:Raycast(nodes[i]+lift,dest-nodes[i],ground) then return true end
+    end
+    return false
+end
+local function resetPath()
+    version+=1
+    if blocked then blocked:Disconnect() blocked=nil end
+    goal,nodes,dirty=nil,nil,false
+end
+local function plan(pos,target,now)
+    busy=true
+    nextPlan=now+.36
+    local token=version
+    task.spawn(function()
+        local path=paths:CreatePath({AgentRadius=2,AgentHeight=5,AgentCanJump=false,WaypointSpacing=6})
+        local delta=target-pos
+        local finish=delta.Magnitude>horizon+10 and pos+delta.Unit*horizon or target
+        local ok=pcall(function() path:ComputeAsync(pos,finish) end)
+        busy=false
+        if token~=version then return end
+        local result=ok and path.Status==Enum.PathStatus.Success and bake(path:GetWaypoints())
+        if not result then
+            horizon=horizon>55 and horizon-45 or 140
+            return
+        end
+        horizon=140
+        if blocked then blocked:Disconnect() end
+        blocked=path.Blocked:Connect(function()
+            if token==version then dirty=true end
+        end)
+        nodes=result
+        goal=target
+        dirty=false
+        phase=(phase+progress)%9
+        progress=0
+        opacity=0
+    end)
+end
+-- Pool the traveling lights separately from the stationary ribbon. Their
+-- phase stays in world distance as the player advances past each segment.
+local lights={}
+local function flow(first,total)
+    local cursor=math.ceil((progress+phase)/9)
+    for i=0,6 do
+        local k=cursor+i
+        local slot=k%7+1
+        local s=k*9-phase
+        local j=math.floor(s/1.35)+1
+        local light=lights[slot]
+        if not light then
+            local bead=Instance.new("Part")
+            bead.Name="Flow"
+            bead.Shape=Enum.PartType.Ball
+            bead.Size=V(.51,.21,.51)
+            bead.Material=Enum.Material.Neon
+            bead.Color=hex("fff8ae")
+            bead.CanQuery=false
+            bead.CanCollide=false
+            bead.CanTouch=false
+            bead.CastShadow=false
+            bead.Anchored=true
+            bead.Transparency=1
+            local glow=bead:Clone()
+            glow.Name="Halo"
+            glow.Size=V(.91,.17,.91)
+            glow.Color=hex("ffb01c")
+            glow.Parent=bead
+            bead.Parent=route
+            light={bead=bead,glow=glow}
+            lights[slot]=light
+        end
+        if nodes then
+            light.fade=0
+            if j>=first and j<first+total and (nodes[j+1]-nodes[j]).Magnitude<2.6 then
+                local point=nodes[j]:Lerp(nodes[j+1],s/1.35-j+1)
+                light.bead.Position=point+V(0,.065,0)
+                light.glow.Position=point+V(0,.027,0)
+                light.fade=math.clamp((s-progress-2)/3,0,1)*math.clamp((56-s+progress)/12,0,1)
+                    *math.clamp((#nodes-j-1)/2,0,1)
+            end
+        end
+        local alpha=(light.fade or 0)*opacity
+        light.bead.Transparency=1-alpha
+        light.glow.Transparency=1-alpha*.51
+    end
+end
+local function updateRoute(pos,target,dt)
+    local now=os.clock()
+    if not target then
+        if goal or nodes then resetPath() end
+        if opacity==0 then return end
+    else
+        if not goal then goal=target end
+        if (target-goal).Magnitude>6 then dirty=true end
+        if nodes and not dirty then
+            local best=math.huge
+            for i=2,#nodes do
+                local a=nodes[i-1]
+                local d=nodes[i]-a
+                local t=math.clamp((pos-a):Dot(d)/math.max(.001,d:Dot(d)),0,1)
+                local distance=(pos-a-d*t).Magnitude
+                if distance<best then
+                    best=distance
+                    progress=(i-2+t)*1.35
+                end
+            end
+            if now>=nextProbe then
+                nextProbe=now+.32
+                dirty=obstructed()
+            end
+            dirty=dirty or best>6 or (#nodes*1.35-progress<30 and (target-nodes[#nodes]).Magnitude>10)
+        end
+        if (dirty or not nodes) and not busy and now>=nextPlan and opacity<.08 then
+            plan(pos,target,now)
+        end
+    end
+    local show=target and nodes and not dirty
+    opacity=math.clamp(opacity+(show and 5 or -6)*dt,0,1)
+    if opacity==0 and route.Parent==nil then return end
+    phase=(phase-dt*(U.reduced and 3.5 or 7.5))%63
+    local first=math.floor(progress/1.35)+1
+    local total=nodes and math.min(46,#nodes-first) or 0
+    flow(first,total)
+    for i=1,46 do
+        local piece=ribbon((i+first-2)%46+1)
+        local core,edge=piece.core,piece.edge
+        if i<=total then
+            local j=i+first-1
+            local a,b=nodes[j],nodes[j+1]
+            local length=(b-a).Magnitude
+            if piece.node~=a or piece.dest~=b then
+                piece.node,piece.dest=a,b
+                if length>.01 and length<2.6 then
+                    core.Size=V(.32,.055,length+.09)
+                    edge.Size=V(.63,.03,length+.11)
+                    core.CFrame=CFrame.lookAt((a+b)*.5,b)
+                    edge.CFrame=core.CFrame*CFrame.new(0,-.038,0)
+                end
+            end
+            local s=(j-.5)*1.35
+            local ahead=s-progress
+            piece.fade=length>.01 and length<2.6 and math.clamp((ahead-1.6)/3,0,1)*math.clamp((60-ahead)/12,0,1) or 0
+            piece.s=s
+        elseif nodes then
+            piece.fade=0
+        end
+        local alpha=opacity*(piece.fade or 0)
+        local wave=(.5+.5*math.cos(((piece.s or 0)+phase)*math.pi*2/9))^3
+        core.Transparency=1-alpha*(.4+.6*wave)
+        edge.Transparency=1-alpha*(.39+.34*wave)
+    end
+    route.Parent=opacity>0 and workspace or nil
+end
 local function guide(root,goal)
+    routeGoal=goal
     direction.Visible=not arrow.IsLoaded
     local cam=workspace.CurrentCamera
     local rel=goal-root.Position
@@ -100,14 +330,14 @@ signal.OnClientEvent:Connect(function(event,a,b,...)
     elseif event=="Pet" then F.pet(a,b)
     elseif event=="Bounce" and a==p then
         U.message("Bounced! Recover your animal")
-    elseif event=="Hasten" then
-        F.hasten(a,b)
-        if hatchId==a then hatchId=nil revealing=os.clock()+.18 end
     elseif event=="Hit" then
         local _,hp,_,_,_,duration=...
-        if a==p and hp=="0" then hatchId=select(10,...) revealing=os.clock()+duration+.25 end
+        if a==p and hp=="0" then revealing=os.clock()+duration+.25 end
         F.hit(a,b,...)
-    elseif event=="Message" then U.message(a) F.sound(b)
+    elseif event=="Message" then
+        U.message(a)
+        if b=="secured" or b=="upgrade" then F.chime(b) else F.sound(b) end
+    elseif event=="Milestone" then U.milestone(C.Biomes[a],F.chime)
     elseif event=="Upgrade" then
         if a==p and (b=="Ranch" or b=="Mill") then U.close() end
         F.upgrade(a,b,...)
@@ -118,19 +348,86 @@ signal.OnClientEvent:Connect(function(event,a,b,...)
     end
 end)
 local function attr(k) return p:GetAttribute(k) end
-local runTrack
-local function training(h,yes)
-    if runTrack and (not yes or not runTrack.IsPlaying) then runTrack:Stop() runTrack=nil end
-    if yes and not runTrack then
-        local animator=h:FindFirstChildOfClass("Animator")
-        if not animator then return end
-        local anim=Instance.new("Animation")
-        anim.AnimationId=h.RigType==Enum.HumanoidRigType.R15 and "rbxassetid://507767714" or "rbxassetid://180426354"
-        runTrack=animator:LoadAnimation(anim)
-        runTrack.Priority=Enum.AnimationPriority.Action
-        runTrack.Looped=true
-        runTrack:Play(.2,1,1.4)
+local style=require(R.RanchStyle)
+local runTrack,runner
+local running,entryMove,walkingOut,jumpExit,autoRotate
+local function release(h)
+    if running then
+        h.AutoRotate=autoRotate
+        if runTrack then runTrack:Stop(.09) end
     end
+    running=false
+    F.localTraining=false
+    U.training(false)
+end
+local function training(h,root,belt,carry,dt)
+    if runner~=h then
+        if runner then release(runner) end
+        runner=h
+        runTrack,walkingOut,jumpExit=nil,false,false
+    end
+    if not runTrack then
+        local animator=h:FindFirstChildOfClass("Animator")
+        if animator then
+            local anim=Instance.new("Animation")
+            anim.AnimationId=h.RigType==Enum.HumanoidRigType.R15 and "rbxassetid://507767714" or "rbxassetid://180426354"
+            runTrack=animator:LoadAnimation(anim)
+            runTrack.Priority=Enum.AnimationPriority.Action2
+            runTrack.Looped=true
+            task.spawn(function() game:GetService("ContentProvider"):PreloadAsync({anim}) end)
+        end
+    end
+    local move=h.MoveDirection
+    local pos=root.Position
+    local q=belt and belt.CFrame:PointToObjectSpace(pos)
+    if not q or carry or math.abs(q.X)>belt.Size.X*.5 or math.abs(q.Z)>belt.Size.Z*.5 then
+        walkingOut,jumpExit=false,false
+        release(h)
+        return false
+    end
+    if running and (h.Jump or h:GetState()==Enum.HumanoidStateType.Jumping) then
+        jumpExit=true
+    end
+    if jumpExit then
+        if move.Magnitude>.15 or (not h.Jump and h.FloorMaterial~=Enum.Material.Air and root.AssemblyLinearVelocity.Y<1) then
+            jumpExit=false
+        else
+            -- A stationary jump dismounts toward the open end. Steering takes over immediately.
+            h:Move(-belt.CFrame.LookVector,false)
+        end
+    end
+    -- Ignore only the original approach. A fresh direction walks off, and
+    -- stopping short on the belt resumes training without an exit latch.
+    if move.Magnitude<.15 then
+        entryMove=nil
+        walkingOut=false
+    elseif running and (not entryMove or entryMove:Dot(move.Unit)<.35) then
+        walkingOut=true
+    end
+    if walkingOut or jumpExit or not style.beltContact(belt,root,h) then
+        release(h)
+        return false
+    end
+    if not running then
+        entryMove=move.Magnitude>.15 and move.Unit or nil
+        autoRotate=h.AutoRotate
+        h.AutoRotate=false
+        running=true
+        U.training(true)
+        F.localTraining=true
+    end
+    if runTrack and not runTrack.IsPlaying then
+        runTrack:Play(.045,1,1.18+math.min(.55,(attr("Mill") or 1)*.05))
+    end
+    h:Move(Vector3.zero,false)
+    local aim=V(belt.Position.X,pos.Y,belt.Position.Z)
+    local target=CFrame.lookAlong(aim,belt.CFrame.LookVector)
+    local offset=(aim-pos).Magnitude
+    if offset>.002 or root.CFrame.LookVector:Dot(target.LookVector)<.99999 then
+        local alpha=math.min(1-math.exp(-16*dt),dt*22/math.max(.01,offset))
+        root.CFrame=root.CFrame:Lerp(target,alpha)
+    end
+    return true
 end
 local function rootIsSafe()
     local char=p.Character
@@ -194,6 +491,12 @@ local function layoutLabels()
     end
     table.sort(visible,function(a,b) return a.priority<b.priority end)
     local taken={}
+    for text in F.hatchLabels do
+        if text.Visible then
+            local pos=text.Position
+            table.insert(taken,{point=Vector3.new(pos.X.Offset,pos.Y.Offset,0),gui=text})
+        end
+    end
     for _,item in visible do
         local free=true
         for _,previous in taken do
@@ -208,22 +511,82 @@ local function layoutLabels()
     end
 end
 local stripes={}
-for _,pen in W.Pens:GetChildren() do
-    local mill=pen:FindFirstChild("Mill")
-    if not mill then continue end
-    for _,v in mill:GetChildren() do
-        if v.Name=="Stripe" then stripes[v]={v.Position,mill.Belt.Position.Z} end
+local function registerStripe(v)
+    if v.Name=="Stripe" and v.Parent.Name=="Mill" then
+        local belt=v.Parent:FindFirstChild("Belt")
+        if belt then stripes[v]={v.Position,belt.Position.Z} end
+    elseif v.Name=="Belt" then
+        for _,piece in v.Parent:GetChildren() do if piece.Name=="Stripe" then registerStripe(piece) end end
     end
 end
+W.Pens.DescendantAdded:Connect(registerStripe)
+W.Pens.DescendantRemoving:Connect(function(v) stripes[v]=nil end)
+for _,pen in W.Pens:GetChildren() do
+    local mill=pen:FindFirstChild("Mill")
+    if mill and mill:FindFirstChild("Belt") then registerStripe(mill.Belt) end
+end
+-- One local emitter follows the viewer, independent of streamed landscape size.
+local motes=Instance.new("Part")
+motes.Name="Airborne"
+motes.Anchored=true
+motes.CanCollide=false
+motes.CanQuery=false
+motes.CanTouch=false
+motes.Transparency=1
+motes.Size=V(44,11,45)
+motes.Parent=workspace
+local air=Instance.new("ParticleEmitter")
+air.Texture="rbxasset://textures/particles/sparkles_main.dds"
+air.Rate=3
+air.Size=NumberSequence.new(.15)
+air.LightEmission=.32
+air.Lifetime=NumberRange.new(3,5)
+air.Speed=NumberRange.new(.45,1.04)
+air.Acceleration=V(.22,0,-.07)
+air.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.4,.48),NumberSequenceKeypoint.new(1,1)})
+air.Color=ColorSequence.new(hex("fff6b8"))
+air.Parent=motes
 local currentZone=0
 local lighting=game.Lighting
 local TS=game:GetService("TweenService")
 local ambience
+local mix=C.ChaseMusic
+local background=Instance.new("SoundGroup")
+background.Name="ExpeditionBackground"
+background.Parent=game.SoundService
+local chase=Instance.new("Sound")
+chase.Name="GuardianChase"
+chase.SoundId="rbxassetid://"..mix.asset
+chase.Volume=0
+chase.Looped=true
+chase.PlaybackSpeed=mix.playback
+chase.Parent=game.SoundService
+task.spawn(function() game:GetService("ContentProvider"):PreloadAsync({chase}) end)
+local pursuing=false
+local function mixChase()
+    local active=attr("Danger")~=nil and attr("Pursued")==attr("Danger")
+    if pursuing==active then return end
+    pursuing=active
+    local info=TweenInfo.new(active and .09 or mix.fade)
+    TS:Create(background,info,{Volume=active and mix.duck or 1}):Play()
+    if active and not chase.IsPlaying then chase:Play() end
+    local ramp=TS:Create(chase,info,{Volume=active and mix.volume or 0})
+    if not active then
+        ramp.Completed:Once(function(state)
+            if state==Enum.PlaybackState.Completed and not pursuing then chase:Stop() end
+        end)
+    end
+    ramp:Play()
+end
+p:GetAttributeChangedSignal("Pursued"):Connect(mixChase)
+p:GetAttributeChangedSignal("Danger"):Connect(mixChase)
+mixChase()
 local function transition(index)
     if currentZone==index then return end
     currentZone=index
     local zone=C.Zones[index]
-    local style=zone and zone.lighting or {hour=13.7,density=.19,tint="ffffff"}
+    local style=zone and zone.lighting or {hour=15.15,density=.245,tint="fffbf6"}
+    air.Color=ColorSequence.new(zone and hex(zone.color) or hex("fff6b8"))
     local info=TweenInfo.new(.82)
     if ambience then
         TS:Create(ambience,info,{Volume=0}):Play()
@@ -236,11 +599,12 @@ local function transition(index)
         ambience.SoundId="rbxassetid://"..zone.ambience
         ambience.Volume=0
         ambience.Looped=true
+        ambience.SoundGroup=background
         ambience.Parent=game.SoundService
         ambience:Play()
         TS:Create(ambience,info,{Volume=.052}):Play()
     end
-    TS:Create(lighting,info,{ClockTime=style.hour}):Play()
+    TS:Create(lighting,info,{ClockTime=style.hour,ExposureCompensation=style.hour>=18 and .11 or -.12}):Play()
     TS:Create(lighting:FindFirstChildOfClass("ColorCorrectionEffect"),info,{TintColor=hex(style.tint)}):Play()
     TS:Create(lighting:FindFirstChildOfClass("Atmosphere"),info,{Density=style.density}):Play()
     if zone then
@@ -256,36 +620,121 @@ local function showHP(model,visible)
     local info=model and model:FindFirstChild("Marker") and model.Marker:FindFirstChild("Info")
     if info and info:FindFirstChild("Bar") then info.Bar.Visible=visible end
 end
+
+local preview=Instance.new("Part")
+preview.Name="PlacementGuide"
+preview.Anchored=true
+preview.CanCollide=false
+preview.CanTouch=false
+preview.CanQuery=false
+preview.Shape=Enum.PartType.Cylinder
+preview.Material=Enum.Material.Neon
+preview.Size=V(.07,7,7)
+preview.Parent=workspace
+-- Leave locomotion poses to Animate. Limit the cadence of its active run
+-- cycle independently of world velocity and never retime action tracks.
+local gait,windRoot
+local streaks={}
+local function wind(root)
+    windRoot=root
+    table.clear(streaks)
+    for side=-1,1,2 do
+        local top=Instance.new("Attachment",root)
+        top.Position=V(side*1.03,side*.44,.2)
+        local bottom=Instance.new("Attachment",root)
+        bottom.Position=top.Position-V(0,.085,0)
+        local streak=Instance.new("Trail",top)
+        streak.Name="Slipstream"
+        streak.Attachment0=top
+        streak.Attachment1=bottom
+        streak.FaceCamera=true
+        streak.LightEmission=.85
+        streak.Color=ColorSequence.new(hex("fffce0"),hex("85edff"))
+        streak.Transparency=NumberSequence.new(.35,1)
+        streak.WidthScale=NumberSequence.new(1,0)
+        streak.Enabled=false
+        table.insert(streaks,streak)
+    end
+end
+local fovOffset,lastFov=0,nil
+local function movement(root,h,onBelt,dt)
+    local cam=workspace.CurrentCamera
+    local speed=0
+    if root and not onBelt and not attr("Slow") and h.MoveDirection.Magnitude>.08 then
+        speed=math.min(h.WalkSpeed,(root.AssemblyLinearVelocity*V(1,0,1)).Magnitude)
+    end
+    local amount=U.reduced and 0 or math.clamp((speed-C.StartSpeed)/32,0,1)
+    if root and root~=windRoot then wind(root) gait=nil end
+    for _,trail in streaks do
+        trail.Enabled=amount>.26
+        if trail.Enabled then trail.Lifetime=.065+amount*.072 end
+    end
+    if speed>C.StartSpeed+.5 and h.FloorMaterial~=Enum.Material.Air then
+        local animator=h:FindFirstChildOfClass("Animator")
+        if animator and (not gait or not gait.IsPlaying) then
+            gait=nil
+            for _,track in animator:GetPlayingAnimationTracks() do
+                local name=track.Animation and string.lower(track.Animation.Name)
+                if name=="runanim" or name=="run" or (h.RigType==Enum.HumanoidRigType.R6 and name=="walkanim") then
+                    gait=track
+                    break
+                end
+            end
+        end
+        if gait then gait:AdjustSpeed(math.clamp(1.1+(speed-18)*.025,1.1,2.1)) end
+    elseif gait then
+        if gait.IsPlaying then gait:AdjustSpeed(1) end
+        gait=nil
+    end
+    -- Apply an additive lens offset without accumulating drift or fighting upgrades.
+    if cam.CameraType~=Enum.CameraType.Custom or F.zooming then
+        lastFov=nil
+        fovOffset=0
+        return
+    end
+    local base=cam.FieldOfView
+    if lastFov and math.abs(base-lastFov)<.01 then base-=fovOffset end
+    fovOffset+=(amount*7-fovOffset)*(1-math.exp(-7*dt))
+    if fovOffset<.001 then fovOffset=0 end
+    cam.FieldOfView=base+fovOffset
+    lastFov=cam.FieldOfView
+    F.runFov=fovOffset
+end
 local function frame(dt)
+    preview.Transparency=1
+    air.Enabled=not U.reduced
+    motes.CFrame=workspace.CurrentCamera.CFrame*CFrame.new(0,3,-23)
     F.reduced=U.reduced
     F.step(dt)
     layoutLabels()
     local char=p.Character
     local root=char and char:FindFirstChild("HumanoidRootPart")
     local h=char and char:FindFirstChildOfClass("Humanoid")
-    if not root or not h or not attr("Tier") then return end
+    if not root or not h or h.Health<=0 or not attr("Tier") then
+        if runner then release(runner) end
+        movement(nil,nil,false,dt)
+        arrow.Visible=false
+        updateRoute(nil,nil,dt)
+        return
+    end
     local pos=root.Position
     transition(pos.Z<0 and math.clamp(1+math.floor(-pos.Z/C.Depth),1,#C.Zones) or 0)
     U.pulse.Visible=pos.Z<0 and not attr("Carry")
     local carry=attr("Carry")
-    local onBelt=attr("Training")
-    training(h,onBelt~=nil)
     local home=W.Pens:FindFirstChild(tostring(attr("Pen")))
+    local mill=home and home:FindFirstChild("Mill")
+    local onBelt=training(h,root,mill and mill:FindFirstChild("Belt"),carry,dt)
+    movement(root,h,onBelt,dt)
     local sign=home and home:FindFirstChild("Training")
     if sign and sign:FindFirstChild("Sign") then sign.Sign.Enabled=not onBelt end
-    if onBelt and home and home:FindFirstChild("Mill") then
-        h:Move(Vector3.zero,false)
-        local belt=home.Mill.Belt.Position
-        local aim=V(belt.X,pos.Y,belt.Z)
-        root.CFrame=root.CFrame:Lerp(CFrame.lookAt(aim,aim-V(0,0,1)),math.min(1,dt*11))
-    end
+    routeGoal=nil
     for v,data in stripes do
         local base,z=data[1],data[2]
-        if v.Parent and (base-pos).Magnitude<65 then v.Position=V(base.X,base.Y,z+(base.Z-z+os.clock()*5+4)%8-4) end
+        if v.Parent and (base-pos).Magnitude<65 and (v.Parent.Parent==home and onBelt or v.Parent.Parent:GetAttribute("Running")) then v.Position=V(base.X,base.Y,z+(base.Z-z+os.clock()*9+5)%10-5) end
     end
     local near=(pos-V(-39,2,17)).Magnitude<6.7 and "Shop" or (pos-V(39,2,17)).Magnitude<6.7 and "Trails"
     if near and not wasNear and not carry and not U.menu then U.open(near) end
-    if U.menu and pos.Z<0 then U.close() end
+    if (U.menu=="Shop" or U.menu=="Trails") and near~=U.menu then U.close() end
     wasNear=near
     arrow.Visible=false
     nearPet=nil
@@ -304,7 +753,21 @@ local function frame(dt)
             hint=pos.Z<0 and "Select the drill to excavate" or "Bring "..C.Animals[carry][2].." to your ranch"
             if gate then
                 guide(root,gate.Position)
-                if (pos-gate.Position).Magnitude<11.8 then active="Place" subject=attr("Selected") end
+                if pen:FindFirstChild("Lawn") and (pos-pen.Lawn.Position).Magnitude<42 then
+                    arrow.Visible=false
+                    local animal={carry,1,attr("CarrySize") or 2}
+                    local list=game.HttpService:JSONDecode(attr("Owned") or "[]")
+                    local x,z,valid=style.aim(pen,root,list,animal)
+                    local diameter=style.radius(animal)*2
+                    preview.Size=V(.07,diameter,diameter)
+                    local full=#list>=C.RanchSlots[attr("Ranch")]
+                    valid=valid and not full
+                    preview.CFrame=CFrame.new(pen.Lawn.Position+V(x,.34,z))*CFrame.Angles(0,0,math.pi/2)
+                    preview.Transparency=.52
+                    preview.Color=hex(valid and "58ff88" or "ff515a")
+                    hint=full and "Ranch full • Upgrade at the sign or swap" or valid and "Face an open spot to place" or "Choose a clear spot inside your ranch"
+                    if valid then active="Place" subject=attr("Selected") end
+                end
             end
         end
     elseif onBelt then
@@ -333,6 +796,7 @@ local function frame(dt)
             guide(root,V(1,2,-10))
         end
     end
+    updateRoute(pos,arrow.Visible and routeGoal or nil,dt)
     if not active and not carry and not onBelt and pos.Z>25 then
         local pet=nearest(W.Residents,pos,8)
         if pet and pet:GetAttribute("Owner")=="User_"..p.UserId then
@@ -341,11 +805,10 @@ local function frame(dt)
         end
     end
     U.hint.Text=(os.clock()<revealing or U.toast.Text~="") and "" or hint
-    if hatchId and workspace:GetServerTimeNow()>=hatchId then hatchId=nil end
-    U.extra.Visible=not U.menu and not carry and (hatchId~=nil or nearPet~=nil)
-    U.extraText.Text=(Input.PreferredInput==Enum.PreferredInput.Touch and "" or "[Q]  ")..(hatchId and "Hatch faster!" or "Pick up")
+    U.extra.Visible=not U.menu and not carry and nearPet~=nil
+    U.extraText.Text=(Input.PreferredInput==Enum.PreferredInput.Touch and "" or "[Q]  ").."Pick up"
     U.action.Visible=active~=nil and not U.menu
-    U.runes.Visible=attr("Offer")~=nil and not carry and pos.Z>0
+    U.runes.Visible=attr("Offer")~=nil and not carry
     if U.menu=="Runes" and not U.runes.Visible then U.close() end
     U.verb.Text=(Input.PreferredInput==Enum.PreferredInput.Touch and "" or "[E]  ")..(active=="Mine" and "Hold to drill" or active=="Pick" and "Pick up" or active=="Pet" and "Pet animal" or "Place animal")
     local target=active=="Mine" and subject or nil
@@ -358,7 +821,4 @@ local function frame(dt)
         signal:FireServer("Mine",subject)
     end
 end
-Input.JumpRequest:Connect(function()
-    if attr("Training") then signal:FireServer("LeaveBelt") end
-end)
 Run:BindToRenderStep("Expedition",Enum.RenderPriority.Camera.Value+1,frame)

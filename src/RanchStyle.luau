@@ -4,10 +4,58 @@ local N=require(R.Amount)
 local Style={}
 local V,CF,hex=Vector3.new,CFrame.new,Color3.fromHex
 local palette={"e99541","70cc48","27ceee","a477ff","ff61a3","ffca28","58ffe5"}
-function Style.position(pen,i)
-    return pen.Lawn.Position+V(-12+(i-1)%3*8,.37,math.floor((i-1)/3)*6-7.5)
+function Style.radius(a)
+    return (1.87+C.Animals[a[1]][4]*.16)*C.Sizes[a[3] or 2][2]
+end
+function Style.fits(list,x,z,skip,a)
+    local r=Style.radius(a or list[skip])
+    if math.abs(x)+r>C.RanchBounds.X or math.abs(z)+r>C.RanchBounds.Y then return false end
+    for i,b in list do
+        if i~=skip and b[6] and b[7] and (b[6]-x)^2+(b[7]-z)^2<(r+Style.radius(b)+.35)^2 then return false end
+    end
+    return true
+end
+function Style.find(list,a,skip)
+    if a[6] and a[7] and Style.fits(list,a[6],a[7],skip,a) then return a[6],a[7] end
+    for _,step in {12,3} do
+        for z=-18,18,step do
+            for x=-24,24,step do
+                if Style.fits(list,x,z,skip,a) then return x,z end
+            end
+        end
+    end
+end
+function Style.position(pen,list,i)
+    local a=list[i]
+    a[6],a[7]=Style.find(list,a,i)
+    return pen.Lawn.Position+V(a[6],.29,a[7])
+end
+function Style.aim(pen,root,list,a)
+    local d=root.Position-pen.Lawn.Position
+    local offset=root.CFrame.LookVector*4.5
+    local r=Style.radius(a)
+    local function limit(n,b) return math.clamp(math.round(n*2)/2,-math.floor((b-r)*2)/2,math.floor((b-r)*2)/2) end
+    local x,z=limit(d.X+offset.X,C.RanchBounds.X),limit(d.Z+offset.Z,C.RanchBounds.Y)
+    if math.abs(d.X)>32.5 or math.abs(d.Z)>26.5 or math.abs(d.Y)>11 then return x,z,false end
+    if Style.fits(list,x,z,nil,a) then return x,z,true end
+    for dist=1,3 do
+        for i=0,11 do
+            local angle=i*math.pi/6
+            local u,v=x+math.round(2*dist*math.cos(angle))/2,z+math.round(2*dist*math.sin(angle))/2
+            if Style.fits(list,u,v,nil,a) then return u,v,true end
+        end
+    end
+    return x,z,false
+end
+function Style.sample(m,now)
+    local dest=m:GetAttribute("To")
+    if not dest then return m:GetPivot().Position,0 end
+    local t=math.clamp((now-m:GetAttribute("Depart"))/m:GetAttribute("Span"),0,1)
+    return m:GetAttribute("From"):Lerp(dest,t*t*(3-2*t)),4*t*(1-t)
 end
 function Style.apply(pen,tier,mill,trail)
+    pen.RanchBoard:SetAttribute("Level",tier)
+    pen.MillBoard:SetAttribute("Level",mill)
     local color=hex(palette[tier])
     local decoration=Instance.new("Model")
     decoration.Name="Decor"
@@ -25,49 +73,56 @@ function Style.apply(pen,tier,mill,trail)
         p.Parent=decoration
         return p
     end
-    for i=1,C.RanchSlots[tier] do
-        local pos=Style.position(pen,i)
-        local cf=CF(pos-V(0,.1,0))*CFrame.Angles(0,0,math.pi/2)
-        trim("Socket",V(.15,5.4,5.4),cf,color).Shape=Enum.PartType.Cylinder
-        trim("Pad",V(.16,4.85,4.85),cf+V(0,.025,0),hex("fff4d8")).Shape=Enum.PartType.Cylinder
-    end
     local entry=pen.Gate.Position
     for side=-1,1,2 do
         for j=1,tier-1 do
-            local x=side*16
-            local post=trim("Lantern",V(1.13,.91,1.13),CF(entry+V(x,4.2,2+j*3.3)),color)
+            local x=side*32
+            local post=trim("Lantern",V(1.13,.91,1.13),CF(entry+V(x,3.6,j*7)),color)
             post.Material=Enum.Material.Neon
         end
         if tier>=2 then
             local bush=R.Library["Low Poly bush"]:Clone()
             bush:ScaleTo(2.4/bush:GetExtentsSize().Y)
-            bush:PivotTo(CF(entry+V(side*7,1,-4)))
+            bush:PivotTo(CF(entry+V(side*10,1,-3)))
             bush.Parent=decoration
         end
     end
     if tier>=3 then
-        trim("Arch",V(13,1.1,2),CF(entry+V(0,6.65,-2.4)),color)
-        trim("Crest",V(2,2,2.1),CF(entry+V(0,6.8,-2.4))*CFrame.Angles(0,0,.785),hex("ffdf58")).Material=Enum.Material.Neon
+        trim("Arch",V(13,1.1,2),CF(entry+V(0,6.65,-1)),color)
+        trim("Crest",V(2,2,2.1),CF(entry+V(0,6.8,-1))*CFrame.Angles(0,0,.785),hex("ffdf58")).Material=Enum.Material.Neon
     end
     for _,v in pen:GetChildren() do
-        if v.Name=="fence1" then
+        if v.Name=="Rail" then v.Color=tier==1 and hex("a45730") or color v.Material=tier>=5 and Enum.Material.Metal or Enum.Material.Wood
+        elseif v.Name=="fence1" then
             for _,p in v:GetChildren() do
                 p.Color=tier==1 and hex("c67b37") or color
                 p.Material=tier>=5 and Enum.Material.Metal or Enum.Material.Wood
             end
         elseif v.Name=="Trim" or v.Name=="Cap" or v.Name=="Gate" then v.Color=color end
     end
-    local machine=hex(palette[(mill-1)%#palette+1])
+    local machine=hex(mill==1 and "43ef53" or palette[(mill-1)%#palette+1])
     for _,part in pen.Mill:GetChildren() do
         if part.Name=="Part" then part.Color=machine
-        elseif part.Name=="Stripe" then part.Color=machine:Lerp(Color3.new(1,1,1),.45) end
+        elseif part.Name=="Stripe" then part.Color=machine:Lerp(hex("19ba32"),.36) end
     end
     for i=1,mill do
-        local cf=CF(pen.Mill.Belt.Position+V(-2.28+(i-1)*.41,1,-4))
+        local cf=CF(pen.Mill.Belt.Position+V(-2.28+(i-1)*.41,4.28,-3.75))
         trim("Power",V(.29,.34,.68),cf,machine).Material=Enum.Material.Neon
     end
     pen.Training.Sign.Title.Text="Lv. "..mill.."   +"..N.fmt(C.training(mill,trail or 0)).." Speed"
     if pen:FindFirstChild("Decor") then pen.Decor:Destroy() end
     decoration.Parent=pen
+end
+-- Identical footprint for local prediction and authoritative training.
+function Style.beltContact(belt,root,h)
+    local offset=belt.CFrame:PointToObjectSpace(root.Position)
+    local half=belt.Size*.5
+    local inside=math.abs(offset.X)<=half.X and math.abs(offset.Z)<=half.Z
+    local hip=h.RigType==Enum.HumanoidRigType.R6 and 2 or h.HipHeight
+    local gap=offset.Y-half.Y-root.Size.Y*.5-hip
+    -- A step up the lip can have substantial vertical velocity without a jump.
+    return inside and gap>=-1.55 and gap<=.62 and not h.Sit
+        and not h.Jump and h:GetState()~=Enum.HumanoidStateType.Jumping
+        and root.AssemblyLinearVelocity.Y>=-12
 end
 return Style

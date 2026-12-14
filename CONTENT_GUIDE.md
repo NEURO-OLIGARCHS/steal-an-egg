@@ -4,10 +4,10 @@
 
 1. Copy a module in src/Content/Biomes. Assign a unique permanent id, order and display name. Choose a palette, Library art key, theme, lighting, free ambience ID and guardian. Use a decimal string for recommended speed.
 2. Append species to Content.Creatures. Each numeric key maps to model key, display name, economy rank, rarity and motion profile. Keep retired entries and art resolvable. Give each active species one home biome.
-3. List the IDs in animals. The final ID defines the featured reward. Each fossil specifies a unique numeric ID, name, rarity, economy rank, Library mineral and weighted list of local species. Repetition adds weight. Use incomePercent and hpPercent for local adjustments.
+3. List the IDs in animals. The final ID defines the featured reward. Each fossil specifies a unique numeric ID, name, rarity, economy rank, Library mineral and weighted list of local species. Repetition adds weight. Check EggArt palettes and details when adding a theme. Preview both the deposit and free shell. Use incomePercent and hpPercent for local adjustments.
 4. Mirror the module in ReplicatedStorage.Content.Biomes. Balance discovers enabled modules, sorts order, checks references and creates index rewards. Refresh affected modules in Edit before rebuilding Expedition with BuildWorld. Save locally and playtest extraction, guardian, index and income.
 
-Use enabled=false and rebuild to retire a biome. Leave permanent species IDs, old assets and claim keys intact. Balance.Phases and CostFactors control progression. Append matching rank data before referencing new ranks. Preserve array positions for drills, trails, runes, sizes and mutations. Run BalanceCheck for changes to pacing. Its routes model the current 12-rank map.
+Use enabled=false and rebuild to retire a biome. Leave permanent species IDs, old assets and claim keys intact. Balance.Phases and CostFactors control progression. Append matching rank data before referencing new ranks. Preserve array positions for drills, trails, runes, sizes and mutations. Run BalanceCheck for changes to pacing. Its 12-rank routes use sequential drills, 89 safe studs each way and Index speed awards. Keep Balance.Luck weights at 10,000 total. EggSizes spawn weights and each conditional size row total 100. Balance.ChaseMusic controls the hosted track, playback speed, volume, background ducking and fade. Check zone recommendations against C.walk and guardian speeds. Use stable biome IDs for SpeedAwards.
 
 ## Add a model
 

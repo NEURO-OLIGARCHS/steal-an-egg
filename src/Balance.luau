@@ -4,7 +4,28 @@ local Content=script.Parent.Content
 C.Zones={}
 C.Biomes={}
 C.Events=require(Content.Calendar)
-C.Sizes={{"Small",.8,90,1600},{"",1,100,7550},{"Large",1.24,150,800},{"Giant",1.53,260,50}}
+-- Creature IDs are persistent. Giant remains readable for previously earned pets.
+C.Sizes={{"Small",.8,90},{"Medium",1,100},{"Large",1.24,150},{"Giant",1.53,260}}
+-- Egg name, spawn percent, physical scale, creature size percentages.
+C.EggSizes={
+    {"Small",25,.7,{85,14,1}},
+    {"Normal",60,1,{65,30,5}},
+    {"Large",15,1.5,{15,55,30}},
+}
+local total=0
+for _,egg in C.EggSizes do
+    total+=egg[2]
+    local row=egg[4]
+    assert(row[1]+row[2]+row[3]==100,"Invalid hatch size weights")
+end
+assert(total==100,"Invalid egg weights")
+function C.eggSize(n)
+    for i,egg in C.EggSizes do
+        n-=egg[2]
+        if n<=0 then return i end
+    end
+    error("Egg roll out of range")
+end
 for _,module in Content.Biomes:GetChildren() do
     if not module:IsA("ModuleScript") then continue end
     local zone=table.clone(require(module))
@@ -16,32 +37,37 @@ table.sort(C.Zones,function(a,b) return a.order<b.order end)
 C.Tiers={"Common","Uncommon","Rare","Epic","Legendary","Mythic"}
 C.Colors={"f4ffe4","82ff55","45dfff","d488ff","ffce35","ff579e"}
 C.Depth=168
-C.Rows=5
-C.Columns=3
-C.Nodes=C.Rows*C.Columns
-C.Offset=5
+C.Nodes=9
+C.FossilSpacing=24
+C.FirstDepth=50
+C.SignRange=16
 C.StartSpeed=18
-C.SpeedSlope=5
-C.SpeedCap=60
+C.SpeedSlope=7.5
+C.SpeedCap=70
+C.ChaseMusic={asset=9041995870,volume=.19,playback=1.09,duck=.23,fade=.32}
 C.TrainSeconds=1
 C.Grace=1.35
 C.Reserve=4
 C.Lifetime=35
-C.Respawn=10
-C.Refill=28
+C.Respawn=15
+C.Refill=32
 C.Range=15
 C.Tick=.16
-C.Hatch=1.15
-function C.reveal(a)
+C.Hatch=4
+C.Luck={{1,5900},{2,2280},{5,1300},{10,430},{25,80},{50,9},{100,1}}
+C.RarityExponent=1.5
+function C.reveal(a,luck)
     local rarity=C.Animals[a[1]][4]
-    local power=math.clamp(math.max(rarity-2,(a[2]-1),a[3]==4 and 3 or 0),0,4)
-    local tint=a[2]>1 and C.Mutations[a[2]][3] or C.Colors[rarity]
-    return C.Hatch+.16*power,power,tint
+    local power=math.clamp(math.max(rarity-1,(a[2]-1),a[3]==4 and 4 or a[3]==3 and 1 or 0,math.log(luck or 1,2)),0,5)
+    local tint=a[2]>1 and C.Mutations[a[2]][3] or (rarity==1 and "ffbf52" or C.Colors[rarity])
+    return C.Hatch,power,tint
 end
-C.PenX={-28,28,-76,76}
+C.PenX={-46,46,-139,139}
+C.Plaza={width=392,depth=280}
+C.RanchBounds=Vector2.new(31.5,25)
 C.BagLimit=48
 C.Mutations={{"",1,"ffffff",0},{"Golden",2,"ffcc24",500},{"Crystal",3,"54faff",170},{"Sakura",4,"ff85b4",65},{"Rainbow",6,"ce6cff",15}}
-C.Sounds={motor=9114243723,breakRock=102760501381978,pop=109359226723492,hatch=72644163309528,
+C.Sounds={spring=2772396665,breakRock=102760501381978,pop=109359226723492,hatch=72644163309528,
     alert=9120040597,coin=135483737426662,sparkle=132381858621446,upgrade=112485797063762,whoosh=132163823091536,
     crack=9113959343,rare=1841209502}
 C.Runes = {
@@ -59,15 +85,15 @@ C.Milestones = {1,3,6,10,15,21,28,36}
 
 -- Rates in basis points. A level uses its own phase for the transition into it.
 C.Phases={
-    {through=3,income=20000,damage=22500,hp=24000,gain=30000,time=14500},
-    {through=6,income=24700,damage=24500,hp=26000,gain=37500,time=14200},
-    {through=12,income=29000,damage=26000,hp=28200,gain=45000,time=13700},
+    {through=3,income=20000,damage=22500,hp=24000,gain=20000,time=14500},
+    {through=6,income=24700,damage=24500,hp=26000,gain=22500,time=14200},
+    {through=12,income=29000,damage=26000,hp=28200,gain=25000,time=13700},
 }
 C.CostFactors={Drill=100,Mill=54,Ranch=72,Trail=46}
 C.RanchSlots={3,4,5,6,8,10,12}
 C.RanchLevels={1,2,3,5,7,9,11}
 C.Economy={}
-local income,damage,hp,gain,seconds="3","5","35","1","900"
+local income,damage,hp,gain,seconds="3","5","35","2","900"
 local drillNames={"Bumble","Surge","Vortex","Solar","Pulsar","Fang","Blizzard","Nova","Tempest","Meteor","Quasar","Eclipse"}
 C.Drills={}
 for level,name in drillNames do
@@ -94,7 +120,8 @@ function C.cost(kind,level)
     return N.scale(C.Economy[rank].price,C.CostFactors[kind],100)
 end
 function C.walk(speed,runes)
-    return math.min(C.SpeedCap,C.StartSpeed+C.SpeedSlope*(N.log(N.add(speed,"3"))-math.log10(3))+3*runes)
+    local early=4*(1-6/tonumber(N.add(speed,"6")))
+    return math.min(C.SpeedCap,C.StartSpeed+early+C.SpeedSlope*(N.log(N.add(speed,"2"))-math.log10(2))+3*runes)
 end
 function C.target(speed)
     for _,zone in C.Zones do
@@ -125,6 +152,11 @@ C.Rewards={}
 for zone,z in C.Zones do
     assert(#z.animals>0 and #z.fossils>0,"Empty biome "..z.id)
     assert(zone==1 or C.Zones[zone-1].order~=z.order,"Duplicate biome order "..tostring(z.order))
+    -- Retain the original escape margin at the recommended training level.
+    local previous=18+5*math.log10((tonumber(z.recommended)+3)/3)
+    local chaseBonus=C.walk(z.recommended,0)-previous
+    z.accel*=(z.speed+chaseBonus)/z.speed
+    z.speed+=chaseBonus
     z.nodes={}
     for _,id in z.animals do
         assert(not registered[id],"Species "..id.." already belongs to "..tostring(registered[id]))
@@ -140,9 +172,21 @@ for zone,z in C.Zones do
         table.insert(z.nodes,f[1])
     end
     local last=z.animals[#z.animals]
+    local goal=(C.Zones[zone+1] or z).recommended
+    local firstRank=z.fossils[1][4]
+    local lastRank=z.fossils[#z.fossils][4]
     local function reward(key,name,ids,mult,any)
+        local speed=N.scale(goal,key=="first" and 10 or key=="complete" and 25 or 15,100)
+        if speed=="0" then speed="1" end
         local amount=N.scale(C.Animals[key=="complete" and last or ids[1]][3],mult)
-        table.insert(C.Rewards,{key=z.id.."_"..key,zone=zone,ids=ids,name=name,cash=amount,any=any})
+        -- Tie milestones to the next useful purchase, including the last biome.
+        if zone>1 or key~="first" then
+            local rank=key=="first" and math.min(firstRank+1,lastRank) or key=="complete" and lastRank+1 or lastRank
+            local pct=zone==1 and 100 or key=="first" and 30 or key=="complete" and 42 or 36
+            local budget=N.scale(C.cost("Drill",math.min(rank,#C.Drills)),pct,100)
+            if N.less(amount,budget) then amount=budget end
+        end
+        table.insert(C.Rewards,{key=z.id.."_"..key,zone=zone,ids=ids,name=name,cash=amount,speed=speed,any=any})
     end
     reward("first","First find",z.animals,5,true)
     reward("find"..last,C.Animals[last][2],{last},5)

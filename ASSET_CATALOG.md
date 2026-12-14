@@ -48,7 +48,7 @@ These use vertex colors and custom topology. No external model upload or texture
 
 ## Other assets
 
-Generated R15 petting clip 78875992570919. MaterialService.SunAmber is used for fossil details. The material batch returned 100491283088433, 132641449315742, 131211332377903 and 85581775752501. Original Creator Store credits remain in ASSETS.md.
+Retired generated R15 petting clip 78875992570919 due to torso movement. Motion uses right-arm IK. EggArt builds original stepped shells and mineral layers. Spring cue 2772396665 accompanies hatch impacts. MaterialService.SunAmber is used for fossil details. The material batch returned 100491283088433, 132641449315742, 131211332377903 and 85581775752501. Original Creator Store credits remain in ASSETS.md.
 
 | Zone | Free ambience | Creator |
 | --- | --- | --- |
@@ -64,3 +64,5 @@ Generated R15 petting clip 78875992570919. MaterialService.SunAmber is used for 
 Earlier Mumble, Wispwhisker and Truffle requests hit moderation. Sprig, Seraph, Peachscale, Rivet, Blink and Sunseed did not yield usable models. PetEgg texture export failed. Preserve the four successful Cube models and their portraits.
 
 After account reactivation one inspected original Grumble render was rejected with “Moderation failed”. The response supplied no reason. SHA-256 40BB2DC8F66D42BCE23628AEC97F854D9B88B6154F7F6310FCC1ECFE4881C27F. No further attempts. All reference associations are local design notes.
+
+Game Feel polish reuses pop 109359226723492, spring 2772396665 and sparkle 132381858621446 for filtered impacts and reward chimes. The continuous motor is retired. No new uploads.

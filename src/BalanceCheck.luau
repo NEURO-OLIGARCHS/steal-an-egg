@@ -10,6 +10,35 @@ assert(N.sub(N.add(big,"1"),big)=="1")
 assert(N.scale(N.scale(big,1234567),1,1234567)==big)
 assert(N.sub(big,"1")==string.rep("9",400))
 assert(C.walk(big,0)==C.SpeedCap)
+local roll=require(game.ServerScriptService.HatchRoll)
+local last=0
+for _,tier in C.Luck do
+    assert(roll.tier(last+1)==tier[1] and roll.tier(last+tier[2])==tier[1],"Luck distribution mismatch")
+    last+=tier[2]
+end
+assert(last==10000 and roll.odds(.075,1)==.075)
+local eggCounts={0,0,0}
+for n=1,100 do
+    local i=C.eggSize(n)
+    eggCounts[i]+=1
+end
+for i,egg in C.EggSizes do assert(eggCounts[i]==egg[2]) end
+local rng=Random.new(3547)
+for _,rock in C.Rocks do
+    for _,tier in C.Luck do
+        assert(table.find(rock[5],roll.species(rng,rock[5],tier[1])))
+    end
+end
+for i,z in C.Zones do
+    assert(C.walk(z.recommended,0)>z.speed)
+    local first=(i-1)*3+1
+    assert(N.less(C.Rewards[first].cash,C.Rewards[first+1].cash))
+    assert(N.less(C.Rewards[first+1].cash,C.Rewards[first+2].cash))
+end
+local style=require(R.RanchStyle)
+local a={C.Zones[1].animals[1],1,2,false,"",0,0}
+assert(not style.fits({a},1,1,nil,a) and style.fits({a},8,0,nil,a))
+assert(not style.fits({},C.RanchBounds.X,0,nil,a))
 local result={}
 local standard,boosted,mixed=0,0,0
 for i=1,#C.Drills-1 do
@@ -19,7 +48,7 @@ for i=1,#C.Drills-1 do
     local seconds=math.ceil(N.ratio(cost,income)-.00001)
     local blended=math.ceil(N.ratio(cost,N.scale(income,65,100))-.00001)
     local bonus=math.ceil(N.ratio(cost,N.scale(income,24,10))-.00001)
-    table.insert(result,{i,cost,seconds,blended,bonus,math.ceil(N.ratio(level.hp,level.damage)-.00001)})
+    table.insert(result,{i,cost,seconds,blended,bonus,math.ceil(N.ratio(C.Rocks[i][3],level.damage)-.00001)})
     standard+=seconds boosted+=bonus mixed+=blended
 end
 -- Repeatable route, including travel, drilling, training and the cost of replacing residents.
@@ -59,7 +88,7 @@ local function route(offset,boost)
             speed=N.add(speed,N.scale(gain,ticks))
         end
         local hits=math.ceil(N.ratio(C.Rocks[rank][3],C.Drills[level][2])-.00001)
-        local travel=2*(43+(zone-1)*C.Depth+(rank==1 and 12 or C.Depth/2))/C.walk(speed,0)
+        local travel=2*(89+(zone-1)*C.Depth+(rank==1 and C.FirstDepth+6 or C.Depth/2))/C.walk(speed,0)
         local id=C.Rocks[rank][5][1]
         local cycle=math.ceil(travel+(hits-1)*C.Tick+C.reveal({id,1,2})+2)
         assert(table.find(C.Rocks[rank][5],id))
@@ -76,6 +105,7 @@ local function route(offset,boost)
                 if not claimed[i] and C.eligible(reward,found) then
                     claimed[i]=true
                     cash=N.add(cash,reward.cash)
+                    speed=N.add(speed,reward.speed or "0")
                 end
             end
         until #pets==C.RanchSlots[ranch] and pets[1]==value or not N.less(N.add(cash,N.scale(rate(),cycle)),price)

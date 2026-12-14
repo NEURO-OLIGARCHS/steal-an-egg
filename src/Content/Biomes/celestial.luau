@@ -2,9 +2,9 @@ return {
     id="celestial", name="Celestial Kingdom", order=60, enabled=true, events=true,
     art="Rough Pine", color="ffde63", palette={"94cdfc","b6deff","5a5eac","6f7ccc","ffe892","ffe694","ffde63"},
     lighting={tint="fff7ff", hour=10, density=.19},
-    ambience=89952321071737, soundPitch=1.26, theme="celestial", recommended="3000000",
+    ambience=89952321071737, soundPitch=1.26, theme="celestial", recommended="216000",
     guardian="Orione", title="Solstice", motion="float", height=18,
-    speed=47.4, accel=47, reach=6.45, recovery=2.50, kick=62,
+    speed=41, accel=43, reach=6.45, recovery=2.50, kick=62,
     incomePercent=100, hpPercent=100, animals={25,26}, 
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, weighted species.
     fossils={

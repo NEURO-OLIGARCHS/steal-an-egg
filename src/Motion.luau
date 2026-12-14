@@ -5,11 +5,12 @@ local Players=game:GetService("Players")
 local p=Players.LocalPlayer
 local C=require(R.Balance)
 local S=require(R.Specimens)
+local Style=require(R.RanchStyle)
 local Models=require(R.Content.Models)
 local cutter=require(R.Cutter)
 local W=workspace:WaitForChild("Expedition")
 local V,CF,A,hex=Vector3.new,CFrame.new,CFrame.Angles,Color3.fromHex
-local F={}
+local F={hatchLabels={}}
 local N=require(R.Amount)
 local rand=Random.new()
 local function tween(obj,t,props)
@@ -58,168 +59,431 @@ local function burst(pos,tint,n)
     tween(wave,.42,{Size=V(.07,10,10),Transparency=1})
     Debris:AddItem(wave,.44)
 end
-local function chips(pos,count)
+-- Shared per listener, including simultaneous mining on different deposits.
+local mining=Instance.new("Folder",game.SoundService)
+mining.Name="Mining"
+local function sample(name,id,start,finish,loop)
+    local snd=Instance.new("Sound")
+    snd.Name=name
+    snd.SoundId="rbxassetid://"..id
+    snd.PlaybackRegionsEnabled=true
+    snd.PlaybackRegion=NumberRange.new(start,finish)
+    snd.Looped=loop or false
+    snd.Volume=0
+    local eq=Instance.new("EqualizerSoundEffect",snd)
+    eq.HighGain=loop and -17 or -7
+    eq.MidGain=loop and -6 or -1
+    snd.Parent=mining
+    return snd
+end
+local motor=sample("Motor",9114243723,1.15,3.35,true)
+local fracture=sample("Fracture",9118582680,.91,1.24)
+local rubble=sample("Rubble",9125869138,0,.49)
+local shatter=sample("Break",9125392745,.49,1.38)
+task.spawn(function() game:GetService("ContentProvider"):PreloadAsync(mining:GetChildren()) end)
+local motorUntil,nextCrack,nextBreak=0,0,0
+local function strike(snd,volume,pitch)
+    snd:Stop()
+    snd.TimePosition=snd.PlaybackRegion.Min
+    snd.Volume=volume*rand:NextNumber(.93,1.04)
+    snd.PlaybackSpeed=pitch*rand:NextNumber(.96,1.045)
+    snd:Play()
+end
+local function drill(now,dt)
+    if not motor.IsPlaying then return end
+    local live=now<motorUntil
+    local target=live and .083 or 0
+    motor.Volume+=(target-motor.Volume)*(1-math.exp(-dt*(live and 29 or 24)))
+    motor.PlaybackSpeed=.84+.012*math.sin(now*13)
+    if not live and motor.Volume<.003 then motor:Stop() end
+end
+local function stageFor(hp,maximum)
+    if hp=="0" then return 4 end
+    if not N.less(N.scale(maximum,1,4),hp) then return 3 end
+    if not N.less(N.scale(maximum,1,2),hp) then return 2 end
+    if not N.less(N.scale(maximum,3,4),hp) then return 1 end
+    return 0
+end
+local function contact(player,point,stage,advanced)
+    local now=os.clock()
+    if player==p then
+        if stage==4 then motorUntil=0 else
+            motorUntil=now+.26
+            if not motor.IsPlaying then
+                motor.Volume=0
+                motor.TimePosition=motor.PlaybackRegion.Min
+                motor:Play()
+            end
+        end
+    end
+    local volume=player==p and 1 or .42*math.clamp(1-(workspace.CurrentCamera.CFrame.Position-point).Magnitude/48,0,1)
+    if volume==0 then return false end
+    if stage==4 then
+        if now<nextBreak then return false end
+        nextBreak=now+.45
+        nextCrack=math.max(nextCrack,now+.35)
+        fracture:Stop()
+        strike(shatter,.22*volume,.96)
+        strike(rubble,.28*volume,.91)
+        return true
+    elseif advanced and now>=nextCrack then
+        nextCrack=now+.35
+        strike(fracture,(.09+.025*stage)*volume,1.19-.11*stage)
+    end
+    return false
+end
+local function chips(pos,count,tint,broken,k)
+    local color=hex(tint)
     for i=1,count do
-        local size=rand:NextNumber(.14,.43)
-        local rock=i%2==0
-        local c=part(pos,rock and "786070" or "ffe76b",V(size,size,rock and size or .82))
-        if rock then c.Material=Enum.Material.Slate end
-        local dest=pos+V(rand:NextNumber(-3,3),rand:NextNumber(.8,3),rand:NextNumber(-3,3))
-        c.CFrame=CF(pos,dest)
-        tween(c,.2,{CFrame=CF(dest)*c.CFrame.Rotation})
-        task.delay(.2,function() tween(c,.24,{Position=dest-V(0,3,0),Transparency=1}) end)
-        Debris:AddItem(c,.46)
+        local size=rand:NextNumber(.12,broken and .65 or .3)*k
+        local angle=math.pi*2*i/count+rand:NextNumber(-.24,.24)
+        local direction=V(math.sin(angle),0,math.cos(angle))
+        local start=pos+direction*(broken and 1.65*k or 0)
+        local shard=Instance.new("WedgePart")
+        shard.Name="MineralShard"
+        shard.Anchored=true
+        shard.CastShadow=false
+        shard.CanCollide=false
+        shard.CanTouch=false
+        shard.CanQuery=false
+        shard.Material=Enum.Material.Slate
+        shard.Color=color:Lerp(i%3==0 and hex("39283a") or hex("fff1d2"),rand:NextNumber(.17,.55))
+        shard.Size=V(size*.63,size,size*1.35)
+        shard.CFrame=CF(start)*A(angle,.8,angle*.3)
+        shard.Parent=workspace
+        local offset=direction*rand:NextNumber(.65,broken and 4.3 or 1.8)
+        local peak=start+offset*.55+V(0,rand:NextNumber(.45,broken and 3.3 or 1.6),0)
+        local fall=CF(start+offset-V(0,math.min(start.Y-.1,4),0))*A(angle+4,2,angle)
+        tween(shard,.18,{CFrame=CF(peak)*A(angle+2,1.5,angle)})
+        task.delay(.18,function()
+            if shard.Parent then
+                TS:Create(shard,TweenInfo.new(.3,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{CFrame=fall,Transparency=1}):Play()
+            end
+        end)
+        Debris:AddItem(shard,.52)
     end
     local dust=part(pos,"ffffff")
     dust.Transparency=1
     local e=Instance.new("ParticleEmitter",dust)
     e.Texture="rbxasset://textures/particles/smoke_main.dds"
-    e.Lifetime=NumberRange.new(.3,.55)
+    e.Lifetime=NumberRange.new(.28,.55)
     e.Rate=0
-    e.Speed=NumberRange.new(2,7)
-    e.Size=NumberSequence.new(.35,2.4)
-    e.Transparency=NumberSequence.new(.45,1)
-    e.Color=ColorSequence.new(hex("ffe3bc"))
-    e.SpreadAngle=Vector2.new(90,90)
-    e:Emit(4)
+    e.Speed=NumberRange.new(2,broken and 12 or 6)
+    e.Size=NumberSequence.new(.35,broken and 4.5 or 2.25)
+    e.Transparency=NumberSequence.new(.48,1)
+    e.Color=ColorSequence.new(color:Lerp(hex("fff1db"),.66))
+    e.SpreadAngle=Vector2.new(110,110)
+    e:Emit(F.reduced and 2 or broken and 15 or 4)
     Debris:AddItem(dust,1)
 end
 local actors={}
 local guards={}
 local poses={}
-local motor=Instance.new("Sound",game.SoundService)
-motor.SoundId="rbxassetid://"..C.Sounds.motor
-motor.Looped=true
-motor.Volume=.26
-local kick=0
-local boosts={}
-function F.hasten(id,finish)
-    boosts[id]={workspace:GetServerTimeNow(),finish}
-    task.delay(2,function() boosts[id]=nil end)
+local function note(key,pitch,volume,sustain,fade)
+    local snd=F.sound(key,volume,pitch)
+    local eq=snd:FindFirstChildOfClass("EqualizerSoundEffect")
+    eq.HighGain=-18
+    eq.MidGain=-4
+    task.delay(sustain,function() if snd.Parent then tween(snd,fade,{Volume=0}) end end)
+    Debris:AddItem(snd,sustain+fade+.1)
 end
-function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,deadline)
+function F.chime(key)
+    local soft=key=="secured"
+    note("pop",soft and .93 or 1.12,.096,.07,.17)
+    task.delay(.103,function() note("spring",soft and 1.2 or 1.42,.066,.09,.21) end)
+    if key=="milestone" then task.delay(.2,function() note("sparkle",1.17,.085,.19,.38) end) end
+end
+local hitSlot=0
+local hits={}
+local hitLayer=Instance.new("ScreenGui")
+hitLayer.Name="DrillHits"
+hitLayer.IgnoreGuiInset=true
+hitLayer.ResetOnSpawn=false
+hitLayer.DisplayOrder=3
+hitLayer.Parent=p.PlayerGui
+function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,deadline,size,mutation,rarity,eggSize)
     if (workspace.CurrentCamera.CFrame.Position-pos).Magnitude>100 then return end
     local tint=C.Rocks[id][6]
+    local k=(1+(C.Rocks[id][2]-1)*.056)*C.EggSizes[eggSize][3]
     local actor=actors[player]
-    if actor then actor.untilTime=os.clock()+.42 actor.target=pos end
+    local point=pos
+    if actor then
+        local delta=actor.root.Position-pos
+        if delta.Magnitude>.1 then point=pos+delta.Unit*(2.85*k) end
+        actor.untilTime=os.clock()+.31
+        actor.impact=os.clock()
+        actor.target=point
+    end
+    local maximum=C.Rocks[id][3]
+    local stage=stageFor(hp,maximum)
+    local advanced=stage>0 and (stage==4 or stage>stageFor(N.add(hp,damage),maximum))
+    local audible=contact(player,point,stage,advanced)
     if player==p then
-        kick=F.reduced and 0 or hp=="0" and .105 or .035
-        local dot=part(pos+V(2.2,1,1.9),"ffffff")
-        dot.Transparency=1
-        local gui=Instance.new("BillboardGui",dot)
-        gui.Size=UDim2.fromOffset(115,38)
-        gui.AlwaysOnTop=false
+        local touch=part(point,crit and "ffae47" or "fff4be",V(.22,.22,.22))
+        touch.Shape=Enum.PartType.Ball
+        tween(touch,.14,{Size=V(.72,.72,.72),Transparency=1})
+        Debris:AddItem(touch,.17)
+        hitSlot=hitSlot%4+1
+        local side=hitSlot%2==1 and 1 or -1
+        local high=hitSlot>2
+        local gui=Instance.new("Frame",hitLayer)
+        gui.BackgroundTransparency=1
+        gui.Size=UDim2.fromOffset(0,0)
+        gui.Visible=false
+        local sizing=Instance.new("UIScale",gui)
+        hits[gui]={pos=pos,scale=sizing,expires=os.clock()+.53}
         local number=Instance.new("TextLabel",gui)
-        number.Size=UDim2.fromScale(1,1)
+        number.AnchorPoint=Vector2.new(.5,.5)
+        number.Size=UDim2.fromOffset(echo and 166 or 112,crit and 41 or 31)
         number.BackgroundTransparency=1
         number.Font=Enum.Font.FredokaOne
-        number.TextColor3=hex(crit and "ff7249" or "ffea66")
+        number.TextColor3=hex(crit and "ff552b" or "ffffff")
         number.TextScaled=true
-        if echo then number.TextColor3=hex("62ffff") end
         number.Text=(echo and "ECHO -" or "-")..N.fmt(damage)..(crit and "!" or "")
         local border=Instance.new("UIStroke",number)
-        border.Thickness=2
-        tween(border,.5,{Transparency=1})
-        tween(dot,.62,{Position=pos+V(rand:NextNumber(2.5,4.7),3.7,1)})
-        tween(number,.58,{TextTransparency=1})
-        Debris:AddItem(dot,.56)
+        border.Color=hex("201527")
+        border.Thickness=crit and 3.6 or 2.9
+        local pop=Instance.new("UIScale",number)
+        pop.Scale=.52
+        TS:Create(pop,TweenInfo.new(.135,Enum.EasingStyle.Back),{Scale=1}):Play()
+        -- Screen-space lanes stay separated even when the camera rotates.
+        local x=side*((echo and 155 or 113)+(high and 23 or 0))
+        local y=high and -61 or 4
+        number.Position=UDim2.new(.5,x,.5,y)
+        tween(number,.53,{Position=UDim2.new(.5,x+side*rand:NextNumber(13,27),.5,y-50)})
+        local fade=TweenInfo.new(.18,Enum.EasingStyle.Quad,Enum.EasingDirection.In,0,false,.33)
+        TS:Create(number,fade,{TextTransparency=1}):Play()
+        TS:Create(border,fade,{Transparency=1}):Play()
     end
-    if echo then
-        burst(pos,"62ffff",8)
-        F.sound("sparkle",.09,.77)
+    if echo then burst(pos,"62ffff",8) end
+    if advanced then
+        local origin=stage==4 and pos+V(0,2.7*k-2,0) or point
+        chips(origin,F.reduced and 2 or stage==4 and 21 or 3+stage,tint,stage==4,k)
     end
-    chips(pos,F.reduced and 2 or hp=="0" and 21 or 5)
-    if hp~="0" then
-        if crit then F.sound("crack",.065,1.08) end
-        return
+    if hp~="0" then return end
+    local egg=require(R.EggArt).egg(id)
+    local base=pos-V(0,2,0)
+    local scale=k
+    local giant=size==4
+    local peak=giant and math.min(4,3.12+power*.055+math.log(luck,2)*.12+(mutation>1 and .18 or 0)) or size==3 and 1.84 or 1.44
+    local accent=hex(revealTint)
+    -- One label counts up to the preselected server result. Intermediate
+    -- numbers are animation frames and never trigger additional draws.
+    local palette={"fff4c2","86ff86","ffe443","ff9842","c184ff","ff74b6","fff379"}
+    local stage,shown,lastTick=1,1,-1
+    local exceptional=luck>=50
+    if exceptional then peak=math.max(peak,math.min(2.85,(luck==100 and 2.45 or 2.14)/scale)) end
+    local climbStart=math.max(.65,3.2-.56*math.log(luck,2))
+    local fortune=hex(palette[1])
+    local lastChange=-1
+    local away=V()
+    if (giant or exceptional) and actor then
+        local delta=(base-actor.root.Position)*V(1,0,1)
+        if delta.Magnitude>.01 then
+            away=delta.Unit*math.clamp(scale*peak*2.35+1-delta.Magnitude,0,4)
+        end
     end
-    F.sound("breakRock",.2)
-    F.sound("whoosh",.14)
-    burst(pos,tint,16)
-    local egg=S.egg(id)
-    egg:PivotTo(CF(pos))
-    egg.Parent=workspace
-    local glow=Instance.new("Highlight",egg)
-    glow.DepthMode=Enum.HighlightDepthMode.Occluded
-    glow.FillColor=hex(tint)
-    glow.FillTransparency=.84
+    local ref={}
+    for _,v in egg:GetChildren() do table.insert(ref,{v,v.Size,v.Position,v.CFrame.Rotation,v.Color}) end
     local dot=part(pos,tint)
     dot.Transparency=1
     local gui=Instance.new("BillboardGui",dot)
-    gui.AlwaysOnTop=false
-    local clover=Instance.new("ImageLabel",gui)
-    clover.Image=R.Library.Icons:GetAttribute("NormalLuck")
-    clover.BackgroundTransparency=1
-    clover.Size=UDim2.fromScale(.25,1)
-    clover.ScaleType=Enum.ScaleType.Fit
-    local text=Instance.new("TextLabel",gui)
-    text.Size=UDim2.fromScale(.75,1)
-    text.Position=UDim2.fromScale(.25,0)
+    gui.AlwaysOnTop=true
+    local screen
+    if player==p then
+        screen=Instance.new("ScreenGui")
+        screen.IgnoreGuiInset=true
+        screen.Name="HatchLuck"
+        screen.DisplayOrder=3
+        screen.ResetOnSpawn=false
+        screen.Parent=p.PlayerGui
+        gui.Enabled=false
+    end
+    local text=Instance.new("TextLabel",screen or gui)
+    text.Size=UDim2.fromScale(1,1)
     text.BackgroundTransparency=1
     text.Font=Enum.Font.FredokaOne
     text.TextScaled=true
-    text.Text=string.format("×%.2f Luck\n%.1f%% mutation",luck,luck*C.BaseOdds)
-    Instance.new("UIStroke",text).Thickness=2.3
-    F.sound("hatch",.11,.7)
-    local cracks={}
-    local start=deadline-duration
-    local size=egg:GetExtentsSize()
-    local ratio=3.5/size.Y*egg:GetScale()
-    local light
-    if power>0 and not F.reduced then
-        light=Instance.new("PointLight",dot)
-        light.Range=9+power
-        light.Color=hex(revealTint)
-        light.Brightness=0
+    if screen then F.hatchLabels[text]=true end
+    text.Text="×1 Luck"
+    Instance.new("UIStroke",text).Thickness=2.4
+    local light=Instance.new("PointLight",dot)
+    light.Range=12
+    light.Brightness=0
+    local function ripple(strength)
+        if F.reduced then return end
+        for i=1,14 do
+            local angle=i*math.pi/7
+            local dir=V(math.cos(angle),0,math.sin(angle))
+            local cf=CF(base+dir*1.1+V(0,.15,0))*A(0,-angle,0)
+            local w=part(cf.Position,fortune:ToHex(),V(.16,.11,1))
+            w.CFrame=cf
+            tween(w,.38,{CFrame=cf+dir*(2.65*strength),Size=V(.07,.04,2*strength),Transparency=1})
+            Debris:AddItem(w,.4)
+            if i%2==0 then
+                local puff=part(cf.Position,"fff3cc",V(.6,.52,.62))
+                puff.Shape=Enum.PartType.Ball
+                puff.Transparency=.28
+                tween(puff,.43,{Position=cf.Position+dir*2.35+V(0,.47,0),Size=V(1.3,1,1.3),Transparency=1})
+                Debris:AddItem(puff,.46)
+            end
+        end
     end
+    local start=deadline-duration
+    local pulse=Instance.new("UIScale",text)
+    if not screen then
+        text.AnchorPoint=Vector2.new(.5,.5)
+        text.Position=UDim2.fromScale(.5,.5)
+    end
+    local nextBeat,nextPop=1,1
+    local beats={.08,.785,1.34}
+    local pops={1.85,2.1,2.32,2.51,2.67,2.8,2.91,3.01}
     local charged=false
+    local orbit={}
+    if not F.reduced and power>=2 then
+        for i=1,math.floor(4+power*2+(exceptional and 7 or 0)) do
+            local star=part(base,"fff6b8")
+            star.Transparency=1
+            table.insert(orbit,star)
+        end
+    end
+    local cracks={}
+    local function fissure(side)
+        local x=side*.49
+        for j=1,5 do
+            local v=part(pos,"552b25",V(.067,.41,.075))
+            v.Material=Enum.Material.SmoothPlastic
+            local y=(j-2.8)*.31
+            local z=1.69-math.max(0,y+.34)*.29
+            local cf=A(0,side*.73,0)*CF(x+(j%2)*.03,y,z)*A(-.21,0,(-1)^j*.65)
+            table.insert(cracks,{v,cf})
+        end
+    end
     while true do
         local now=workspace:GetServerTimeNow()
-        local boost=boosts[deadline]
-        if now>=(boost and boost[2] or deadline) then break end
+        if now>=deadline then break end
         local t=(now-start)/duration
-        if boost then
-            local initial=(boost[1]-start)/duration
-            t=initial+(1-initial)*(now-boost[1])/(boost[2]-boost[1])
+        local sec=math.clamp(t,0,1)*4
+        local previous=stage
+        local u=math.clamp((sec-climbStart)/math.max(.01,3.2-climbStart),0,1)
+        local value=math.floor(1+(luck-1)*u^1.75+.00001)
+        local changed=value~=shown
+        if changed then
+            shown=value
+            while C.Luck[stage+1] and value>=C.Luck[stage+1][1] do stage+=1 end
+            text.Text=string.format("×%d Luck",shown)
+            fortune=hex(palette[stage])
+            if sec-lastTick>.105 or value==luck then
+                lastTick=sec
+                if audible and player==p then note("pop",.9+u*.85,.045+.025*u,.03,.075) end
+            end
+            if stage~=previous then
+                lastChange=sec
+                if audible and player==p then note("spring",.85+stage*.13,.072,.07,.17) end
+                if value==luck and exceptional then
+                    ripple(2)
+                    burst(dot.Position,fortune:ToHex(),luck==100 and 42 or 28)
+                    if audible and player==p then F.sound("rare",.12,luck==100 and 1.16 or 1) end
+                end
+            end
         end
-        t=math.clamp(t,0,1)
-        if light then
-            light.Brightness=t*t*power*.95
-            glow.FillColor=hex(tint):Lerp(hex(revealTint),t)
-            glow.FillTransparency=.85-.1*power*t
+        local beat=math.max(0,1-(sec-lastChange)/.31)
+        local tickPulse=math.max(0,1-(sec-lastTick)/.095)
+        pulse.Scale=1+(F.reduced and 0 or (.2+(exceptional and .11 or 0))*math.sin(beat*math.pi)+.065*tickPulse)
+        local intensity=math.max(stage-1,power*math.clamp((sec-1.82)/1.48,0,1))
+        if beats[nextBeat] and sec>=beats[nextBeat] then
+            ripple(1.16-nextBeat*.1)
+            if audible and nextBeat>1 and previous==stage then F.sound("spring",.085,.93+nextBeat*.14) end
+            if nextBeat>1 then fissure(nextBeat==2 and 0 or 1) end
+            nextBeat+=1
         end
-        if t>.7 and power>=2 and not charged then
+        if pops[nextPop] and sec>=pops[nextPop] then
+            if audible then F.sound("pop",previous==stage and .044 or .071,.86+nextPop*.105) end
+            if not F.reduced and intensity>=.9 and nextPop%2==0 then
+                local count=math.ceil(2+intensity*1.5)
+                for j=1,count do
+                    local angle=math.pi*2*j/count+sec
+                    local dir=V(math.sin(angle),0,math.cos(angle))
+                    local spark=part(base+dir*(2.5+intensity*.44)+V(0,.35,0),j%2==0 and accent:ToHex() or fortune:ToHex(),V(.15,.43,.15))
+                    if mutation==3 then spark.CFrame*=A(0,0,.785) end
+                    tween(spark,.52,{Position=spark.Position+V(0,2.4+nextPop*.4,0)-dir*.68,Transparency=1})
+                    Debris:AddItem(spark,.56)
+                end
+            end
+            if audible and nextPop==4 and (giant or rarity>=4) then F.sound("spring",.08,giant and .69 or 1.55) end
+            nextPop+=1
+        end
+        local jump,squash=0,0
+        for i,b in beats do
+            local u=(sec-b)/(({.705,.555,.46})[i])
+            if u>=0 and u<1 then
+                jump=4*u*(1-u)*(1.55-i*.23)
+                squash=math.sin(math.pi*u)*.18-.27*math.exp(-u*14)-.21*math.exp((u-1)*15)
+            end
+        end
+        local build=math.clamp((sec-1.82)/1.32,0,1)
+        local flash=math.clamp((sec-3.66)/.28,0,1)
+        local charge=math.clamp((sec-2.25)/.8,0,1)
+        local hue=fortune:Lerp(accent,charge*.86)
+        if mutation==5 then hue=hue:Lerp(Color3.fromHSV((sec*.53)%1,.74,1),charge) end
+        local swell=build*build*(3-2*build)
+        local grow=scale*math.min(peak,1+.045*beat+swell*(peak-1)+math.sin(sec*17)*build*.036-.13*flash)
+        local stretch=V(1-squash*.52,1+squash,1-squash*.52)*grow
+        local tilt=math.sin(sec*10)*.13*(1-build)+math.sin(sec*41)*.066*build
+        local cf=CF(base+away*swell+V(0,2*stretch.Y+jump+build*(exceptional and 1.65 or .43)+.55*math.max(0,1-sec*10),0))*A(0,.17*id+math.sin(sec*4)*.24,F.reduced and 0 or tilt)
+        local fade=math.clamp((sec-3.83)/.17,0,1)
+        for _,q in ref do
+            local v=q[1]
+            v.Size=q[2]*stretch
+            v.CFrame=cf*CF(q[3]*stretch)*q[4]
+            v.Color=q[5]:Lerp(hue,build*(v.Name=="Speckle" and .14 or .55)):Lerp(hex("fffee8"),flash)
+            if fade>0 then v.Transparency=fade end
+        end
+        if build>0 then
+            for i,star in orbit do
+                local angle=sec*2.7+math.pi*2*i/#orbit
+                local dir=V(math.sin(angle)*2.12,math.sin(angle*2+sec)*1.12,math.cos(angle)*2.12)
+                local radius=(.065+math.sin(sec*9+i)*.037)*grow
+                star.Size=V(radius,radius*1.55,radius)
+                star.CFrame=CF(cf.Position+dir*grow)*A(.2,-angle,.785)
+                star.Color=i%2==0 and hex("fff6cc") or fortune
+                star.Transparency=math.max(1-build,flash)
+            end
+        end
+        for _,q in cracks do q[1].CFrame=cf*CF(q[2].Position*stretch)*q[2].Rotation q[1].Transparency=charge end
+        if not egg.Parent then egg.Parent=workspace end
+        dot.Position=cf.Position+V(0,stretch.Y*2.15+1.09,0)
+        if screen then
+            local camera=workspace.CurrentCamera
+            local projected=camera:WorldToViewportPoint(dot.Position)
+            local view=camera.ViewportSize
+            local center=camera:WorldToViewportPoint(cf.Position)
+            text.Visible=center.Z>0 and center.X>0 and center.X<view.X
+            text.AnchorPoint=Vector2.new(.5,.5)
+            local width=math.min(163+stage*5,view.X*.65)
+            text.Size=UDim2.fromOffset(width,math.min(32+build*5,view.Y*.075))
+            text.Position=UDim2.fromOffset(math.clamp(projected.X,width/2,view.X-width/2),math.max(math.min(161,view.Y*.28),projected.Y))
+        end
+        light.Color=hue
+        light.Range=12+intensity*2
+        light.Brightness=F.reduced and 0 or build*(.62+intensity*.26)+flash*(1.9+intensity*.38)+beat*.37
+        gui.Size=UDim2.fromOffset(149+build*23,29+build*6)
+        text.TextColor3=fortune:Lerp(hex("ffffff"),beat*.68)
+        if not charged and sec>=3.72 then
             charged=true
-            F.sound("sparkle",.12,.84+.06*power)
-            burst(pos,revealTint,5*power)
-        end
-        local pulse=math.sin(t*math.pi)
-        local cf=CF(pos+V(0,pulse*1.6+math.abs(math.sin(t*9))*.37,0))*A(0,t*6.28,math.sin(t*39)*t*(F.reduced and .08 or .32))
-        local factor=1+t*.29+math.sin(t*18)*.075
-        egg:ScaleTo(ratio*factor)
-        egg:PivotTo(cf)
-        glow.OutlineColor=F.reduced and hex(tint) or Color3.fromHSV((.23+t*.7)%1,.67,1)
-        dot.Position=cf.Position+V(0,4.35,0)
-        local k=math.clamp(workspace.CurrentCamera.ViewportSize.Y/650,.64,1)
-        gui.Size=UDim2.fromOffset((195+pulse*35)*k,(50+pulse*12)*k)
-        clover.Rotation=math.sin(t*10)*12
-        text.TextColor3=hex("7bff51"):Lerp(hex("ffff75"),pulse)
-        if t>.5 and #cracks<math.floor((t-.5)*17) then
-            if #cracks==0 then F.sound("crack",.13,.85) end
-            table.insert(cracks,part(pos,"fff5be",V(.1,.38,.115)))
-        end
-        for i,line in cracks do
-            local y=(i-4.5)*.291
-            local z=size.Z/size.Y*1.76*math.sqrt(1-(y/1.76)^2)
-            line.CFrame=CF(cf.Position)*CF(((i%2)-.5)*.17*factor,y*factor,z*factor)*A(0,0,(-1)^i*.55)
+            ripple(1.45+power*.19)
+            burst(cf.Position,hue:ToHex(),17+power*4)
+            if audible then F.sound("pop",.085,giant and .78 or 1.29) end
+            if audible and (luck>=5 or mutation>1) then F.sound("sparkle",.065,1+power*.07) end
         end
         game:GetService("RunService").RenderStepped:Wait()
     end
-    for _,v in cracks do v:Destroy() end
+    for _,star in orbit do star:Destroy() end
+    for _,q in cracks do q[1]:Destroy() end
+    if screen then F.hatchLabels[text]=nil screen:Destroy() end
     dot:Destroy()
     egg:Destroy()
-    burst(pos,power>0 and revealTint or tint,18+power*7)
-    F.sound("hatch",.21,1.1)
+    if audible then F.sound("hatch",.105,giant and .82 or 1.08+power*.035) end
 end
 function F.gain(amount,level)
     local root=p.Character and p.Character.PrimaryPart
@@ -264,7 +528,7 @@ function F.upgrade(player,kind,slot)
     burst(center+V(0,2,0),"ffda35",33)
     if F.reduced or not (ranch or mill) then return end
     local cam=workspace.CurrentCamera
-    local saved=cam.FieldOfView
+    local saved=cam.FieldOfView-(F.runFov or 0)
     if player==p then
         if ranch and (root.Position-center).Magnitude<33 and cam.CameraType==Enum.CameraType.Custom then
             local old=cam.CFrame
@@ -277,8 +541,12 @@ function F.upgrade(player,kind,slot)
                 cam.CameraType=Enum.CameraType.Custom
             end)
         end
+        F.zooming=true
         tween(cam,.22,{FieldOfView=saved-6})
-        task.delay(.24,function() tween(cam,.53,{FieldOfView=saved}) end)
+        task.delay(.24,function()
+            tween(cam,.53,{FieldOfView=saved}).Completed:Wait()
+            F.zooming=false
+        end)
     end
     task.wait(.11)
     local decor=pen:FindFirstChild("Decor")
@@ -301,7 +569,6 @@ end
 local function clean(player)
     local a=actors[player]
     if not a then return end
-    if player==p then motor:Stop() end
     if a.top then a.top:Destroy() a.bottom:Destroy() end
     a.model:Destroy()
     if a.ik then a.ik:Destroy() end
@@ -321,20 +588,29 @@ local function actor(player,root,h)
             if part:IsA("BasePart") and part.Name~="Bounds" then Models.finish(part,player:GetAttribute("Variant")) end
         end
     end
+    if not id then model:ScaleTo(.70) end
     model.Parent=workspace
     local a={model=model,sizeId=sizeId,height=height,tier=tier,id=id,root=root,start=os.clock(),spin=0,rpm=0,untilTime=0}
     local upper=root.Parent:FindFirstChild("RightUpperArm")
     local hand=root.Parent:FindFirstChild("RightHand")
     if hand and upper then
         local target=Instance.new("Attachment",root)
-        target.Position=id and V(.88,2.4,-.66) or V(1.13,-.48,-1.14)
+        target.Position=id and V(.88,2.4,-.66) or V(1.52,-.37,-1.44)
         local ik=Instance.new("IKControl")
         ik.Type=Enum.IKControlType.Position
         ik.ChainRoot=upper
         ik.EndEffector=hand
         ik.Target=target
-        ik.SmoothTime=.08
-        ik.Weight=.92
+        ik.SmoothTime=id and .08 or .055
+        if not id then
+            local elbow=Instance.new("Attachment",root)
+            elbow.Position=V(2,-1,.6)
+            ik.Pole=elbow
+            ik.Destroying:Connect(function() elbow:Destroy() end)
+            a.wrist=hand
+        end
+        ik.Weight=id and .92 or 1
+        a.handTarget=target
         ik.Parent=h
         a.ik=ik
         ik.Destroying:Connect(function() target:Destroy() end)
@@ -401,7 +677,7 @@ local function updateActor(player,now,dt)
         clean(player)
         a=actor(player,root,h)
     end
-    local training=player:GetAttribute("Training")==true and not a.id
+    local training=(player==p and F.localTraining or player~=p and player:GetAttribute("Training")==true) and not a.id
     if a.stowed~=training then
         a.stowed=training
         if a.ik then a.ik.Enabled=not training end
@@ -415,22 +691,59 @@ local function updateActor(player,now,dt)
         a.model:PivotTo(root.CFrame*CF(0,2.425+a.height*.5+bob,-.4)*A(0,math.sin(now*2)*.25,bob*.45))
         return
     end
+    local stroke=a.pet and now-a.petStart
+    if stroke and stroke<1.17 and a.pet.Parent and not running then
+        local reach=root.CFrame:PointToObjectSpace(a.pet:GetPivot().Position)
+        if reach.Magnitude<10 and a.handTarget then
+            -- Only the right arm reaches. No body animation or root constraint.
+            a.model.Parent=nil
+            local weight=math.clamp(math.min(stroke,1.17-stroke)/.19,0,1)
+            local target=V(math.clamp(reach.X*.55,.18,1.8),math.clamp(reach.Y+.45,-.66,.35)+.21*math.cos(stroke*15),-1.78)
+            a.handTarget.Position=V(1.52,-.37,-1.44):Lerp(target,weight)
+            return
+        end
+    end
+    if a.pet then
+        a.pet=nil
+        a.model.Parent=workspace
+        a.start=now
+        t=0
+    end
     local drilling=a.untilTime>now
-    a.rpm+=((drilling and 1 or 0)-a.rpm)*math.min(1,dt*9)
+    a.rpm+=((drilling and 1 or 0)-a.rpm)*(1-math.exp(-dt*(drilling and 13 or 6)))
     a.spin+=dt*a.rpm*(22+a.tier*9)
     local inspect=not running and not drilling and math.clamp(1-math.abs(t%10-8)*1.6,0,1) or 0
-    local pos=root.CFrame*CF(1.18,.54+bob+math.sin(now*81)*a.rpm*.038,-1.68+math.cos(now*67)*a.rpm*.07)
-    if a.target and a.rpm>.03 then pos=pos:Lerp(CF(pos.Position,a.target),a.rpm) end
-    pos*=A(.08+inspect*.5-math.max(0,1-t*3)*1.4,inspect*.32,-.1+inspect*1.6)
+    local raise=math.max(0,1-t*4)^2
+    local velocity=root.CFrame:VectorToObjectSpace(root.AssemblyLinearVelocity)
+    local speed=math.clamp(Vector2.new(velocity.X,velocity.Z).Magnitude/28,0,1.35)
+    a.stride=(a.stride or 0)+dt*(5+speed*6)
+    a.run=(a.run or 0)+(speed-(a.run or 0))*(1-math.exp(-dt*9))
+    local walk=a.run*(1-a.rpm*.85)
+    local swing=math.sin(a.stride)*walk
+    local rise=math.sin(a.stride*2-.5)*walk
+    local hand=V(1.42+.1*walk+.057*swing,-.35+math.sin(t*2.8)*.047+.12*rise+inspect*.2-raise*.24,
+        -1.08-.32*a.rpm+.18*swing+.09*inspect)
+    local yaw,pitch=0,0
+    if a.target and a.rpm>.01 then
+        local d=root.CFrame:PointToObjectSpace(a.target)-hand
+        pitch=math.clamp(math.atan2(d.Y-.8,math.max(1,Vector2.new(d.X,d.Z).Magnitude)),-.61,.14)
+        yaw=math.clamp(math.atan2(-d.X,math.max(1,-d.Z)),-.27,.48)
+    end
+    local recoil=math.exp(-24*(now-(a.impact or -1)))
+    if not F.reduced then hand+=V(0,math.sin(now*73)*a.rpm*.009,.135*recoil+math.cos(now*53)*a.rpm*.015) end
+    if a.handTarget then a.handTarget.Position=hand end
+    -- IK guides the pose. Bind the grip to the animated hand, including rig and stride offsets.
+    local wrist=a.wrist and a.wrist.Position or root.CFrame*hand
+    local follow=math.clamp(velocity.X*.004,-.12,.12)
+    local grip=CF(wrist)*root.CFrame.Rotation*A(0,yaw*a.rpm+.075*inspect-.07*walk-follow,0)
+        *A(-.102+pitch*a.rpm+.12*inspect-.27*raise-.07*walk+.058*rise+.015*math.sin(2.8*t-.7)+.035*recoil,
+            -.018+.038*swing,-.09-.12*inspect-.065*swing)
+    local pos=grip*CF(0,1.08*.70,-1.98*.70)
     a.model:PivotTo(pos)
     a.model.Rotor:PivotTo(pos*A(0,0,a.spin))
     if player==p then
-        if drilling and not motor.IsPlaying then motor:Play() end
-        motor.Volume=a.rpm*.19
-        motor.PlaybackSpeed=.6+a.rpm*(.45+a.tier*.09)
-        if a.rpm<.02 and motor.IsPlaying then motor:Stop() end
         if drilling then
-            local tip=(pos*CF(0,0,-2.62)).Position
+            local tip=(pos*CF(0,0,-1.875)).Position
             local length=(tip-a.target).Magnitude
             if length>.6 then
                 if not a.ray then
@@ -450,7 +763,7 @@ local function register(m)
     if not m.Parent then return end
     local initial=m:GetPivot()
     poses[m]={base=initial,offset=rand:NextNumber(0,6),start=os.clock(),scale=m:GetScale()}
-    if m.Parent==W.Hatchlings and not m:GetAttribute("Reserved") and (initial.Position-workspace.CurrentCamera.CFrame.Position).Magnitude<82 then
+    if m.Parent==W.Hatchlings and (m:GetAttribute("Fresh") or not m:GetAttribute("Reserved")) and (initial.Position-workspace.CurrentCamera.CFrame.Position).Magnitude<82 then
         local spec=C.Animals[m:GetAttribute("Animal")]
         local mut=m:GetAttribute("Mutation")
         local grade=math.max(spec[4],mut>1 and mut+1 or 1)
@@ -468,19 +781,46 @@ function F.pet(player,m)
     if not pose then return end
     pose.happy=os.clock()+1.4
     burst(m:GetPivot().Position,"ff88c8",14)
-    if player==p then
-        F.sound("pop",.15,1.3)
-        local animator=p.Character and p.Character:FindFirstChildWhichIsA("Animator",true)
-        if animator then
-            local anim=Instance.new("Animation")
-            anim.AnimationId="rbxassetid://78875992570919"
-            local track=animator:LoadAnimation(anim)
-            track.Priority=Enum.AnimationPriority.Action
-            track:Play(.12)
-            Debris:AddItem(anim,3)
-            Debris:AddItem(track,4)
-        end
+    if player==p then F.sound("pop",.15,1.3) end
+    local a=actors[player]
+    if a and not a.id and not a.stowed then
+        a.petStart=os.clock()
+        a.pet=m
     end
+end
+-- Replicated BasePose advances at the server simulation cadence. Buffer only
+-- presentation samples, never the authoritative chase or catch position.
+local pursuit=setmetatable({},{__mode="k"})
+local function sampleGuardian(m,cf,moving,now,dt)
+    local g=pursuit[m]
+    if not g or now-g.seen>.3 or (cf.Position-g.last.Position).Magnitude>30 then
+        g={last=cf,seen=now,queue={{now,cf}},draw=cf,phase=0,weight=0}
+        pursuit[m]=g
+    end
+    g.seen=now
+    local samples=g.queue
+    if cf~=g.last then
+        if now-samples[#samples][1]>.22 then
+            samples={{now-.06,g.last}}
+            g.queue=samples
+        end
+        table.insert(samples,{now,cf})
+        g.last=cf
+    end
+    local drawTime=now-.085
+    while #samples>2 and samples[2][1]<=drawTime do table.remove(samples,1) end
+    local a,b=samples[1],samples[2]
+    local target=a[2]
+    if b then
+        local u=math.clamp((drawTime-a[1])/math.max(.001,b[1]-a[1]),0,1)
+        target=a[2]:Lerp(b[2],u)
+    end
+    local facing=g.draw.Rotation:Lerp(target.Rotation,1-math.exp(-14*dt))
+    local pos=g.draw.Position:Lerp(target.Position,1-math.exp(-42*dt))
+    g.draw=CF(pos)*facing
+    g.weight+=((moving and 1 or 0)-g.weight)*(1-math.exp(-10*dt))
+    g.phase+=dt*(2.4+g.weight*8.6)
+    return g.draw,g.phase,g.weight
 end
 local function guardian(m)
     local outline=Instance.new("Highlight",m)
@@ -498,6 +838,74 @@ for _,name in {"Hatchlings","Residents"} do
     f.ChildRemoved:Connect(function(m) poses[m]=nil end)
     for _,m in f:GetChildren() do task.spawn(register,m) end
 end
+-- Project a connected fracture network onto the two authored rock meshes.
+-- Only damaged deposits allocate lines. All stages share the same junctions.
+local function veins(m,shell,stage)
+    local surfaces={}
+    for _,v in shell:GetChildren() do
+        if v.Name=="Resin" then table.insert(surfaces,v) end
+    end
+    if #surfaces==0 then return end
+    local k=shell.Foot.Size.X/7.7
+    local center=m:GetPivot().Position+V(0,2.85*k,0)
+    local filter=RaycastParams.new()
+    filter.FilterType=Enum.RaycastFilterType.Include
+    filter.FilterDescendantsInstances=surfaces
+    local function project(angle,elevation)
+        local d=V(math.sin(angle),elevation,math.cos(angle)).Unit
+        local hit=workspace:Raycast(center+d*7*k,-d*8*k,filter)
+        if hit then return hit.Position+hit.Normal*.028*k end
+    end
+    local tree=shell:FindFirstChild("Veins") or Instance.new("Folder",shell)
+    tree.Name="Veins"
+    local oldStage=shell:GetAttribute("Fractures") or 0
+    local function thickness(level) return k*(.063+.03*level) end
+    for _,v in tree:GetChildren() do
+        local w=v.Size.X*thickness(stage)/thickness(oldStage)
+        v.Size=V(w,w,v.Size.Z)
+    end
+    local function line(a,b,width)
+        if not a or not b or (a-b).Magnitude<.015 then return end
+        local v=part(a,"392432")
+        v.Name="Fissure"
+        v.Material=Enum.Material.SmoothPlastic
+        v.Parent=tree
+        local thick=width*thickness(stage)
+        v.Size=V(thick,thick,(a-b).Magnitude+thick*.6)
+        v.CFrame=CF((a+b)*.5,b)
+    end
+    local function path(angle,width,points)
+        local prev
+        for i=1,#points,2 do
+            local q=project(angle+points[i],points[i+1])
+            if prev then line(prev,q,width*(1-.33*(i-3)/math.max(1,#points-4))) end
+            prev=q
+        end
+    end
+    for level=oldStage+1,stage do
+        for side=0,3 do
+            local a=side*math.pi/2+.24*m:GetAttribute("Kind")
+            if level==1 then
+                path(a,1,{-.13,.45,.04,.22,0,.03,.19,-.17})
+                path(a,.63,{.04,.22,.24,.31,.33,.28})
+            elseif level==2 then
+                path(a,.86,{-.13,.45,-.08,.72,-.34,1.08,-.28,1.65})
+                path(a,1,{.19,-.17,.09,-.45,.31,-.67,.24,-1.1})
+                path(a,.68,{.09,-.45,-.12,-.38,-.24,-.5})
+            else
+                path(a,.93,{0,.03,-.21,.1,-.38,-.07,-.63,.02,-.78,-.18,
+                    -1.02,-.1,-1.23,-.27,.19-math.pi/2,-.17})
+                path(a,.76,{-.63,.02,-.68,.32,-.54,.56,-.68,.8})
+                path(a,.6,{-.78,-.18,-.69,-.38,-.87,-.68})
+            end
+        end
+    end
+    for _,v in surfaces do
+        local outer=v.Size.Y>7*k
+        tween(v,.13,{Transparency=(outer and .19 or .62)+stage*(outer and .041 or .049)})
+    end
+    shell:SetAttribute("Fractures",stage)
+end
 local function fossil(m)
     if not m:GetAttribute("Kind") then return end
     local maximum=C.Rocks[m:GetAttribute("Kind")][3]
@@ -506,36 +914,12 @@ local function fossil(m)
     local function crack()
         local hp=m:GetAttribute("HP")
         local ratio=N.ratio(hp,maximum)
-        marker.Info.Bar.Value.Text=N.fmt(hp).." / "..N.fmt(maximum).." HP"
-        tween(marker.Info.Bar.Fill,.13,{Size=UDim2.fromScale(ratio,1),BackgroundColor3=hex(ratio>.4 and "7aff49" or "ff5238")})
-        if ratio>=1 or not m:FindFirstChild("Shell") then return end
-        local shell=m.Shell
-        for _,v in shell:GetChildren() do
-            if v.Name=="Shard" then
-                local origin=v:GetAttribute("StartPosition") or v.Position
-                if not v:GetAttribute("StartPosition") then v:SetAttribute("StartPosition",origin) end
-                local delta=(origin-m:GetPivot().Position)*(.37*(1-ratio))
-                tween(v,.11,{Position=origin+delta,Transparency=1-ratio})
-            end
-        end
-        local stage=math.floor((1-ratio)*5)
-        if stage>(m:GetAttribute("CrackStage") or 0) then
-            m:SetAttribute("CrackStage",stage)
-            for _,ore in shell:GetChildren() do
-                if ore:IsA("MeshPart") then
-                    local shrink=Vector3.new(.94,.82,.94)
-                    tween(ore,.17,{Size=ore.Size*shrink,Color=ore.Color:Lerp(hex("45203d"),.23),Position=ore.Position-V(0,.12,0)})
-                end
-            end
-            if (m:GetPivot().Position-workspace.CurrentCamera.CFrame.Position).Magnitude<37 then
-                F.sound("crack",.08,1.12+stage*.045)
-            end
-            local cf=m:GetPivot()*A(0,stage*2,0)
-            for i=1,5 do
-                local line=part(cf.Position,"ffdc7f",V(.08,.52,.1))
-                line.CFrame=cf*CF((i%2)*.18,.18+i*.39,shell:GetExtentsSize().Z*.38)*A(.16,0,(-1)^i*.5)
-                line.Parent=shell
-            end
+        marker.Info.Bar.Value.Text=N.fmt(hp).." / "..N.fmt(maximum)
+        tween(marker.Info.Bar.Fill,.13,{Size=UDim2.fromScale(ratio,1),BackgroundColor3=hex(ratio>.2 and "22baff" or "ff6654")})
+        local stage=stageFor(hp,maximum)
+        local shell=m:FindFirstChild("Shell")
+        if shell and stage<4 and stage>(shell:GetAttribute("Fractures") or 0) then
+            veins(m,shell,stage)
         end
     end
     m:GetAttributeChangedSignal("HP"):Connect(crack)
@@ -554,11 +938,20 @@ W.Fossils.ChildAdded:Connect(fossil)
 for _,m in W.Fossils:GetChildren() do task.spawn(fossil,m) end
 function F.step(dt)
     local now=os.clock()
-    for _,player in Players:GetPlayers() do updateActor(player,now,dt) end
-    if kick>.001 then
-        workspace.CurrentCamera.CFrame*=CF(kick*math.sin(now*124),kick*math.cos(now*104),0)
-        kick*=math.exp(-dt*20)
+    drill(now,dt)
+    local camera=workspace.CurrentCamera
+    for frame,hit in hits do
+        if now>=hit.expires then
+            hits[frame]=nil
+            frame:Destroy()
+        else
+            local q,visible=camera:WorldToViewportPoint(hit.pos)
+            frame.Visible=visible
+            hit.scale.Scale=math.clamp(camera.ViewportSize.Y/720,.72,1.15)
+            frame.Position=UDim2.fromOffset(q.X,q.Y)
+        end
     end
+    for _,player in Players:GetPlayers() do updateActor(player,now,dt) end
     for m,pose in poses do
         if not m.Parent then poses[m]=nil continue end
         if (workspace.CurrentCamera.CFrame.Position-pose.base.Position).Magnitude>100 then continue end
@@ -595,7 +988,31 @@ function F.step(dt)
         end
         if age<.5 then m:ScaleTo(pose.scale*(.2+.8*math.min(1,age*3)+.15*math.sin(age*math.pi*2)))
         elseif not pose.finished then m:ScaleTo(pose.scale) pose.finished=true end
-        m:PivotTo(pose.base*CF(0,.1+math.sin(3*t)*.1+hop,0)*A(nod,turn,roll))
+        local center=pose.base
+        if m:GetAttribute("Home") then
+            local clock=workspace:GetServerTimeNow()
+            local at,speed=Style.sample(m,clock)
+            local dir=(m:GetAttribute("Look") or at)-at
+            if Vector2.new(dir.X,dir.Z).Magnitude>.05 then
+                local aim=math.atan2(dir.X,dir.Z)
+                local angle=pose.angle or math.pi
+                local delta=aim-angle
+                pose.angle=angle+math.atan2(math.sin(delta),math.cos(delta))*(1-math.exp(-7*dt))
+            end
+            center=CF(at)*A(0,pose.angle or math.pi,0)
+            local beat=t*(profile=="stomp" and 6 or profile=="hop" and 12 or 9)
+            roll+=math.sin(beat)*.1*speed
+            hop+=math.abs(math.sin(beat))*.19*speed
+            turn=turn*(1-.82*speed)+.38*math.sin(t*.73)*(1-speed)
+            local greeting=clock-(m:GetAttribute("Greet") or 0)
+            if greeting<1.6 then
+                nod+=math.sin(greeting*9)*.3
+                hop+=math.max(0,math.sin(greeting*5))*.44
+            elseif happy then
+                roll+=.17*math.sin(t*13)
+            end
+        end
+        m:PivotTo(center*CF(0,.1+math.sin(3*t)*.1+hop,0)*A(nod,turn,roll))
         local gui=m:FindFirstChild("Marker") and m.Marker:FindFirstChild("Info")
         local expires=m:GetAttribute("Expires")
         if not F.reduced and m:GetAttribute("Mutation")==5 and m:FindFirstChildOfClass("Highlight") then
@@ -609,13 +1026,17 @@ function F.step(dt)
     end
     for _,m in W.Guardians:GetChildren() do
         local cf=m:GetAttribute("BasePose")
-        if not cf or (workspace.CurrentCamera.CFrame.Position-cf.Position).Magnitude>180 then continue end
-        if m:GetAttribute("Sculpture") and not m:GetAttribute("Rendering") then
+        if not cf then continue end
+        -- A distant BasePose can belong to a model still drawn next to us.
+        -- Finish active returns at any distance, then retire the visual cache.
+        local state=m:GetAttribute("State")
+        local distant=(workspace.CurrentCamera.CFrame.Position-cf.Position).Magnitude>180
+        if distant and state=="Idle" and not pursuit[m] and m:GetPivot()==cf then continue end
+        if not distant and m:GetAttribute("Sculpture") and not m:GetAttribute("Rendering") then
             m:SetAttribute("Rendering",true)
             task.spawn(Models.attach,m)
         end
         local alert=math.max(0,(guards[tonumber(m.Name)] or 0)-now)
-        local state=m:GetAttribute("State")
         local moving=state=="Chase" or state=="Return" or state=="Recovery"
         local tag=m:FindFirstChild("Marker") and m.Marker:FindFirstChild("Info")
         if tag then
@@ -624,14 +1045,20 @@ function F.step(dt)
             tag.Detail.Text=danger and string.upper(state).."!" or state=="Recovery" and "RESTING" or C.Zones[tonumber(m.Name)].name
             tag.Detail.TextColor3=hex(danger and "ff4c46" or "ffffff")
         end
-        local t=now*(moving and 11 or 2.4)
+        if distant and state=="Idle" then
+            pursuit[m]=nil
+            m:PivotTo(cf)
+            continue
+        end
+        local t,stride
+        cf,t,stride=sampleGuardian(m,cf,moving,now,dt)
         local profile=C.Zones[tonumber(m.Name)].motion
-        local bounce=math.abs(math.sin(t))*(moving and 1.4 or .26)
-        local sway=math.cos(t)*(moving and .09 or .025)
+        local bounce=(.5-.5*math.cos(2*t))*(.26+stride*.61)
+        local sway=math.cos(t)*(.025+stride*.053)
         if profile=="float" then
             bounce=1.3+math.sin(now*2)*.82
         elseif profile=="hop" then
-            bounce=math.max(0,math.sin(t))^2*(moving and 2.4 or 1)
+            bounce=math.max(0,math.sin(t))^2*(1+stride*1.4)
         elseif profile=="wobble" then
             sway*=2.6
         elseif profile=="clock" then
@@ -640,7 +1067,7 @@ function F.step(dt)
             bounce*=.72
         end
         local slam=state=="Attack" and math.sin(math.min(1,alert/.4)*math.pi) or 0
-        m:PivotTo(cf*CF(0,bounce+math.sin(alert*4)*2-slam,slam*2.7)*A(slam*.7-alert*.55,math.sin(t)*.04,sway))
+        m:PivotTo(cf*CF(0,bounce+math.sin(alert*4)*2-slam,slam*2.7)*A(slam*.7-alert*.55+stride*(.115+.038*math.sin(2*t)),math.sin(t)*.04,sway))
     end
 end
 return F

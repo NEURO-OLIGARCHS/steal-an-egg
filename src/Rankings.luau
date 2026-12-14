@@ -1,6 +1,6 @@
 local N=require(game.ReplicatedStorage.Amount)
 local Http=game:GetService("HttpService")
-local studio=game:GetService("RunService"):IsStudio()
+local studio=game:GetService("RunService"):IsStudio() or game.GameId==0
 local board=not studio and game:GetService("DataStoreService"):GetDataStore("ExpeditionLeaders_v1")
 local function merge(entries,batch)
     local result={}
@@ -29,17 +29,20 @@ return function(states)
         for p,s in states do
             local d=s.profile.data
             if N.less(d.Peak,d.Cash) then d.Peak=d.Cash end
+            p:SetAttribute("Peak",d.Peak)
+            p:SetAttribute("Time",d.Playtime)
             table.insert(batch,{id=p.UserId,name=p.Name,Money=d.Peak,Speed=d.Speed,Time=tostring(d.Playtime)})
         end
         if #batch>0 then
-            scores=merge(scores,batch)
+            if studio then scores=merge(scores,batch) end
             if board and os.clock()-lastSync>=120 then
                 lastSync=os.clock()
                 local ok,global=pcall(function()
                     return board:UpdateAsync("Best",function(old) return merge(old or {},batch) end)
                 end)
-                if ok then scores=global else warn("Leaderboard update failed",global) end
+                if ok then scores=global else scores={} warn("Leaderboard update failed",global) end
             end
+            workspace:SetAttribute("RankScope",studio and "Studio session" or scores.Money and "Global top 20" or "Global unavailable")
             workspace:SetAttribute("Rankings",Http:JSONEncode(scores))
         end
         task.wait(10)

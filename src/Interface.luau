@@ -112,16 +112,48 @@ local function studs(card)
     Instance.new("UICorner",pattern)
 end
 local track=create("Frame",canvas,{Position=UDim2.new(.5,-178,0,5),Size=offset(356,36)})
+track.Name="SpeedProgress"
+track.Visible=false
+local shown=track.Position
+local hidden=UDim2.new(.5,-178,0,-68)
+track.Position=hidden
+local showing=false
+function U.training(active)
+    if active==showing then return end
+    showing=active
+    track.Visible=true
+    local slide=tween(track,.18,{Position=active and shown or hidden})
+    if not active then
+        slide.Completed:Once(function()
+            if not showing then track.Visible=false end
+        end)
+    end
+end
 finish(track,"49365b",16)
 local fill=create("Frame",track,{Size=scale(0,1),BorderSizePixel=0,BackgroundColor3=hex("00ddfc")})
 create("UICorner",fill,{CornerRadius=UDim.new(0,15)})
 icon(track,"Speed",-.05,-.18,.16,1.36)
 U.speed=label(track,"0 / 30 Speed",.09,.05,.86,.88)
+local currentGoal
+local changing=false
 local function counters()
     local speed=attr("Speed") or "0"
     local goal=C.target(speed)
     U.speed.Text=N.fmt(speed).." / "..N.fmt(goal).."  Speed"
-    tween(fill,.28,{Size=scale(math.min(1,N.ratio(speed,goal)),1)})
+    if changing then return end
+    if currentGoal and currentGoal~=goal then
+        changing=true
+        tween(fill,.18,{Size=scale(1,1),BackgroundColor3=hex("adff55")})
+        task.delay(.32,function()
+            currentGoal=goal
+            changing=false
+            fill.Size=scale(0,1)
+            counters()
+        end)
+    else
+        currentGoal=goal
+        tween(fill,.33,{Size=scale(math.min(1,N.ratio(speed,goal)),1),BackgroundColor3=hex("00ddfc")})
+    end
 end
 p:GetAttributeChangedSignal("Speed"):Connect(counters)
 counters()
@@ -182,7 +214,9 @@ local function hotbar()
     end
 end
 local overlay=create("Frame",canvas,{Name="Menu",Visible=false,Size=scale(1,1),ZIndex=8,BackgroundColor3=hex("180e32"),BackgroundTransparency=.48,Active=true})
+local drillButtons={}
 function U.close()
+    table.clear(drillButtons)
     U.menu=nil
     U.scroll=nil
     U.title=nil
@@ -210,6 +244,92 @@ local function reveal(card,i)
         TS:Create(sizeFx,TweenInfo.new(.32,Enum.EasingStyle.Back),{Scale=1}):Play()
     end)
 end
+local pending={}
+local playing=false
+function U.milestone(z,chime)
+    if not z then return end
+    table.insert(pending,z)
+    if playing then return end
+    playing=true
+    while #pending>0 do
+        local zone=table.remove(pending,1)
+        local banner=tile(canvas,"473578",0,0,388,86)
+        banner.ZIndex=14
+        banner.AnchorPoint=Vector2.new(.5,0)
+        banner.Position=UDim2.new(.5,0,0,-100)
+        icon(banner,"Speed",.02,.08,.2,.84)
+        label(banner,N.fmt(zone.recommended).." SPEED!",.23,.04,.73,.51,"ffea62")
+        label(banner,zone.name.."  •  Ready to explore",.19,.57,.79,.34,"acff92")
+        tween(banner,.32,{Position=UDim2.new(.5,0,0,89)})
+        chime("milestone")
+        if not U.reduced then
+            local colors={"ffcc27","fe659b","79f264","58efff","e496ff"}
+            for i=1,36 do
+                local dir=i%2==0 and 1 or -1
+                local chip=create("Frame",canvas,{BackgroundColor3=hex(colors[i%5+1]),BorderSizePixel=0,ZIndex=13,
+                    Position=UDim2.new(.5,dir*160,0,146),Size=offset(8,15)})
+                local x=dir*math.random(90,323)
+                tween(chip,.32,{Position=UDim2.new(.5,x,0,math.random(8,108)),Rotation=i*56})
+                task.delay(.33,function()
+                    TS:Create(chip,TweenInfo.new(math.random(74,115)/100,Enum.EasingStyle.Quad,Enum.EasingDirection.In),
+                        {Position=UDim2.new(.5,x*1.17,0,math.random(255,450)),Rotation=i*92,BackgroundTransparency=1}):Play()
+                    game.Debris:AddItem(chip,1.3)
+                end)
+            end
+        end
+        task.wait(2.1)
+        tween(banner,.26,{Position=UDim2.new(.5,0,0,-100)})
+        task.wait(.3)
+        banner:Destroy()
+    end
+    playing=false
+end
+local function standings()
+    local hall=workspace.Expedition:WaitForChild("Standings")
+    for i,k in {"Money","Speed","Time"} do
+        local tint=({"9af955","55ccff","ffb648"})[i]
+        local gui=create("SurfaceGui",p.PlayerGui,{Name="Ranking"..k,Adornee=hall:WaitForChild(k),Face=Enum.NormalId.Front,
+            CanvasSize=Vector2.new(760,700),ResetOnSpawn=false,LightInfluence=0,Active=true,MaxDistance=205})
+        label(gui,({"MONEY","SPEED","PLAYTIME"})[i],.02,.001,.96,.116,tint)
+        local scope=label(gui,"Loading…",.07,.117,.86,.057)
+        local f=create("ScrollingFrame",gui,{Size=offset(732,416),Position=offset(14,132),Active=true,BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=14,ScrollBarImageColor3=hex(tint)})
+        local personal=tile(gui,tint,16,565,728,119)
+        local myRank=label(personal,"—",.015,.15,.245,.7)
+        local me=label(personal,"YOU",.27,.09,.69,.36)
+        local score=label(personal,"",.24,.46,.74,.5,"fff8bd")
+        local function fmt(value)
+            if k=="Time" then
+                local t=tonumber(value)
+                return string.format("%dh %02dm %02ds",math.floor(t/3600),math.floor(t/60)%60,t%60)
+            end
+            return (k=="Money" and "$" or "")..N.fmt(value)
+        end
+        local function refresh()
+            local data=Http:JSONDecode(workspace:GetAttribute("Rankings") or "{}")[k] or {}
+            local rank="—"
+            scope.Text=workspace:GetAttribute("RankScope") or "Loading…"
+            local scroll=f.CanvasPosition
+            f:ClearAllChildren()
+            f.CanvasSize=offset(0,#data*140)
+            for j,row in data do
+                local bar=create("Frame",f,{Size=offset(707,132),Position=offset(0,(j-1)*140),BackgroundColor3=hex(j%2==1 and "30275c" or "131436"),BorderSizePixel=0})
+                label(bar,"#"..j,.008,.16,.238,.68,({"ffda40","c8e3ff","ff9e59"})[j] or "ffffff")
+                label(bar,"@"..row.name,.25,.025,.73,.431)
+                label(bar,fmt(row.score),.24,.47,.74,.5,tint)
+                if row.id==p.UserId then rank="#"..j end
+            end
+            f.CanvasPosition=scroll
+            myRank.Text=rank
+            me.Text="YOU   @"..p.Name
+            score.Text=fmt(attr(k=="Money" and "Peak" or k) or "0")
+        end
+        workspace:GetAttributeChangedSignal("Rankings"):Connect(refresh)
+        workspace:GetAttributeChangedSignal("RankScope"):Connect(refresh)
+        p:GetAttributeChangedSignal(k=="Money" and "Peak" or k):Connect(refresh)
+        refresh()
+    end
+end
+task.spawn(standings)
 local function shop(f,w,h,trail)
     local list=trail and C.Trails or C.Drills
     local kind=trail and "Trail" or "Drill"
@@ -220,7 +340,8 @@ local function shop(f,w,h,trail)
     f.ScrollingDirection=Enum.ScrollingDirection.X
     for i,item in list do
         local rarity=trail and item[4] or math.ceil(i/2)
-        local locked=i>unlocked+1
+        local locked=trail and i>unlocked+1
+        local owned=(trail and i<=unlocked) or (not trail and read("DrillSet")[tostring(i)])
         local card=tile(f,C.Colors[rarity],11+(i-1)*width,12,width-14,h-33)
         label(card,item[1],.035,.02,.93,.12)
         label(card,C.Tiers[rarity],.08,.15,.84,.075,C.Colors[rarity])
@@ -234,10 +355,30 @@ local function shop(f,w,h,trail)
         icon(card,trail and "Speed" or "Power",.065,.61,.21,.14)
         label(card,trail and "+"..item[3].."% Gain" or N.fmt(item[2]).." DMG",.28,.615,.69,.14,"fff984")
         local price="$"..N.fmt(C.cost(kind,i))
-        local text=i==equipped and "Equipped" or i<=unlocked and "Equip" or price
-        cta(card,text,locked and "786e89" or i==equipped and "ffb129" or i<=unlocked and "36caff" or "76f33c",function()
+        local text=i==equipped and "Equipped" or owned and "Equip" or price
+        local buy=cta(card,text,locked and "786e89" or i==equipped and "ffb129" or owned and "36caff" or "76f33c",function()
+            if not trail and not owned and N.less(attr("Cash") or "0",C.cost(kind,i)) then return end
             if locked then U.message("Unlock "..list[unlocked+1][1].." first") elseif i~=equipped then signal:FireServer(kind,i) end
         end)
+        if not trail and not owned and i~=equipped then
+            local lock=create("ImageLabel",buy,{Name="PriceLock",BackgroundTransparency=1,
+                Image=icons:GetAttribute("LockClosed"),ScaleType=Enum.ScaleType.Fit,
+                Position=scale(.045,.16),Size=scale(.2,.68)})
+            local caption=buy:FindFirstChildOfClass("TextLabel")
+            local cost=C.cost(kind,i)
+            local function update()
+                local canBuy=not N.less(attr("Cash") or "0",cost)
+                buy.Interactable=canBuy
+                buy.Selectable=canBuy
+                buy.BackgroundColor3=hex(canBuy and "76f33c" or "858596")
+                if not canBuy then buy.UIScale.Scale=1 end
+                lock.Visible=not canBuy
+                caption.Position=scale(canBuy and .04 or .26,.09)
+                caption.Size=scale(canBuy and .92 or .7,.82)
+            end
+            table.insert(drillButtons,update)
+            update()
+        end
     end
     f.CanvasPosition=Vector2.new(math.max(0,unlocked-1)*width*sizing.Scale,0)
 end
@@ -293,7 +434,7 @@ local function index(f,w)
             end)
             icon(btn,done and "Accept" or complete and "BlueGift" or "LockClosed",.015,.08,.22,.84)
             label(btn,reward.name,.23,.02,.75,.43)
-            label(btn,done and "Claimed" or (complete and "Claim  $" or "Locked  $")..N.fmt(reward.cash),.23,.46,.75,.5,"fff071")
+            label(btn,done and "Claimed" or "$"..N.fmt(reward.cash).."  +"..N.fmt(reward.speed).." Speed",.23,.46,.75,.5,"fff071")
         end
     end
     local function visible()
@@ -341,59 +482,60 @@ local function limited(f,w,y)
     end
     f.CanvasSize=offset(0,y)
 end
-local function ranch(f,w)
-    local animals=read("Owned")
-    local selected=attr("Selected")
-    local bag=read("Bag")
-    local stride=math.floor((w-24)/2)
-    for i,kind in {"Ranch","Mill"} do
-        local lv=attr(kind)
-        local base=i==1
-        local more=lv<(base and #C.RanchSlots or #C.Economy)
-        local function stat(level)
-            return base and tostring(C.RanchSlots[level]) or "+"..N.fmt(C.training(level,attr("Trail")))
+-- Client SurfaceGuis keep the button clickable and follow streamed boards.
+local boards={}
+local function mount(face)
+    if not (face.Name=="MillBoard" or face.Name=="RanchBoard") or boards[face] then return end
+    local kind=face:GetAttribute("Kind")
+    if not kind then return end
+    local ranch=kind=="Ranch"
+    local title=ranch and "Upgrade Ranch" or "Upgrade Treadmill"
+    local limit=ranch and #C.RanchSlots or #C.Economy
+    local record={}
+    boards[face]=record
+    for _,side in {Enum.NormalId.Front,Enum.NormalId.Back} do
+        local sign=create("SurfaceGui",p.PlayerGui,{Name=kind.."Upgrade",Adornee=face,Face=side,Active=true,
+            ResetOnSpawn=false,CanvasSize=Vector2.new(720,420),LightInfluence=0,MaxDistance=72})
+        local top=label(sign,title,.04,.034,.92,.257)
+        top.UIStroke.Thickness=9
+        local tier=label(sign,"",.05,.323,.9,.205,"94ff44")
+        tier.UIStroke.Thickness=7
+        local buy=button(sign,"Buy","82ff23",scale(.09,.595),scale(.82,.343),function()
+            if attr("Pen")~=face:GetAttribute("Slot") then U.message("Visit your own ranch to upgrade") return end
+            local level=face:GetAttribute("Level")
+            if level and level<limit then signal:FireServer(kind,level+1) end
+        end)
+        buy.UIStroke.Thickness=7
+        studs(buy)
+        local price=label(buy,"",.05,.035,.9,.93)
+        price.UIStroke.Thickness=9
+        table.insert(record,{sign,tier,buy,price})
+    end
+    local function refreshBoard()
+        local level=face:GetAttribute("Level") or 1
+        local max=level>=limit
+        for _,row in record do
+            row[2].Text="Level "..level..(max and "" or "  →  Level "..(level+1))
+            row[3].BackgroundColor3=hex(max and "ffcf44" or "82ff23")
+            row[4].Text=max and "MAX" or "$"..N.fmt(C.cost(kind,level+1))
         end
-        local card=tile(f,base and "66e36e" or "41cdff",10+(i-1)*stride,10,stride-12,182)
-        icon(card,base and "House" or "Speed",.02,.05,.28,.52)
-        label(card,(base and "Ranch" or "Treadmill").." Lv. "..lv,.31,.05,.66,.23)
-        label(card,stat(lv)..(more and " → "..stat(lv+1) or "")..(base and " slots" or " / sec"),.30,.31,.68,.21,"fff464")
-        local btn=cta(card,more and "Upgrade   $"..N.fmt(C.cost(kind,lv+1)) or "Max level","87f23c",function()
-            if more then signal:FireServer(kind,lv+1) end
-        end)
-        btn.Position=scale(.06,.61)
-        btn.Size=scale(.88,.31)
     end
-    local msg=label(f,#animals.." / "..C.RanchSlots[attr("Ranch")].." residents  •  Manage at home",0,0,1,1)
-    msg.Position=offset(12,203)
-    msg.Size=offset(w-35,31)
-    local y=244
-    if bag[selected] and not bag[selected][4] then
-        local a=bag[selected]
-        local confirm=false
-        local version=attr("Revision")
-        local btn=button(f,"Release","ff664d",offset(12,y),offset(w-38,42),function()
-            if confirm then signal:FireServer("Trade",selected,version) else confirm=true f.Release.TextLabel.Text="Confirm permanent release" end
-        end)
-        label(btn,"Release "..C.Animals[a[1]][2].." for $"..N.fmt(N.scale(C.rate(a),3)),.01,.04,.98,.92)
-        y+=55
-    end
-    local width=math.floor((w-24)/4)
-    for i,a in animals do
-        local spec=C.Animals[a[1]]
-        local card=tile(f,C.Colors[spec[4]],10+(i-1)%4*width,y+math.floor((i-1)/4)*204,width-12,192)
-        label(card,C.Mutations[a[2]][1].." "..spec[2],.02,.01,.96,.15)
-        local pet=petView(card,a[1])
-        pet.Size=scale(.95,.49)
-        label(card,"$"..N.fmt(C.rate(a)).."/s",.02,.63,.96,.14,"7dff4e")
-        cta(card,selected>0 and "Swap" or "Pack","23caff",function()
-            local root=p.Character and p.Character.PrimaryPart
-            if root and (workspace.Expedition.Pens[tostring(attr("Pen"))].Lawn.Position-root.Position).Magnitude<=25 then
-                signal:FireServer("Manage",i)
-            else U.message("Stand on your ranch first") end
-        end)
-    end
-    f.CanvasSize=offset(0,y+math.ceil(#animals/4)*204)
+    local conn=face:GetAttributeChangedSignal("Level"):Connect(refreshBoard)
+    refreshBoard()
+    face.AncestryChanged:Connect(function()
+        if face:IsDescendantOf(workspace) then return end
+        conn:Disconnect()
+        for _,row in record do row[1]:Destroy() end
+        boards[face]=nil
+    end)
 end
+task.spawn(function()
+    local pens=workspace:WaitForChild("Expedition"):WaitForChild("Pens")
+    pens.DescendantAdded:Connect(mount)
+    for _,pen in pens:GetChildren() do
+        for _,v in pen:GetChildren() do mount(v) end
+    end
+end)
 local function runes(f,w,h)
     local stride=math.floor((w-22)/3)
     for i,id in read("Offer") do
@@ -412,13 +554,14 @@ local function runes(f,w,h)
     end
 end
 local sortIncome,filter=false,false
-local function pack(f,w)
+local function roster(f,w,placed)
     local list={}
     local selected=attr("Selected")
     local version=attr("Revision")
     local total="0"
-    for i,a in read("Bag") do
-        if not filter or a[2]>1 or a[4] or C.Animals[a[1]][4]>=4 then
+    local pets=read(placed and "Owned" or "Bag")
+    for i,a in pets do
+        if placed or not filter or a[2]>1 or a[4] or C.Animals[a[1]][4]>=4 then
             table.insert(list,{a=a,index=i,rate=C.rate(a)})
         end
         if i~=selected and C.bulkSafe(a) then total=N.add(total,N.scale(C.rate(a),3)) end
@@ -430,62 +573,69 @@ local function pack(f,w)
         label(b,title,.03,.08,.94,.84)
         return b
     end
-    tool(1,sortIncome and "Income ↓" or "By slot","28bcff",function() sortIncome=not sortIncome U.open("Pack") end)
-    tool(2,filter and "Rare / locked" or "All pets","b569ff",function() filter=not filter U.open("Pack") end)
-    local bulk
-    local confirm=false
-    bulk=tool(3,filter and "Show all to sell" or "Quick sell  $"..N.fmt(total),"ff8752",function()
-        if total=="0" or filter then return end
-        if confirm then signal:FireServer("Bulk",0,version) else
-            confirm=true
-            bulk.TextLabel.Text="Confirm all safe sales"
-        end
-    end)
-    local info=label(f,"Bulk keeps equipped, locked, Epic+, large, event and mutated pets.",0,0,1,1,"ffe590")
+    local mode=placed and "Ranch" or "Pack"
+    local header=placed and "Residents earn even while you explore. Remove to reposition." or "Quick sell keeps equipped, locked, Epic+, large, event and mutated pets."
+    local info=label(f,header,0,0,1,1,"ffe590")
     info.Position=offset(11,60)
     info.Size=offset(w-35,25)
+    tool(1,sortIncome and "Income ↓" or "By slot","28bcff",function() sortIncome=not sortIncome U.open(mode) end)
+    if placed then
+        local rate=label(f,"+$"..N.fmt(attr("Income")).."/sec",0,0,1,1,"aeff6d")
+        rate.Position=offset(10+stride,10)
+        rate.Size=offset(stride-12,40)
+        tool(3,"Equip Best","7af044",function() signal:FireServer("Best",0,version) end)
+    else
+        tool(2,filter and "Rare / locked" or "All pets","b569ff",function() filter=not filter U.open(mode) end)
+        local bulk
+        local confirm=false
+        bulk=tool(3,filter and "Show all to sell" or "Quick sell  $"..N.fmt(total),"ff8752",function()
+            if total=="0" or filter then return end
+            if confirm then signal:FireServer("Bulk",0,version) else
+                confirm=true
+                bulk.TextLabel.Text="Confirm all safe sales"
+            end
+        end)
+    end
+    if #list==0 then
+        local empty=tile(f,"534478",12,99,w-40,198)
+        icon(empty,placed and "House" or "Inventory",.39,.06,.22,.52)
+        label(empty,placed and "Place a pet from your pack or choose Equip Best" or filter and "No matches" or "Bring a creature across the red line",.04,.64,.92,.19)
+    end
     for n,item in list do
         local a,i=item.a,item.index
         local pet=C.Animals[a[1]]
         local card=tile(f,C.Colors[pet[4]],10+(n-1)%3*stride,98+math.floor((n-1)/3)*252,stride-12,238)
-        label(card,pet[2],.03,.02,.94,.124)
+        label(card,pet[2],.03,.015,.94,.13)
         local view=petView(card,a[1])
-        view.Size=scale(.95,.39)
-        label(card,C.Sizes[a[3]][1].." "..C.Mutations[a[2]][1].."  $"..N.fmt(item.rate).."/s",.01,.538,.98,.109,"9dff55")
-        local lock=button(card,"Lock","36adff",scale(.04,.67),scale(.35,.15),function() signal:FireServer("Lock",i,version) end)
-        label(lock,a[4] and "Unlock" or "Lock",.02,.08,.96,.84)
+        view.Size=scale(.95,.30)
+        view.Position=scale(.025,.146)
+        local mutation=a[2]==1 and "Normal" or C.Mutations[a[2]][1]
+        label(card,C.Tiers[pet[4]].." • "..mutation,.02,.45,.96,.095,C.Mutations[a[2]][3])
+        label(card,C.Sizes[a[3]][1].."  $"..N.fmt(item.rate).."/s",.02,.546,.96,.103,"9dff55")
+        local lock=button(card,"Lock","36adff",scale(.04,.67),scale(.35,.15),function()
+            if placed then
+                if selected>0 then signal:FireServer("Swap",i,version) end
+            else signal:FireServer("Lock",i,version) end
+        end)
+        label(lock,placed and (selected>0 and "Swap" or "Placed") or a[4] and "Unlock" or "Lock",.02,.08,.96,.84)
         local sell
         local yes=false
-        sell=button(card,"Sell","ff6453",scale(.42,.67),scale(.54,.15),function()
-            if a[4] or selected==i then return end
-            if yes then signal:FireServer("Sell",i,version) else yes=true sell.TextLabel.Text="Confirm?" end
+        sell=button(card,"Sell",a[4] and "827199" or "ff6453",scale(.42,.67),scale(.54,.15),function()
+            if a[4] then return end
+            if yes then signal:FireServer(placed and "SellResident" or selected==i and "Trade" or "Sell",i,version)
+            else yes=true sell.TextLabel.Text="Confirm?" end
         end)
-        label(sell,(a[4] or selected==i) and "Protected" or "Sell $"..N.fmt(N.scale(item.rate,3)),.03,.06,.94,.88)
-        local equip=cta(card,selected==i and "Unequip" or "Equip","78f134",function()
-            signal:FireServer("Select",selected==i and 0 or i)
+        label(sell,a[4] and "Protected" or "Sell $"..N.fmt(N.scale(item.rate,3)),.03,.06,.94,.88)
+        local equip=cta(card,placed and "Remove" or selected==i and "In hand" or "Place",placed and "ffb933" or "78f134",function()
+            if placed then signal:FireServer("Remove",i,version) return end
+            signal:FireServer("Select",i)
             U.close()
+            U.message("Face a clear spot in your ranch, then place")
         end)
         equip.Position=scale(.05,.846)
         equip.Size=scale(.9,.13)
     end
-    f.CanvasSize=offset(0,104+math.ceil(#list/3)*252)
-end
-local function leaders(f,w)
-    local board=Http:JSONDecode(workspace:GetAttribute("Rankings") or "{}")
-    local stride=math.floor((w-24)/3)
-    local rows=1
-    for i,key in {"Money","Speed","Time"} do
-        local col=tile(f,({"78eb5a","32c4ff","b579ff"})[i],10+(i-1)*stride,12,stride-13,48)
-        label(col,key=="Time" and "Playtime" or key,.04,.04,.92,.92)
-        for j,row in board[key] or {} do
-            local item=tile(f,"655886",10+(i-1)*stride,71+(j-1)*65,stride-13,54)
-            label(item,j..". "..row.name,.02,.02,.96,.45)
-            local number=key=="Time" and math.floor(tonumber(row.score)/60).." min" or N.fmt(row.score)
-            label(item,number,.04,.48,.92,.48,"ffeb78")
-            rows=math.max(rows,j)
-        end
-    end
-    f.CanvasSize=offset(0,76+rows*65)
+    f.CanvasSize=offset(0,104+math.max(1,math.ceil(#list/3))*252)
 end
 function U.discover(id)
     local toast=tile(canvas,"ffb824",math.floor(canvas.Size.X.Offset/2)-144,102,288,76)
@@ -500,17 +650,17 @@ function U.discover(id)
         game.Debris:AddItem(toast,.46)
     end)
 end
-local titles={Pack="Backpack",Leaders="Top explorers",Shop="Drill Shop",Trails="Trail Shop",Ranch="My Ranch",Index="Animal Index",Runes="Choose a Rune"}
+local titles={Pack="My Ranch",Shop="Drill Shop",Trails="Trail Shop",Ranch="My Ranch",Index="Animal Index",Runes="Choose a Rune",Premium="Premium"}
 function U.open(mode,keep)
-    if attr("Danger") or not attr("Tier") then return end
-    local root=p.Character and p.Character.PrimaryPart
-    if root and root.Position.Z<0 then U.message("Cross the line to use this menu") return end
+    if not attr("Tier") then return end
+    local isRanch=mode=="Ranch" or mode=="Pack"
+    if attr("Danger") and isRanch and not keep then U.message("Return safely before making changes") end
     U.close()
     U.menu=mode
     if not keep then U.toast.Text="" end
     overlay.Visible=true
     local w=math.floor(math.min(canvas.Size.X.Offset-40,mode=="Runes" and 745 or 890))
-    local h=math.floor(math.min(canvas.Size.Y.Offset-40,(mode=="Index" or mode=="Ranch") and 575 or 461))
+    local h=math.floor(math.min(canvas.Size.Y.Offset-40,(mode=="Index" or isRanch) and 575 or 461))
     local panel=create("Frame",overlay,{AnchorPoint=Vector2.new(.5,.5),Position=scale(.5,keep and .5 or .55),Size=offset(w,h)})
     finish(panel,"322852",18)
     if not keep then tween(panel,.19,{Position=scale(.5,.5)}) end
@@ -523,32 +673,37 @@ function U.open(mode,keep)
     local f=create("ScrollingFrame",panel,{Position=offset(3,68),Size=offset(w-6,h-72),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=8,CanvasSize=offset(0,0),ScrollBarImageColor3=hex("ffc647")})
     U.scroll=f
     if mode=="Runes" then runes(f,w-6,h-72)
-    elseif mode=="Pack" then pack(f,w-6)
-    elseif mode=="Leaders" then leaders(f,w-6)
+    elseif isRanch then
+        local stride=math.floor((w-20)/2)
+        f.Position=offset(3,126)
+        f.Size=offset(w-6,h-131)
+        for i,k in {"Ranch","Pack"} do
+            local tab=button(panel,k,k==mode and "ffb22c" or "7564ac",offset(12+(i-1)*stride,75),offset(stride-10,42),function() U.open(k) end)
+            local names={"Placed  "..#read("Owned").."/"..C.RanchSlots[attr("Ranch")],"Pack  "..#read("Bag").."/"..C.BagLimit}
+            label(tab,names[i],.04,.08,.92,.84)
+        end
+        roster(f,w-6,mode=="Ranch")
+    elseif mode=="Premium" then
+        icon(f,"BlueGift",.32,.08,.36,.52)
+        label(f,"Coming soon",.08,.64,.84,.18,"ffed64")
     elseif mode=="Index" then limited(f,w-6,index(f,w-6))
-    elseif mode=="Ranch" then ranch(f,w-6)
     else shop(f,w-6,h-72,mode=="Trails") end
     if keep then f.CanvasPosition=keep end
 end
-for i,data in {{"Shop","Shop","92ef39"},{"Trails","Trail","2dc5ff"},{"Index","Index","bd63ff"},{"Ranch","House","32ccff"},{"Slow","Speed","ffab38"},{"Runes","Star","ffae35"}} do
-    local btn=button(canvas,data[1],data[3],UDim2.new(0,12,.18,(i-1)*50),offset(119,42),function()
-        if i==5 then signal:FireServer("Slow") else U.open(data[1]) end
+for i,data in {{"Index","Index","bd63ff"},{"Ranch","House","32ccff"},{"Premium","BlueGift","ffae35"},{"Slow","Speed","ff8051"},{"Runes","Star","ffae35"}} do
+    local btn=button(canvas,data[1],data[3],UDim2.new(0,12,.21,(i-1)*58),offset(126,49),function()
+        if i==4 then signal:FireServer("Slow") else U.open(data[1]) end
     end)
     icon(btn,data[2],.01,.035,.34,.93)
     local title=label(btn,data[1],.35,.13,.61,.74)
-    if i==5 then
+    if i==4 then
         local function slow()
-            title.Text=attr("Slow") and "Slow ON" or "Slow"
+            title.Text=attr("Slow") and "Slow ON" or "Slow OFF"
             btn.BackgroundColor3=hex(attr("Slow") and "8bec46" or data[3])
         end
         p:GetAttributeChangedSignal("Slow"):Connect(slow)
         slow()
-    elseif i==6 then U.runes=btn btn.Visible=false end
-end
-for i,k in {"Pack","Leaders"} do
-    local b=button(canvas,k,i==1 and "ffae40" or "a375ff",UDim2.new(1,-117,0,128+i*50),offset(108,43),function() U.open(k) end)
-    icon(b,i==1 and "Inventory" or "Star",.02,.03,.35,.94)
-    label(b,k,.35,.1,.61,.8)
+    elseif i==5 then U.runes=btn btn.Visible=false end
 end
 local auto=button(canvas,"Auto","27bed5",UDim2.new(1,-117,0,278),offset(108,43),function()
     U.auto=not U.auto
@@ -563,6 +718,7 @@ local fx=button(canvas,"Effects","7358b4",UDim2.new(1,-96,0,9),offset(86,35),fun
 end)
 label(fx,"FX Full",.04,.04,.92,.92)
 local function money()
+    for _,update in drillButtons do update() end
     local cash="$"..N.fmt(attr("Cash") or "0")
     U.cash.Text=cash.."   +"..N.fmt(attr("Income") or "0").."/s"
     if U.title then U.title.Text=cash end
@@ -575,11 +731,11 @@ local function refresh()
     task.defer(function()
         queued=false
         hotbar()
-        if U.menu=="Runes" and not attr("Offer") or attr("Danger") then U.close()
+        if U.menu=="Runes" and not attr("Offer") then U.close()
         elseif U.menu and U.menu~="Runes" then U.open(U.menu,U.scroll.CanvasPosition) end
     end)
 end
-for _,k in {"Bag","Tier","Trail","Selected","Danger","Offer","Owned","Claims","Mill","Ranch","Found","Carry"} do
+for _,k in {"Revision","Bag","DrillSet","Tier","Trail","Selected","Danger","Offer","Owned","Claims","Mill","Ranch","Found","Carry"} do
     p:GetAttributeChangedSignal(k):Connect(refresh)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)

@@ -1,6 +1,8 @@
 # Art direction
 
-Design original collectible characters with one unmistakable silhouette, bold color grouping, expressive faces and readable details at hotbar scale. Use the existing textured models and the painted sculpts in reviews/Collection13.jpg as the quality baseline. Use references for proportions, materials and mood only. Follow AGENTS.md for intake and upload restrictions.
+Use Game Feel videos and developer commentary as the primary references for visual quality, animation timing, interaction design, UI and world layout. Use artistic and technical judgment for details they leave open. Follow AGENTS.md for reference handling.
+
+Design original collectibles with distinctive silhouettes, expressive faces and readable details at hotbar scale. All current creature artwork is provisional. The gallery and cast below document the current build only.
 
 | Biome | Palette and forms | Cast |
 | --- | --- | --- |
@@ -11,6 +13,10 @@ Design original collectible characters with one unmistakable silhouette, bold co
 | Monster Factory | Brass, cyan accents, moving springs and watch faces | Ticktock, Twizzle |
 | Celestial Kingdom | Sky blue, ivory, gold halos and star feathers | Wishwing, Orione |
 
-Eclipse is the Starfall guest. Reserve its star pupils, pale fur and midnight horns for the event. Give each guardian a readable idle and danger silhouette. Mesh motion uses whole-body poses. Only the player's petting gesture uses a generated R15 clip.
+Eclipse is the Starfall guest. Reserve its star pupils, pale fur and midnight horns for the event. Give each guardian a readable idle and danger silhouette. Mesh motion uses whole-body poses. Petting uses arm-only IK to keep the torso stable.
 
-Keep sprint lanes clear. Use striped stall awnings, illuminated interaction pads, mineral sockets and outlined signs. Show HP during mining, income in green and pickup time above loose animals. Keep everyday hatches short and reserve saturated light and additional effects for special results. Preserve reduced FX.
+Keep sprint lanes clear. Use striped stall awnings, illuminated interaction pads, mineral sockets and outlined signs. Show mining progress with a readable bar and numeric values, income in green and pickup time above loose animals. Use stepped, spotted eggs inside lightly translucent, matte slate and rock layers with mineral flecks. Project branching fractures onto the shell at 75%, 50% and 25% HP. Use a single filtered motor loop, at least 350 ms between ordinary cracks per listener and a shared stone impact for simultaneous breaks. Keep the three spring impacts, gradual shell loss, expanding rings and final reveal readable from normal play distance. Preserve open white studded ranches, gold rails and clear approaches to the green treadmills. Preserve reduced FX.
+
+Game Feel 01 guides the green moving belt, dark grips, red frame, pale tiled lawns, lantern piers and high-contrast boards. Match idle and travel cadence to species motion profiles. Follow Game Feel 02 for hatch rhythm. Vary shell accents with the actual reward, preserve spots under glow and keep the luck label in view. Use brief, filtered impact sounds and tool recoil without camera shake.
+
+World Polish uses warm direct sunlight, soft shadows and restrained haze and bloom. Separate shared faces on walls, awnings, railing corners and cloned scenery. Keep wooden signs beside their objects with readable green cash buttons. The drill sits on a rear grip with the wrist behind the barrel. Use graduated color and ascending sound in the hatch as the real luck tier rises.

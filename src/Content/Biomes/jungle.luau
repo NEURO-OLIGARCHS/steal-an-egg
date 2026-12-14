@@ -5,7 +5,7 @@ return {
     ambience=9114892930, soundPitch=1.01, theme="jungle", recommended="0",
     guardian="Emberjaw", title="Crownfang", motion="stomp", height=11,
     speed=16.5, accel=15, reach=5.2, recovery=3.60, kick=47,
-    incomePercent=100, hpPercent=100, animals={15,16}, 
+    incomePercent=135, hpPercent=76, animals={15,16},
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, weighted species.
     fossils={
         {1,"Sunstone",1,1,"Small Iron",{15,15,15,15}},

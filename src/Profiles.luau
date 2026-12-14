@@ -26,7 +26,15 @@ function Profiles.migrate(d)
         d.Variants={}
         d.Carryover=0
     end
+    if not d.DrillSet then
+        d.DrillSet={}
+        for i=1,d.Drill do d.DrillSet[tostring(i)]=true end
+    end
     d.Version=3
+    d.SpeedAwards=d.SpeedAwards or {}
+    for _,z in C.Zones do
+        if not N.less(d.Speed,z.recommended) then d.SpeedAwards[z.id]=true end
+    end
     d.Playtime=d.Playtime or 0
     d.Peak=d.Peak or d.Cash
     for _,list in {d.Animals,d.Bag} do
