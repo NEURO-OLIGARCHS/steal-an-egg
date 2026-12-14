@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-15
+
+- Added five biomes after Celestial Kingdom: Sunbaked Savanna, Frostpine Hollow, Marble Sanctum, Neon Circuit and Gilded Vault. They bring ten painted sculpts (IDs 28–37), five guardians, deposits 14–23, egg palettes and styles, free ambience loops, themed scenery, entrance gates with nameplates and an aurora.
+- Extended the economy to 17 drill and treadmill ranks with the drills Mirage, Rime, Halo, Voltage and Midas, a 13–17 phase and a walk cap of 100. Added an optional per-deposit HP percent.
+- The run animation now speeds up with walk speed in the field and on the treadmill.
+- Rebuilt the egg break with a wind-up, glowing zigzag fissures and palette-tinted shell plates, lining and lid with physics, plus a core flash, light pillar and rays.
+- Fixed a drill shop crash for drills past rarity six. BalanceCheck now looks up deposits by rank.
+- Added DOCUMENTATION.md, a full English game reference.
+
 ## 2026-12-14
 
 - Reworked mineral surfaces, threshold fractures, drilling audio and stone fragmentation. Fixed stale guardian poses when returning past 180 studs.

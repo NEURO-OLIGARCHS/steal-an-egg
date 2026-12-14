@@ -1,6 +1,6 @@
 # Project map
 
-Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. The 35 runtime sources in `src/` mirror Studio. No automatic file sync.
+Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. The 50 runtime sources in `src/` mirror Studio. DOCUMENTATION.md is the full English game reference. No automatic file sync.
 
 | Location | Responsibility |
 | --- | --- |

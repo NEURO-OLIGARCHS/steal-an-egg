@@ -12,6 +12,11 @@ Design original collectibles with distinctive silhouettes, expressive faces and 
 | Cursed Lands | Indigo, spectral cyan, glowing eyes and velvet wings | Moonpurr, CountPeep |
 | Monster Factory | Brass, cyan accents, moving springs and watch faces | Ticktock, Twizzle |
 | Celestial Kingdom | Sky blue, ivory, gold halos and star feathers | Wishwing, Orione |
+| Sunbaked Savanna | Terracotta, ochre, turquoise, baobabs, acacias and rib-cage fossils | Sandsnoot, Scarabold |
+| Frostpine Hollow | Ice blue and white, snow-capped teal pines, crystal spires, aurora ribbons | Puffrost, Yetiny |
+| Marble Sanctum | Ivory marble, gold capitals, topiaries, colonnades, sun disc and fountains | Gildfin, Lumane |
+| Neon Circuit | Midnight indigo, cyan and magenta neon, obelisks, holo masts and light rings | Bytebit, Voltail |
+| Gilded Vault | Onyx and gold, emerald light, coin stacks, bullion and black-gold towers | Coinpurr, Jadetusk |
 
 Eclipse is the Starfall guest. Reserve its star pupils, pale fur and midnight horns for the event. Give each guardian a readable idle and danger silhouette. Mesh motion uses whole-body poses. Petting uses arm-only IK to keep the torso stable.
 
@@ -20,3 +25,5 @@ Keep sprint lanes clear. Use striped stall awnings, illuminated interaction pads
 Game Feel 01 guides the green moving belt, dark grips, red frame, pale tiled lawns, lantern piers and high-contrast boards. Match idle and travel cadence to species motion profiles. Follow Game Feel 02 for hatch rhythm. Vary shell accents with the actual reward, preserve spots under glow and keep the luck label in view. Use brief, filtered impact sounds and tool recoil without camera shake.
 
 World Polish uses warm direct sunlight, soft shadows and restrained haze and bloom. Separate shared faces on walls, awnings, railing corners and cloned scenery. Keep wooden signs beside their objects with readable green cash buttons. The drill sits on a rear grip with the wrist behind the barrel. Use graduated color and ascending sound in the hatch as the real luck tier rises.
+
+The hatch break at 3.7 s follows a short crouch and tremble. Palette-tinted shell plates, the inner lining and the lid with its crown disc fly apart with gravity, floor bounces and fades, together with a core flash, light pillar and rays. Glowing zigzag fissures grow on the hops and pops before it. The newest five biomes use themed entrance gates with two-sided nameplates. Run cadence rises with walk speed so each speed gain reads as a faster stride.

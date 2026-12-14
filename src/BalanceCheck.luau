@@ -39,6 +39,13 @@ local style=require(R.RanchStyle)
 local a={C.Zones[1].animals[1],1,2,false,"",0,0}
 assert(not style.fits({a},1,1,nil,a) and style.fits({a},8,0,nil,a))
 assert(not style.fits({},C.RanchBounds.X,0,nil,a))
+-- Fossil IDs are persistent and no longer match drill ranks after the event fossil (13).
+-- Use each rank's first regular deposit for the route.
+local byRank={}
+for _,z in C.Zones do
+    for _,f in z.fossils do byRank[f[4]]=byRank[f[4]] or C.Rocks[f[1]] end
+end
+for rank=1,#C.Drills do assert(byRank[rank],"No deposit for rank "..rank) end
 local result={}
 local standard,boosted,mixed=0,0,0
 for i=1,#C.Drills-1 do
@@ -48,7 +55,7 @@ for i=1,#C.Drills-1 do
     local seconds=math.ceil(N.ratio(cost,income)-.00001)
     local blended=math.ceil(N.ratio(cost,N.scale(income,65,100))-.00001)
     local bonus=math.ceil(N.ratio(cost,N.scale(income,24,10))-.00001)
-    table.insert(result,{i,cost,seconds,blended,bonus,math.ceil(N.ratio(C.Rocks[i][3],level.damage)-.00001)})
+    table.insert(result,{i,cost,seconds,blended,bonus,math.ceil(N.ratio(byRank[i][3],level.damage)-.00001)})
     standard+=seconds boosted+=bonus mixed+=blended
 end
 -- Repeatable route, including travel, drilling, training and the cost of replacing residents.
@@ -79,7 +86,8 @@ local function route(offset,boost)
     while level<#C.Drills do
         local start=elapsed
         local rank=math.min(#C.Drills,level+offset)
-        local zone=C.Rocks[rank][7]
+        local rock=byRank[rank]
+        local zone=rock[7]
         local target=tostring(C.Zones[zone].recommended)
         if N.less(speed,target) then
             local gain=C.training(mill,trail)
@@ -87,11 +95,11 @@ local function route(offset,boost)
             advance(ticks)
             speed=N.add(speed,N.scale(gain,ticks))
         end
-        local hits=math.ceil(N.ratio(C.Rocks[rank][3],C.Drills[level][2])-.00001)
+        local hits=math.ceil(N.ratio(rock[3],C.Drills[level][2])-.00001)
         local travel=2*(89+(zone-1)*C.Depth+(rank==1 and C.FirstDepth+6 or C.Depth/2))/C.walk(speed,0)
-        local id=C.Rocks[rank][5][1]
+        local id=rock[5][1]
         local cycle=math.ceil(travel+(hits-1)*C.Tick+C.reveal({id,1,2})+2)
-        assert(table.find(C.Rocks[rank][5],id))
+        assert(table.find(rock[5],id))
         local value=C.Animals[id][3]
         local price=C.cost("Drill",level+1)
         repeat

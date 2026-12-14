@@ -339,7 +339,8 @@ local function shop(f,w,h,trail)
     f.CanvasSize=offset(#list*width+18,0)
     f.ScrollingDirection=Enum.ScrollingDirection.X
     for i,item in list do
-        local rarity=trail and item[4] or math.ceil(i/2)
+        -- Drills pair into rarity tiers; every drill past the sixth tier stays Mythic.
+        local rarity=trail and item[4] or math.min(#C.Tiers,math.ceil(i/2))
         local locked=trail and i>unlocked+1
         local owned=(trail and i<=unlocked) or (not trail and read("DrillSet")[tostring(i)])
         local card=tile(f,C.Colors[rarity],11+(i-1)*width,12,width-14,h-33)

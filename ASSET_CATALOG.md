@@ -45,6 +45,16 @@ These use vertex colors and custom topology. No external model upload or texture
 | 25 | Wishwing | flutter |
 | 26 | Orione | float |
 | 27 | Eclipse | float |
+| 28 | Sandsnoot | hop |
+| 29 | Scarabold | stomp |
+| 30 | Puffrost | flap |
+| 31 | Yetiny | grump |
+| 32 | Gildfin | float |
+| 33 | Lumane | stomp |
+| 34 | Bytebit | spring |
+| 35 | Voltail | tilt |
+| 36 | Coinpurr | wobble |
+| 37 | Jadetusk | stomp |
 
 ## Other assets
 
@@ -58,6 +68,13 @@ Retired generated R15 petting clip 78875992570919 due to torso movement. Motion 
 | cursed | [9112775175](https://create.roblox.com/store/asset/9112775175) | ProSoundEffects |
 | factory | [6151863159](https://create.roblox.com/store/asset/6151863159) | WhoStoleMyPassport |
 | celestial | [89952321071737](https://create.roblox.com/store/asset/89952321071737) | DistrokidOfficial |
+| savanna | [9114894498](https://create.roblox.com/store/asset/9114894498) Jungle Insects 1 | ProSoundEffects |
+| frost | [9112761455](https://create.roblox.com/store/asset/9112761455) Convict Lake 1 | ProSoundEffects |
+| marble | [9120552550](https://create.roblox.com/store/asset/9120552550) Waterfall Steady Stream 1 | ProSoundEffects |
+| neon | [9112889082](https://create.roblox.com/store/asset/9112889082) Transformer Hum 1 | ProSoundEffects |
+| vault | [9120526794](https://create.roblox.com/store/asset/9120526794) Water Drip Into Tin Bucket 5 | ProSoundEffects |
+
+The five newest biomes use procedural BuildWorld scenery and Library meshes only. No new uploads.
 
 ## Generation log
 

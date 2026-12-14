@@ -193,6 +193,190 @@ function F.chime(key)
     task.delay(.103,function() note("spring",soft and 1.2 or 1.42,.066,.09,.21) end)
     if key=="milestone" then task.delay(.2,function() note("sparkle",1.17,.085,.19,.38) end) end
 end
+-- Break the shell into curved plates around the authored ellipsoid. The lid and
+-- its crest leave together, side plates carry their spots, and the base cup stays
+-- briefly. Debris runs past the reveal so it overlaps the creature pop.
+local SHELL_X,SHELL_Y=1.69,1.98
+local function shatter(egg,cf,stretch,floor,hue,power,scale)
+    local reduced=F.reduced
+    local rings,sectors=reduced and 3 or 5,reduced and 6 or 10
+    local cupTheta,lidTheta=.3*math.pi,.76*math.pi
+    local folder=Instance.new("Folder")
+    folder.Name="Eggshell"
+    local tones={}
+    for _,v in egg:GetChildren() do
+        if v.Name=="Scale" then table.insert(tones,{cf:PointToObjectSpace(v.Position).Y/stretch.Y,v.Color}) end
+    end
+    local function tone(y)
+        local best,gap=hue,math.huge
+        for _,s in tones do
+            local d=math.abs(s[1]-y)
+            if d<gap then best,gap=s[2],d end
+        end
+        return best
+    end
+    local rotation=cf.Rotation
+    local function surface(theta,phi)
+        local s,c=math.sin(theta),math.cos(theta)
+        local p=V(s*math.cos(phi)*SHELL_X,-c*SHELL_Y,s*math.sin(phi)*SHELL_X)
+        local n=(rotation*(V(s*math.cos(phi)/SHELL_X,-c/SHELL_Y,s*math.sin(phi)/SHELL_X)/stretch)).Unit
+        local up=(rotation*(V(c*math.cos(phi)*SHELL_X,s*SHELL_Y,c*math.sin(phi)*SHELL_X)*stretch)).Unit
+        return cf*(p*stretch),n,up,p
+    end
+    local lid={frame=cf*CF(0,SHELL_Y*.88*stretch.Y,0),v=V(rand:NextNumber(-2,2),rand:NextNumber(15,19),rand:NextNumber(-2,2))*math.sqrt(scale),
+        w=V(rand:NextNumber(-5,5),rand:NextNumber(-3,3),rand:NextNumber(6,9)*(rand:NextInteger(0,1)*2-1)),parts={}}
+    local plates,cup={},{}
+    local cells={}
+    local thickness=.13*scale
+    local function plate(theta,phi,dt,dp)
+        local pos,n,up,localPos=surface(theta,phi)
+        local right=up:Cross(n)
+        local r=math.sin(theta)
+        local shard=Instance.new("Part")
+        shard.Name="Shard"
+        shard.Anchored=true
+        shard.CanCollide=false
+        shard.CanQuery=false
+        shard.CanTouch=false
+        shard.CastShadow=false
+        shard.Material=Enum.Material.SmoothPlastic
+        local w=math.max(.18,r*SHELL_X*dp*(stretch.X+stretch.Z)*.5*rand:NextNumber(.9,1.04))
+        local h=SHELL_Y*.9*dt*stretch.Y*rand:NextNumber(.92,1.06)
+        shard.Size=V(w,h,thickness)
+        shard.Color=tone(localPos.Y)
+        -- A small roll breaks the regular grid into jagged edges.
+        shard.CFrame=CFrame.fromMatrix(pos,right,up,n)*A(0,0,rand:NextNumber(-.2,.2))
+        shard.Parent=folder
+        local lining=Instance.new("Part")
+        lining.Name="Lining"
+        lining.Anchored=true
+        lining.CanCollide=false
+        lining.CanQuery=false
+        lining.CanTouch=false
+        lining.CastShadow=false
+        lining.Material=Enum.Material.SmoothPlastic
+        lining.Color=hex("fff6e4"):Lerp(hue,.22)
+        lining.Size=shard.Size*V(.9,.9,.45)
+        lining.Parent=folder
+        return {part=shard,lining=lining,cf=shard.CFrame,n=n,attached={}}
+    end
+    local function cell(theta,phi)
+        local ring=math.clamp(math.floor((theta-cupTheta)/(lidTheta-cupTheta)*rings)+1,1,rings)
+        -- Odd rings are offset by half a plate.
+        local sector=math.floor((phi%(2*math.pi))/(2*math.pi)*sectors-(ring%2)*.5)%sectors+1
+        return cells[ring*100+sector]
+    end
+    -- Base cup stays upright in place.
+    for j=1,sectors do
+        local phi=(j-.5)/sectors*2*math.pi
+        table.insert(cup,plate(cupTheta*.55,phi,cupTheta,2*math.pi/sectors))
+    end
+    for k=1,rings do
+        local t0=cupTheta+(k-1)/rings*(lidTheta-cupTheta)
+        local dt=(lidTheta-cupTheta)/rings
+        for j=1,sectors do
+            local phi=(j-.5+(k%2)*.5)/sectors*2*math.pi
+            local q=plate(t0+dt*.5,phi,dt,2*math.pi/sectors)
+            local out=(q.n*V(1,0,1))
+            out=out.Magnitude>.01 and out.Unit or V(1,0,0)
+            q.v=(out*rand:NextNumber(7,12.5)+V(0,rand:NextNumber(5.5,11)+k*.9,0))*math.sqrt(scale)
+            q.w=V(rand:NextNumber(-11,11),rand:NextNumber(-7,7),rand:NextNumber(-11,11))
+            cells[k*100+j]=q
+            table.insert(plates,q)
+        end
+    end
+    -- The lid is one rigid group, including its crest and decorations.
+    local lidRings=reduced and 1 or 2
+    for k=1,lidRings do
+        local dt=(math.pi-lidTheta)/lidRings
+        local count=k==lidRings and math.max(3,math.floor(sectors*.45)) or sectors
+        for j=1,count do
+            local q=plate(lidTheta+dt*(k-.5),(j-.5)/count*2*math.pi,dt,2*math.pi/count)
+            q.offset=lid.frame:ToObjectSpace(q.cf)
+            table.insert(lid.parts,q)
+        end
+    end
+    -- Close the crown so the lid reads as one dome, not a ring.
+    local crown=plate(math.pi,0,(math.pi-lidTheta)/lidRings,2*math.pi)
+    crown.part.Shape=Enum.PartType.Cylinder
+    local span=SHELL_X*math.sin((math.pi-lidTheta)/lidRings)*2.1*(stretch.X+stretch.Z)*.5
+    crown.part.Size=V(thickness,span,span)
+    crown.lining:Destroy()
+    crown.lining=nil
+    crown.part.CFrame=CF(surface(math.pi,0)-rotation.UpVector*thickness*.4)*rotation*A(0,0,math.pi/2)
+    crown.offset=lid.frame:ToObjectSpace(crown.part.CFrame)
+    table.insert(lid.parts,crown)
+    -- Reuse the authored spots, glints and crest so the fragments keep the egg's identity.
+    for _,v in egg:GetChildren() do
+        if v.Name=="Scale" then continue end
+        local p=cf:PointToObjectSpace(v.Position)/stretch
+        local theta=math.acos(math.clamp(-p.Y/SHELL_Y,-1,1))
+        local phi=math.atan2(p.Z,p.X)
+        v.Parent=folder
+        if theta>=lidTheta or p.Y>SHELL_Y*.7 then
+            table.insert(lid.parts,{part=v,offset=lid.frame:ToObjectSpace(v.CFrame),attached={}})
+        elseif theta<cupTheta then
+            table.insert(cup,{part=v,cf=v.CFrame,attached={}})
+        else
+            local host=cell(theta,phi)
+            if host then table.insert(host.attached,{v,host.cf:ToObjectSpace(v.CFrame)}) else v:Destroy() end
+        end
+    end
+    folder.Parent=workspace
+    local gravity=V(0,-58*math.sqrt(scale),0)
+    local rest=floor+thickness*.5+.04
+    local life=reduced and .8 or 1.25
+    local function spin(w,dt)
+        local m=w.Magnitude
+        if m<1e-3 then return CFrame.identity end
+        return CFrame.fromAxisAngle(w/m,m*dt)
+    end
+    local function place(q,cfNow,fade)
+        q.part.CFrame=cfNow
+        if q.lining then
+            q.lining.CFrame=cfNow*CF(0,0,-thickness*.42)
+            q.lining.Transparency=fade
+        end
+        q.part.Transparency=fade
+        for _,a in q.attached do
+            a[1].CFrame=cfNow*a[2]
+            a[1].Transparency=fade
+        end
+    end
+    task.spawn(function()
+        local t=0
+        while t<life and folder.Parent do
+            local dt=math.min(game:GetService("RunService").RenderStepped:Wait(),1/30)
+            t+=dt
+            local fade=math.clamp((t-life*.55)/(life*.45),0,1)
+            for _,q in plates do
+                q.v+=gravity*dt
+                local pos=q.cf.Position+q.v*dt
+                if pos.Y<rest and q.v.Y<0 then
+                    pos=V(pos.X,rest,pos.Z)
+                    q.v=V(q.v.X*.5,math.abs(q.v.Y)>3 and -q.v.Y*.3 or 0,q.v.Z*.5)
+                    q.w*=.45
+                end
+                q.cf=CF(pos)*spin(q.w,dt)*q.cf.Rotation
+                place(q,q.cf,fade)
+            end
+            lid.v+=gravity*dt
+            local pos=lid.frame.Position+lid.v*dt
+            if pos.Y<rest+.32*scale and lid.v.Y<0 then
+                pos=V(pos.X,rest+.32*scale,pos.Z)
+                lid.v=V(lid.v.X*.5,math.abs(lid.v.Y)>3 and -lid.v.Y*.28 or 0,lid.v.Z*.5)
+                lid.w*=.4
+            end
+            lid.frame=CF(pos)*spin(lid.w,dt)*lid.frame.Rotation
+            for _,q in lid.parts do place(q,lid.frame*q.offset,fade) end
+            -- The cup settles with a short damped rock, then sinks away.
+            local rock=math.sin(t*19)*math.exp(-t*5)*.09
+            local sink=math.clamp((t-life*.5)/(life*.5),0,1)
+            for _,q in cup do place(q,CF(0,-sink*.5*scale,0)*CF(cf.Position)*A(rock,0,rock*.6)*CF(-cf.Position)*q.cf,fade) end
+        end
+        folder:Destroy()
+    end)
+end
 local hitSlot=0
 local hits={}
 local hitLayer=Instance.new("ScreenGui")
@@ -348,15 +532,66 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         end
     end
     local cracks={}
-    local function fissure(side)
-        local x=side*.49
-        for j=1,5 do
+    -- Zigzag cracks follow the shell, grow in on each beat and glow with the reveal tint.
+    local function fissure(azimuth,lift,count,born)
+        for j=1,count do
+            local y=lift+(j-2.8)*.31
+            local r=SHELL_X*math.sqrt(math.max(.05,1-(y/SHELL_Y)^2))
             local v=part(pos,"552b25",V(.067,.41,.075))
             v.Material=Enum.Material.SmoothPlastic
-            local y=(j-2.8)*.31
-            local z=1.69-math.max(0,y+.34)*.29
-            local cf=A(0,side*.73,0)*CF(x+(j%2)*.03,y,z)*A(-.21,0,(-1)^j*.65)
-            table.insert(cracks,{v,cf})
+            local cf=A(0,azimuth+(j%2)*.06,0)*CF(0,y,r+.012)*A(-y*.42,0,(-1)^j*.65)
+            table.insert(cracks,{v,cf,v.Size,born})
+        end
+    end
+    local fissures={[2]={0,0,5},[3]={.95,.15,5}}
+    local splits={[3]={-1.2,.35,5},[6]={2.4,.2,6},[8]={-2.6,.55,5}}
+    local breakAt,last
+    local function crack(cf,stretch,grow,hue,power)
+        breakAt=true
+        for _,q in cracks do q[1]:Destroy() end
+        table.clear(cracks)
+        local center=cf.Position
+        -- Fragments keep the authored shell palette under a light reveal tint, not the white-hot flash.
+        for _,q in ref do q[1].Color=q[5]:Lerp(hue,q[1].Name=="Speckle" and .08 or .26) end
+        shatter(egg,cf,stretch,base.Y,hue,power,(stretch.X+stretch.Y)*.5)
+        for _,v in egg:GetChildren() do v.Transparency=1 end
+        local glow=hue:Lerp(hex("ffffff"),.35)
+        local core=part(center,glow:ToHex(),V(1,1,1)*1.9*grow)
+        core.Shape=Enum.PartType.Ball
+        core.Transparency=.04
+        tween(core,.42,{Size=V(1,1,1)*4.6*grow,Transparency=1})
+        Debris:AddItem(core,.45)
+        if not F.reduced then
+            local pillar=part(center,glow:ToHex(),V(.3,2.4*grow,2.4*grow))
+            pillar.Shape=Enum.PartType.Cylinder
+            pillar.CFrame=CF(center)*A(0,0,math.pi/2)
+            local height=(13+power*1.6)*grow
+            tween(pillar,.19,{Size=V(height,1.35*grow,1.35*grow),CFrame=CF(center+V(0,height*.5,0))*A(0,0,math.pi/2)})
+            task.delay(.19,function()
+                if pillar.Parent then
+                    TS:Create(pillar,TweenInfo.new(.34,Enum.EasingStyle.Quad,Enum.EasingDirection.In),
+                        {Size=V(height*1.15,.08,.08),CFrame=CF(center+V(0,height*.575,0))*A(0,0,math.pi/2),Transparency=1}):Play()
+                end
+            end)
+            Debris:AddItem(pillar,.56)
+            local count=math.floor(6+power*1.5)
+            for i=1,count do
+                local angle=math.pi*2*i/count+rand:NextNumber(-.2,.2)
+                local dir=V(math.cos(angle)*.82,.42+(i%2)*.36,math.sin(angle)*.82).Unit
+                local length=(4.2+(i%3)*1.3+power*.5)*grow
+                local ray=part(center,i%2==0 and glow:ToHex() or hue:ToHex(),V(.16,.16,.1)*grow)
+                ray.CFrame=CFrame.lookAt(center,center+dir)
+                tween(ray,.24,{Size=V(.1*grow,.1*grow,length),CFrame=CFrame.lookAt(center+dir*length*.5,center+dir*length)})
+                task.delay(.2,function() if ray.Parent then tween(ray,.26,{Transparency=1}) end end)
+                Debris:AddItem(ray,.5)
+            end
+        end
+        ripple(1.45+power*.19)
+        burst(center,hue:ToHex(),17+power*4)
+        if audible then
+            F.sound("crack",.15,giant and .8 or 1.04+rand:NextNumber(-.04,.05))
+            F.sound("pop",.085,giant and .78 or 1.29)
+            if luck>=5 or mutation>1 then F.sound("sparkle",.065,1+power*.07) end
         end
     end
     while true do
@@ -394,7 +629,8 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         if beats[nextBeat] and sec>=beats[nextBeat] then
             ripple(1.16-nextBeat*.1)
             if audible and nextBeat>1 and previous==stage then F.sound("spring",.085,.93+nextBeat*.14) end
-            if nextBeat>1 then fissure(nextBeat==2 and 0 or 1) end
+            local f=fissures[nextBeat]
+            if f then fissure(f[1],f[2],f[3],sec) end
             nextBeat+=1
         end
         if pops[nextPop] and sec>=pops[nextPop] then
@@ -411,6 +647,11 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
                 end
             end
             if audible and nextPop==4 and (giant or rarity>=4) then F.sound("spring",.08,giant and .69 or 1.55) end
+            local f=splits[nextPop]
+            if f and not breakAt then
+                fissure(f[1],f[2],f[3],sec)
+                if audible and not F.reduced then strike(fracture,.05,1.25+nextPop*.03) end
+            end
             nextPop+=1
         end
         local jump,squash=0,0
@@ -422,22 +663,26 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
             end
         end
         local build=math.clamp((sec-1.82)/1.32,0,1)
-        local flash=math.clamp((sec-3.66)/.28,0,1)
+        local flash=math.clamp((sec-3.42)/.28,0,1)
         local charge=math.clamp((sec-2.25)/.8,0,1)
         local hue=fortune:Lerp(accent,charge*.86)
         if mutation==5 then hue=hue:Lerp(Color3.fromHSV((sec*.53)%1,.74,1),charge) end
         local swell=build*build*(3-2*build)
         local grow=scale*math.min(peak,1+.045*beat+swell*(peak-1)+math.sin(sec*17)*build*.036-.13*flash)
-        local stretch=V(1-squash*.52,1+squash,1-squash*.52)*grow
-        local tilt=math.sin(sec*10)*.13*(1-build)+math.sin(sec*41)*.066*build
-        local cf=CF(base+away*swell+V(0,2*stretch.Y+jump+build*(exceptional and 1.65 or .43)+.55*math.max(0,1-sec*10),0))*A(0,.17*id+math.sin(sec*4)*.24,F.reduced and 0 or tilt)
-        local fade=math.clamp((sec-3.83)/.17,0,1)
-        for _,q in ref do
-            local v=q[1]
-            v.Size=q[2]*stretch
-            v.CFrame=cf*CF(q[3]*stretch)*q[4]
-            v.Color=q[5]:Lerp(hue,build*(v.Name=="Speckle" and .14 or .55)):Lerp(hex("fffee8"),flash)
-            if fade>0 then v.Transparency=fade end
+        -- Wind-up: the shell crouches and trembles just before it bursts.
+        local windup=math.clamp((sec-3.38)/.32,0,1)^2
+        local stretch=V(1-squash*.52+.09*windup,1+squash-.15*windup,1-squash*.52+.09*windup)*grow
+        local tilt=math.sin(sec*10)*.13*(1-build)+math.sin(sec*41)*.066*build+math.sin(sec*67)*.085*windup
+        local jitter=F.reduced and V() or V(math.sin(sec*83),0,math.cos(sec*71))*.05*windup*grow
+        local cf=CF(base+away*swell+jitter+V(0,2*stretch.Y+jump+build*(exceptional and 1.65 or .43)+.55*math.max(0,1-sec*10),0))*A(0,.17*id+math.sin(sec*4)*.24,F.reduced and 0 or tilt)
+        last={cf,stretch,grow,hue}
+        if not breakAt then
+            for _,q in ref do
+                local v=q[1]
+                v.Size=q[2]*stretch
+                v.CFrame=cf*CF(q[3]*stretch)*q[4]
+                v.Color=q[5]:Lerp(hue,build*(v.Name=="Speckle" and .14 or .55)):Lerp(hex("fffee8"),flash*.82)
+            end
         end
         if build>0 then
             for i,star in orbit do
@@ -450,8 +695,16 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
                 star.Transparency=math.max(1-build,flash)
             end
         end
-        for _,q in cracks do q[1].CFrame=cf*CF(q[2].Position*stretch)*q[2].Rotation q[1].Transparency=charge end
-        if not egg.Parent then egg.Parent=workspace end
+        local glow=math.max(build*.9,charge)
+        local seam=hex("552b25"):Lerp(hue:Lerp(hex("ffffff"),flash*.6),glow)
+        for _,q in cracks do
+            local open=math.clamp((sec-q[4])/.12,0,1)
+            q[1].Size=q[3]*V(1+glow*.5,open,1)*math.min(stretch.X,stretch.Y)
+            q[1].CFrame=cf*CF(q[2].Position*stretch)*q[2].Rotation
+            q[1].Color=seam
+            if glow>.15 and q[1].Material~=Enum.Material.Neon then q[1].Material=Enum.Material.Neon end
+        end
+        if not egg.Parent and not breakAt then egg.Parent=workspace end
         dot.Position=cf.Position+V(0,stretch.Y*2.15+1.09,0)
         if screen then
             local camera=workspace.CurrentCamera
@@ -467,17 +720,17 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         light.Color=hue
         light.Range=12+intensity*2
         light.Brightness=F.reduced and 0 or build*(.62+intensity*.26)+flash*(1.9+intensity*.38)+beat*.37
+        if charged then light.Brightness=F.reduced and 0 or (2.6+intensity*.45)*math.exp(-(sec-charged)*5.5) end
         gui.Size=UDim2.fromOffset(149+build*23,29+build*6)
         text.TextColor3=fortune:Lerp(hex("ffffff"),beat*.68)
-        if not charged and sec>=3.72 then
-            charged=true
-            ripple(1.45+power*.19)
-            burst(cf.Position,hue:ToHex(),17+power*4)
-            if audible then F.sound("pop",.085,giant and .78 or 1.29) end
-            if audible and (luck>=5 or mutation>1) then F.sound("sparkle",.065,1+power*.07) end
+        if not charged and sec>=3.7 then
+            charged=sec
+            crack(cf,stretch,grow,hue,power)
         end
         game:GetService("RunService").RenderStepped:Wait()
     end
+    -- A skipped frame near the deadline must still break the shell, never just remove it.
+    if not charged and last and egg.Parent then crack(last[1],last[2],last[3],last[4],power) end
     for _,star in orbit do star:Destroy() end
     for _,q in cracks do q[1]:Destroy() end
     if screen then F.hatchLabels[text]=nil screen:Destroy() end

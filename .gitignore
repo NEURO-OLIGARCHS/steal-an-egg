@@ -3,3 +3,4 @@ references/*.mp4
 *.rbxlx.lock
 *.rbxl.autosave
 game_feel/
+.mcp.json

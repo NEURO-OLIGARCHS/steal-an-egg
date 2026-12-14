@@ -1,16 +1,20 @@
-# Progress · 2026-12-14
+# Progress · 2026-12-15
 
 ## Developer-approved
 
-The developer set a target of roughly four seconds for a normal hatch. See GAME_DESIGN.md. No sign-off on the finished egg sequence or provisional creature art is recorded.
+The developer set a target of roughly four seconds for a normal hatch. See GAME_DESIGN.md. No sign-off on the finished egg sequence or provisional creature art is recorded. The developer requested five new locations, a speed-scaled run animation, a much better egg break and full English documentation. No approval of the results is recorded yet.
 
 ## Needs polish
+
+- [ ] Developer review of the five new biomes, their ten sculpts and guardians, the new egg break and the run cadence. Marble Sanctum's marble reads slightly grey.
 
 - [ ] Review the final lighting and run pose with the developer. Target-device graphics, other avatar proportions, touch sign interaction and extraction under multiplayer load are unverified.
 
 - [ ] Developer review of eggs, sound mix, ranch spacing, treadmill feel, boards, menu readability and poses. Studio captures are in reviews/.
 
 ## Implemented
+
+- [x] Expansion — biomes 7–11 with 10 sculpts, deposits 14–23, 17 economy ranks, walk cap 100, speed-scaled run cadence, rebuilt egg shatter, drill shop rarity cap and DOCUMENTATION.md.
 
 - [x] Mining Feedback — matte mineral shells, projected 75/50/25% fractures, debris, shared drill loop and limited stone impacts. Guardian returns now continue beyond visual range.
 
@@ -39,6 +43,10 @@ The developer set a target of roughly four seconds for a normal hatch. See GAME_
 - [x] §§15–19 — Three geometric economy phases, decimal arithmetic, shops, 48-slot pack, locks and protected sales, biome index, one-time claims, three-choice Runes and scheduled Starfall with cleanup.
 
 ## Technically verified
+
+Expansion, solo Studio. Fixtures removed, place saved locally, 21 touched runtime sources matched src. Developer review pending.
+- BalanceCheck passed. Walk at each new recommendation beats its guardian: 66.7/65.4, 73.6/72.3, 80.5/79.2, 87.2/86.0, 94.0/92.9. BuildWorld produced 11 biome folders and 11 guardians.
+- Play with a late-game fixture: walk 94.4 and a run track at 3.20 under real input (1.12 at 18). A real Sun Relic hatch produced a Mythic Scarabold with the full shatter. The Index showed all 11 sections and the drill shop all 17 drills after the rarity fix. Multiplayer, mobile and published Mesh / Image APIs unverified.
 
 Mining Feedback, solo Studio. Fixtures removed, four runtime mirrors matched, saved locally. Developer review pending.
 - Reproduced guardian 3 idle at server Z −388 but drawn at −155. After cancellation the client followed the full return to −388 at 250 studs from camera. All six passed extraction, interrupted return and capture simulations (18 cases).
@@ -94,7 +102,7 @@ These items require a relevant developer request.
 
 - [ ] Add direct selection among multiple loose pets. Pickup currently selects the nearest eligible one.
 - [ ] §§3–6, 11 — Two species per biome plus Eclipse. Expand toward 8–12 only at comparable quality. Nine models use vertex colors and whole-body motion. Guardians reuse species art. Cube remains paused after the single clean post-reactivation rejection. No retries or source uploads.
-- [ ] §§15–17 — Measure real purchase intervals. BalanceCheck assumes successful trips, first listed drops and fossil IDs equal to ranks. Improve late drill silhouettes and menu closing transitions.
+- [ ] §§15–17 — Measure real purchase intervals. BalanceCheck assumes successful trips and first listed drops. Improve late drill silhouettes and menu closing transitions.
 - [ ] §§19–20 — Remove the fixed Starfall board fallback when events are disabled. Version content independently of profiles, decouple positional upgrade IDs, bound mesh cache growth and test 50+ biomes. Scene changes still require an Edit rebuild.
 - [ ] §§12, 16 — No dedicated bat hotbar slot. Bounce is a separate HUD action.
 - [ ] §§19–20 — No dedicated extension interfaces for global encounters, fusion or Rebirth. Future scope only.

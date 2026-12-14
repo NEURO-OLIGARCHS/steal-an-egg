@@ -348,6 +348,10 @@ signal.OnClientEvent:Connect(function(event,a,b,...)
     end
 end)
 local function attr(k) return p:GetAttribute(k) end
+-- Run cycle rate follows the server walk speed, so every speed gain reads as a faster stride.
+local function cadence(walk)
+    return math.clamp(1.12+(walk-C.StartSpeed)*.031,1.12,3.2)
+end
 local style=require(R.RanchStyle)
 local runTrack,runner
 local running,entryMove,walkingOut,jumpExit,autoRotate
@@ -416,8 +420,10 @@ local function training(h,root,belt,carry,dt)
         U.training(true)
         F.localTraining=true
     end
-    if runTrack and not runTrack.IsPlaying then
-        runTrack:Play(.045,1,1.18+math.min(.55,(attr("Mill") or 1)*.05))
+    if runTrack then
+        -- Training raises WalkSpeed on every gain. Retime the belt stride live.
+        local rate=math.max(1.18,cadence(h.WalkSpeed))
+        if not runTrack.IsPlaying then runTrack:Play(.045,1,rate) else runTrack:AdjustSpeed(rate) end
     end
     h:Move(Vector3.zero,false)
     local aim=V(belt.Position.X,pos.Y,belt.Position.Z)
@@ -631,8 +637,8 @@ preview.Shape=Enum.PartType.Cylinder
 preview.Material=Enum.Material.Neon
 preview.Size=V(.07,7,7)
 preview.Parent=workspace
--- Leave locomotion poses to Animate. Limit the cadence of its active run
--- cycle independently of world velocity and never retime action tracks.
+-- Leave locomotion poses to Animate. Retime only its active run cycle from
+-- the trained walk speed and never retime action tracks.
 local gait,windRoot
 local streaks={}
 local function wind(root)
@@ -681,7 +687,8 @@ local function movement(root,h,onBelt,dt)
                 end
             end
         end
-        if gait then gait:AdjustSpeed(math.clamp(1.1+(speed-18)*.025,1.1,2.1)) end
+        -- Partial stick input slows the stride proportionally.
+        if gait then gait:AdjustSpeed(cadence(h.WalkSpeed)*math.clamp(speed/math.max(1,h.WalkSpeed),.45,1)) end
     elseif gait then
         if gait.IsPlaying then gait:AdjustSpeed(1) end
         gait=nil

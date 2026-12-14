@@ -10,6 +10,11 @@ local palettes={
     cursed={"dbcdff","905ded","39216a","38e3e1","d1beff"},
     factory={"ffcd52","ef6045","413352","6dc8ea","fbe49e"},
     celestial={"fff5d5","ffc64e","ad6c2d","a6eaff","ffffff"},
+    savanna={"fff0c9","ff9d3a","8a3b1f","4fd8c4","ffe6a8"},
+    frost={"f4fbff","8fc8ff","3a4f9c","bfeaff","ffffff"},
+    marble={"fffaf0","ffd25a","b88a2a","c6ecff","fff6dc"},
+    neon={"e6f6ff","3df6ff","6a3dd8","ff4fd8","c9fbff"},
+    vault={"fff1bf","ffc93c","1f9a5c","43ff9e","fff3c4"},
     event={"ffe3f5","ac52ce","5933ad","fb65ad","ffe5fd"}
 }
 local function colors(id)
@@ -61,7 +66,8 @@ function E.egg(id)
             end
         end
     end
-    local style=({[2]="leaf",[3]="spine",[4]="cap",[5]="spine",[6]="leaf",[7]="ear",[8]="ear",[9]="horn",[10]="gear",[11]="star",[12]="horn",[13]="star"})[id]
+    local style=({[2]="leaf",[3]="spine",[4]="cap",[5]="spine",[6]="leaf",[7]="ear",[8]="ear",[9]="horn",[10]="gear",[11]="star",[12]="horn",[13]="star",
+        [14]="ear",[15]="horn",[16]="spine",[17]="horn",[18]="star",[19]="crown",[20]="gear",[21]="spine",[22]="cap",[23]="crown"})[id]
     if style=="ear" or style=="horn" then
         for sign=-1,1,2 do
             local cf=CF(sign*.92,1.58,0)*A(0,0,-sign*.45)
@@ -85,6 +91,10 @@ function E.egg(id)
                 block(egg,"Cap",cf*CF(0,1.44,.81),V(1.3,.52,1.64),palette[2])
             elseif style=="star" then
                 block(egg,"Halo",cf*CF(0,2.1,1.15),V(.98,.11,.14),palette[2]).Material=Enum.Material.Neon
+            elseif style=="crown" then
+                block(egg,"Crown",cf*CF(0,1.62,.86)*A(-.35,0,0),V(.52,.3,.2),palette[2]).Material=Enum.Material.Metal
+                block(egg,"Point",cf*CF(0,1.95,.74)*A(-.35,0,.785),V(.3,.3,.18),palette[2]).Material=Enum.Material.Metal
+                if j%2==0 then block(egg,"Jewel",cf*CF(0,1.62,.97),V(.18,.18,.12),palette[4]).Material=Enum.Material.Neon end
             end
         end
     end

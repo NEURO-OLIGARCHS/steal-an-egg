@@ -43,7 +43,7 @@ C.FirstDepth=50
 C.SignRange=16
 C.StartSpeed=18
 C.SpeedSlope=7.5
-C.SpeedCap=70
+C.SpeedCap=100
 C.ChaseMusic={asset=9041995870,volume=.19,playback=1.09,duck=.23,fade=.32}
 C.TrainSeconds=1
 C.Grace=1.35
@@ -88,13 +88,15 @@ C.Phases={
     {through=3,income=20000,damage=22500,hp=24000,gain=20000,time=14500},
     {through=6,income=24700,damage=24500,hp=26000,gain=22500,time=14200},
     {through=12,income=29000,damage=26000,hp=28200,gain=25000,time=13700},
+    {through=17,income=31000,damage=27000,hp=29500,gain=31000,time=13200},
 }
 C.CostFactors={Drill=100,Mill=54,Ranch=72,Trail=46}
 C.RanchSlots={3,4,5,6,8,10,12}
 C.RanchLevels={1,2,3,5,7,9,11}
 C.Economy={}
 local income,damage,hp,gain,seconds="3","5","35","2","900"
-local drillNames={"Bumble","Surge","Vortex","Solar","Pulsar","Fang","Blizzard","Nova","Tempest","Meteor","Quasar","Eclipse"}
+local drillNames={"Bumble","Surge","Vortex","Solar","Pulsar","Fang","Blizzard","Nova","Tempest","Meteor","Quasar","Eclipse",
+    "Mirage","Rime","Halo","Voltage","Midas"}
 C.Drills={}
 for level,name in drillNames do
     local phase
@@ -110,7 +112,8 @@ for level,name in drillNames do
     local price=N.scale(income,slots*tonumber(seconds),100)
     C.Economy[level]={income=income,hp=hp,gain=gain,damage=damage,price=price,slots=slots,seconds=tonumber(seconds)/100}
     C.Drills[level]={name,damage,level==1 and "0" or N.scale(C.Economy[level-1].price,C.CostFactors.Drill,100),
-        ({"ffb420","15cfff","bc66ff","ff5546","ff4dab","61e55e","32c5fe","9b69f7","ffd05b","ff8146","fa57af","a1fff1"})[level]}
+        ({"ffb420","15cfff","bc66ff","ff5546","ff4dab","61e55e","32c5fe","9b69f7","ffd05b","ff8146","fa57af","a1fff1",
+        "ff9a3c","8ce9ff","fff0c2","39f7ff","ffcf3a"})[level]}
 end
 function C.cost(kind,level)
     if kind=="Drill" then return C.Drills[level][3] end
@@ -168,6 +171,8 @@ for zone,z in C.Zones do
         assert(not C.Rocks[f[1]],"Duplicate fossil "..f[1])
         for _,id in f[6] do assert(table.find(z.animals,id),"Invalid loot in "..z.id) end
         local hp=N.scale(C.Economy[f[4]].hp,z.hpPercent,100)
+        -- Optional per-deposit toughness for a rare vein sharing its biome's rank.
+        if f[7] then hp=N.scale(hp,f[7],100) end
         C.Rocks[f[1]]={f[2],f[3],hp,f[5],f[6],z.color,zone}
         table.insert(z.nodes,f[1])
     end
