@@ -67,11 +67,12 @@ function ToolMesh.ready(key)
     return entry~=nil and entry.ready
 end
 
--- Sparks and chips exported from the Blender particle systems. Emitters stay off until Motion enables them
--- while the drill works. Blender values are tuned for a still render, so SPEED, SIZE and RATE scale them up for the game camera.
+-- Sparks, chips and the core light exported from Blender. Emitters are created idle: Motion raises their rate
+-- while the drill works (Attribute Rate) and keeps the Idle share running otherwise. Blender values are tuned
+-- for a still render, so SPEED, SIZE and RATE scale them up for the game camera.
 local SPEED,SIZE,RATE=4.5,10,5
 local function emitters(model,fx)
-    local function anchor(name,cf,size)
+    local function anchor(name,pos,size)
         local p=Instance.new("Part")
         p.Name=name
         p.Size=size
@@ -81,18 +82,19 @@ local function emitters(model,fx)
         p.CanQuery=false
         p.CanTouch=false
         p.CastShadow=false
-        p.CFrame=cf
+        p.CFrame=CF(pos)
         p.Parent=model
         return p
     end
-    local volume=anchor("FxVolume",CF(V(unpack(fx.volume.center))),V(unpack(fx.volume.size)))
-    local tip=anchor("FxTip",CF(V(unpack(fx.tip))),V(.3,.3,.3))
-    for _,row in fx.emitters do
+    for index,row in fx.emitters do
+        local holder=anchor("Fx"..index,V(unpack(row.pos)),V(unpack(row.box)))
         local e=Instance.new("ParticleEmitter")
         e.Name="DrillFx"
         e.Enabled=false
+        e.Rate=0
+        e:SetAttribute("Rate",row.rate*RATE)
+        e:SetAttribute("Idle",row.idle or 0)
         e.Texture="rbxasset://textures/particles/sparkles_main.dds"
-        e.Rate=row.rate*RATE
         e.Lifetime=NumberRange.new(row.life[1]*.5,row.life[2]*.5)
         e.Speed=NumberRange.new(row.speed[1]*SPEED,row.speed[2]*SPEED)
         e.Acceleration=V(row.accel[1],row.accel[2],row.accel[3])
@@ -107,12 +109,23 @@ local function emitters(model,fx)
             e.ShapeStyle=Enum.ParticleEmitterShapeStyle.Surface
             e.ShapeInOut=Enum.ParticleEmitterShapeInOut.Outward
             e.SpreadAngle=Vector2.new(180,180)
-            e.Parent=volume
         else
             e.EmissionDirection=Enum.NormalId.Front
             e.SpreadAngle=Vector2.new(70,70)
-            e.Parent=tip
         end
+        e.Parent=holder
+    end
+    local light=fx.light
+    if light then
+        local holder=anchor("FxLight",V(unpack(light.pos)),V(.2,.2,.2))
+        local l=Instance.new("PointLight")
+        l.Name="DrillFx"
+        l.Color=Color3.fromHex(light.color)
+        l.Range=light.range
+        l.Brightness=0
+        l.Shadows=false
+        l:SetAttribute("Base",light.brightness)
+        l.Parent=holder
     end
 end
 

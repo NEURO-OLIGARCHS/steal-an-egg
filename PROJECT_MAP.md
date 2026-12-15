@@ -1,6 +1,6 @@
 # Project map
 
-Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. The 52 runtime sources in `src/` mirror Studio. DOCUMENTATION.md is the full English game reference. No automatic file sync.
+Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. The runtime sources in `src/` mirror Studio. DOCUMENTATION.md is the full English game reference. No automatic file sync.
 
 | Location | Responsibility |
 | --- | --- |
@@ -10,7 +10,8 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ReplicatedStorage.Library | Curated meshes, portraits, mineral models, icons and scenery |
 | ReplicatedStorage.Amount, Balance | Decimal arithmetic, phases, prices and content registration |
 | ReplicatedStorage.Specimens, EggArt, RanchStyle, Cutter | Actors, deposits and shells, free placement and drill visuals. Cutter builds drills procedurally, except Blender-authored ones |
-| ReplicatedStorage.Content.ToolMesh, Tools | Bakes exported Blender drill data (tools/ExportDrill.py) into MeshParts |
+| ReplicatedStorage.Content.ToolMesh, Tools | Bakes exported Blender drill data (tools/ExportDrill.py: Bumble, Surge) into MeshParts, ParticleEmitters and a PointLight |
+| ReplicatedStorage.Content.Rig, Rigs | Runtime for Blender-authored rigged creatures (CreaturePipeline/ output in Content.Rigs.<Name>): EditableMesh bake, Motor6D rig, clip player, FX. Crownfang (guardian 1) uses it; Motion drives it via Rig.update |
 | ReplicatedStorage.Interface, Motion | HUD, index, shops, upgrade SurfaceGuis, effects and grip/hatch animation |
 | StarterPlayer.StarterPlayerScripts.ExpeditionClient | Input, targeting, training and local atmosphere |
 | ServerScriptService.Ranch | Authoritative loop, rewards, inventory and remote handling |
@@ -21,6 +22,6 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 
 Run `src/BuildWorld.luau` in Edit only to regenerate the Expedition hierarchy after structural world changes. Move any manually placed custom art into the builder first. Run `src/BalanceCheck.luau` in Edit for diagnostics. Neither script ships at runtime.
 
-See CONTENT_GUIDE.md for edits, GAME_DESIGN.md for tuning, ASSET_CATALOG.md for new assets, ASSETS.md for legacy store credits and reviews/ for Studio captures.
+CreaturePipeline/README.md covers the Blender creature pipeline (build, validate, export, install). See CONTENT_GUIDE.md for edits, GAME_DESIGN.md for tuning, ASSET_CATALOG.md for new assets, ASSETS.md for legacy store credits and reviews/ for Studio captures.
 
 Use the official MCP for the local Studio file. Dynamic Hatchlings and Residents appear under Expedition in Play. Upgrade signs are BaseParts in the world with interactive SurfaceGuis mounted in PlayerGui. See AGENTS.md for the edit, verify and save workflow and REFERENCES.md for the original screenshots.

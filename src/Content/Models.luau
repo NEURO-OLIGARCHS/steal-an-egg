@@ -29,7 +29,8 @@ local function resolve(key)
 end
 function Models.clone(key,portrait)
     local module=content.Sculptures:FindFirstChild(key)
-    if not module then
+    local rigged=content.Rigs:FindFirstChild(key)~=nil
+    if not module and not rigged then
         local source=portrait and library.Portraits:FindFirstChild(key) or library[key]
         return source:Clone()
     end
@@ -37,6 +38,7 @@ function Models.clone(key,portrait)
     m.Name=key
     m.WorldPivot=CFrame.identity
     m:SetAttribute("Sculpture",key)
+    if rigged then m:SetAttribute("Rigged",true) end
     local root=Instance.new("Part")
     root.Name="Bounds"
     root.Anchored=true
@@ -58,6 +60,10 @@ end
 function Models.attach(m)
     local key=m:GetAttribute("Sculpture")
     if not key or m:FindFirstChild("Sculpt") then return end
+    if m:GetAttribute("Rigged") then
+        require(content.Rig).attach(m)
+        return
+    end
     local source=resolve(key)
     if not source or not m:FindFirstChild("Bounds") or m:FindFirstChild("Sculpt") then return end
     local part=source:Clone()
@@ -67,6 +73,7 @@ function Models.attach(m)
     part.Parent=m
 end
 function Models.warm(key)
+    if content.Rigs:FindFirstChild(key) then require(content.Rig).warm(key) return end
     if content.Sculptures:FindFirstChild(key) then resolve(key) end
 end
 return Models

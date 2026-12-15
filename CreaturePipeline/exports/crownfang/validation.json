@@ -1,0 +1,40 @@
+{
+ "errors": [],
+ "warnings": [],
+ "info": {
+  "creature": "Crownfang",
+  "family": "theropod",
+  "triangles": 13190,
+  "bones": 27,
+  "mesh_objects": 26,
+  "runtime_parts_estimate": 40,
+  "height": 14.4,
+  "clips": {
+   "Alert": {
+    "min_z": -0.0,
+    "frames": 19,
+    "loop": false
+   },
+   "Attack": {
+    "min_z": -0.0,
+    "frames": 16,
+    "loop": false
+   },
+   "Idle": {
+    "min_z": -0.035,
+    "frames": 120,
+    "loop": true
+   },
+   "Run": {
+    "min_z": -0.171,
+    "frames": 18,
+    "loop": true
+   },
+   "Walk": {
+    "min_z": -0.454,
+    "frames": 36,
+    "loop": true
+   }
+  }
+ }
+}

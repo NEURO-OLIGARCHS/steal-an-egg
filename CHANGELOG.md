@@ -2,6 +2,13 @@
 
 ## 2026-12-16
 
+- Fixed Crownfang freezing a few seconds after load: Content/Rig kept per-model state in a weak-keyed table, and Luau collected the model wrapper, so Rig.update silently stopped. The table is now strong and cleared on Destroying. Checked over 35 s of idle in Play.
+- Added CreaturePipeline/, a local Blender + Python pipeline (spec -> meshes, rig, baked vertex colours, animation clips -> validation -> Luau/FBX export -> install). Includes a theropod rig family with Idle, Walk, Run, Alert and Attack clips, a validator (budgets, skin weights, materials, loop continuity, ground contact) and a README.
+- Added Crownfang, a fully authored Primal Jungle guardian (13,190 triangles, 27 bones, glow gem/crown/tail flame, leaf cape), replacing the Emberjaw sculpture as guardian 1 (biome height 14). New runtime module Content/Rig (baking, Motor6D rig, clip player, dust, embers, roar ring, gem light) and Content/Rigs data. Models routes rigged creatures to Rig; Motion drives Rig.update from the existing guardian state machine and plays step, roar and impact sounds from clip events. Gameplay mechanics, hitboxes and chase logic are unchanged.
+
+- Replaced the second drill (Surge) with a Blender model: navy barrel with armor plates and glowing energy veins, side capacitors, a white core in a crystal frame, a voxel front ring and a spinning bit with three swept helical flutes edged in neon. Built by tools/BuildSurge.py, exported by tools/ExportDrill.py (now shared by both drills) into Content/Tools/Surge.luau.
+- Surge carries four Blender particle emitters (core and body sparks, tip sparks, tip shards) plus a core PointLight. Core and body sparks keep a share of their rate while the drill is held (Idle). The Motion controller raises rates and light while drilling and turns everything off with FX Low.
+- Emitters now have their own position and box in the export, so Bumble was re-exported with the new format. ToolMesh warms both drills at client start.
 - Replaced the first drill (Bumble) with a model authored in Blender. Its geometry is exported by tools/ExportDrill.py into Content/Tools/Bumble.luau and baked at client start by Content/ToolMesh with EditableMesh. The bit stays a separate spinning Rotor. Other drills are unchanged.
 - Added the drill's spark and chip particles from the Blender emitters (SparkEmitterBit, SparkEmitterTip, SparkEmitterTip2). The exporter writes their rates, lifetimes, speeds, gravity and colors into `fx`, ToolMesh builds ParticleEmitters from them, and Motion turns them on while the drill works. They stay off with FX Low.
 

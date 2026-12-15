@@ -6,6 +6,8 @@ The developer set a target of roughly four seconds for a normal hatch. See GAME_
 
 ## Needs polish
 
+- [ ] Developer review of Crownfang art and animation (silhouette, red-heavy palette, thin leaf cape). Other rig families (quadruped, biped, winged, floating, soft-body) and the other biome guardians are not built.
+
 - [ ] Developer review of the five new biomes, their ten sculpts and guardians, the new egg break and the run cadence. Marble Sanctum's marble reads slightly grey.
 
 - [ ] Review the final lighting and run pose with the developer. Target-device graphics, other avatar proportions, touch sign interaction and extraction under multiplayer load are unverified.
@@ -14,6 +16,8 @@ The developer set a target of roughly four seconds for a normal hatch. See GAME_
 
 ## Implemented
 
+- [x] Crownfang (Primal Jungle guardian) and CreaturePipeline. Fully Blender-authored rigged guardian: 13,190 triangles, 27 bones, 40 runtime parts, vertex colours, glow gem/crown/tail flame, Idle/Walk/Run/Alert/Attack clips and runtime FX, integrated through Content/Rig with unchanged guardian mechanics. Pipeline (build, validate, export, render, install) documented in CreaturePipeline/README.md. Technical verification: validator 0 errors; solo Play in Studio checked idle, Alert, Attack and a scripted 14 st/s chase with a clean console (reviews/crownfang_*.jpg). Not verified: multiplayer, mobile, FBX import into Studio, published-game Mesh APIs, real chase from the Guardians server script. Developer approval pending.
+- [x] Surge (drill 2) from Blender, with idle and drilling sparks, a core light and a spinning swept-helix bit, 4,934 triangles in ten material groups. Same hold point and aim as Bumble. Developer approval pending.
 - [x] Bumble drill from Blender — 53 meshes, 2,104 triangles in eight material groups, baked at runtime with its three Blender particle emitters (bit sparks, chips, gold sparks), used in hand and in the hotbar and shop cards. Falls back to the procedural drill if the Mesh APIs are unavailable. Developer approval pending.
 
 - [x] Expansion — biomes 7–11 with 10 sculpts, deposits 14–23, 17 economy ranks, walk cap 100, speed-scaled run cadence, rebuilt egg shatter, drill shop rarity cap and DOCUMENTATION.md.
@@ -45,6 +49,8 @@ The developer set a target of roughly four seconds for a normal hatch. See GAME_
 - [x] §§15–19 — Three geometric economy phases, decimal arithmetic, shops, 48-slot pack, locks and protected sales, biome index, one-time claims, three-choice Runes and scheduled Starfall with cleanup.
 
 ## Technically verified
+
+Surge drill 2, solo Studio. Held model built with 10 MeshParts, 4 emitters and 1 light, shown in the hotbar, drilled two deposits with the ray, sparks and light. Console clean, six touched runtime sources matched src, place saved. Tier was forced to 2 from the server for the test and the shop card for drill 2 was not inspected. Multiplayer, mobile and published Mesh / Image APIs unverified.
 
 Blender Bumble drill, solo Studio. Place saved locally, four touched runtime sources matched src. Developer review pending.
 - Baked in 0.02 s. Bounds 2.01 × 2.735 × 4.51 studs match the .blend, with the tip at −1.8 (aim point −1.875). Held at scale 0.7 with eight MeshParts, shown in the hotbar, drilled a Raptor deposit from 152 to 17 HP with damage numbers and cracks. Console clean. The shop card and the faster tiers 2–17 were not separately inspected. Multiplayer, mobile and published Mesh / Image APIs unverified.

@@ -7,6 +7,7 @@ local C=require(R.Balance)
 local S=require(R.Specimens)
 local Style=require(R.RanchStyle)
 local Models=require(R.Content.Models)
+local Rig=require(R.Content.Rig)
 local cutter=require(R.Cutter)
 local W=workspace:WaitForChild("Expedition")
 local V,CF,A,hex=Vector3.new,CFrame.new,CFrame.Angles,Color3.fromHex
@@ -997,12 +998,21 @@ local function updateActor(player,now,dt)
     if not a.fx then
         a.fx={}
         for _,e in a.model:GetDescendants() do
-            if e:IsA("ParticleEmitter") and e.Name=="DrillFx" then table.insert(a.fx,e) end
+            if e.Name=="DrillFx" and (e:IsA("ParticleEmitter") or e:IsA("PointLight")) then table.insert(a.fx,e) end
         end
     end
-    local sparks=drilling and a.rpm>.6 and not F.reduced
+    local sparks=drilling and a.rpm>.6
     for _,e in a.fx do
-        if e.Enabled~=sparks then e.Enabled=sparks end
+        if e:IsA("PointLight") then
+            local glow=F.reduced and 0 or (e:GetAttribute("Base") or 1)*(.35+.9*a.rpm)
+            if e.Brightness~=glow then e.Brightness=glow end
+        else
+            local rate=F.reduced and 0 or (sparks and 1 or e:GetAttribute("Idle") or 0)*(e:GetAttribute("Rate") or 0)
+            if e.Rate~=rate then
+                e.Rate=rate
+                e.Enabled=rate>0
+            end
+        end
     end
     if player==p then
         if drilling then
@@ -1315,6 +1325,25 @@ function F.step(dt)
         end
         local t,stride
         cf,t,stride=sampleGuardian(m,cf,moving,now,dt)
+        if m:GetAttribute("RigReady") then
+            -- Authored Blender rig: the exported clips carry every pose, so the model is only placed here.
+            local ok,events=pcall(Rig.update,m,dt,state,cf,F.reduced)
+            if not ok then
+                if not m:GetAttribute("RigError") then warn("Guardian rig update failed",events) end
+                m:SetAttribute("RigError",tostring(events))
+                events={}
+            end
+            if #events>0 then
+                local near=1-math.clamp((workspace.CurrentCamera.CFrame.Position-cf.Position).Magnitude/140,0,1)
+                for _,e in events do
+                    if e=="StepL" or e=="StepR" then F.sound("breakRock",.09*near,.55+rand:NextNumber(0,.12))
+                    elseif e=="Roar" then F.sound("alert",.26*near,.5)
+                    elseif e=="Impact" then F.sound("crack",.3*near,.6) F.sound("breakRock",.22*near,.5) end
+                end
+            end
+            m:PivotTo(cf)
+            continue
+        end
         local profile=C.Zones[tonumber(m.Name)].motion
         local bounce=(.5-.5*math.cos(2*t))*(.26+stride*.61)
         local sway=math.cos(t)*(.025+stride*.053)

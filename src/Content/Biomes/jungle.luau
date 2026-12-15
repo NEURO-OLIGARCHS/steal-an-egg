@@ -3,7 +3,7 @@ return {
     art="Tall Birch", color="ffb534", palette={"69d441","80df4c","884932","b26532","72df42","12dcca","ffb534"},
     lighting={tint="fff9ea", hour=14, density=.19},
     ambience=9114892930, soundPitch=1.01, theme="jungle", recommended="0",
-    guardian="Emberjaw", title="Crownfang", motion="stomp", height=11,
+    guardian="Crownfang", title="Crownfang", motion="stomp", height=14,
     speed=16.5, accel=15, reach=5.2, recovery=3.60, kick=47,
     incomePercent=135, hpPercent=76, animals={15,16},
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, weighted species.

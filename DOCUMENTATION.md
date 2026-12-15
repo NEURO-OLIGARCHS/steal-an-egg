@@ -72,7 +72,7 @@ Biomes are data modules in `ReplicatedStorage.Content.Biomes`, sorted by `order`
 
 | # | Biome (id) | Recommended Speed | Walk at target | Guardian | Guardian speed | Reach | Recovery | Species |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Primal Jungle (jungle) | 0 | 18.00 | Crownfang (Emberjaw) | 16.50 | 5.20 | 3.60 s | Dewdrop, Emberjaw |
+| 1 | Primal Jungle (jungle) | 0 | 18.00 | Crownfang (original rig) | 16.50 | 5.20 | 3.60 s | Dewdrop, Emberjaw |
 | 2 | Freak Valley (valley) | 30 | 30.36 | Grand Morel (Pompom) | 29.96 | 5.45 | 3.38 s | Pompom, Grumble |
 | 3 | Plush World (plush) | 400 | 39.21 | Marshmallow (Buttonberry) | 37.57 | 5.70 | 3.16 s | Pillowbun, Buttonberry |
 | 4 | Cursed Lands (cursed) | 3,000 | 45.81 | Hollow King (CountPeep) | 44.61 | 5.95 | 2.94 s | Moonpurr, CountPeep |
@@ -536,8 +536,8 @@ Event creatures keep their provenance in field 5 of the animal record and are pr
 | | Specimens | Deposit and creature actors, labels, particles, scatter and population |
 | | EggArt | Egg shells, mineral layers, deposit styles and palettes |
 | | RanchStyle | Ranch footprints, placement search and aim, belt contact, ranch visuals by level |
-| | Cutter | Drill visuals per rank. Drill 1 comes from Blender, the others are procedural |
-| | Content.ToolMesh, Tools/* | Baking of drills exported from Blender into MeshParts |
+| | Cutter | Drill visuals per rank. Drills 1 and 2 come from Blender, the others are procedural |
+| | Content.ToolMesh, Tools/* | Baking of drills exported from Blender (Bumble, Surge) into MeshParts, plus their ParticleEmitters and core light. Motion drives the emitters (Rate and Idle attributes) |
 | | Interface | HUD, Index, Ranch, shops, upgrade SurfaceGuis, notifications |
 | | Motion | Effects, sounds, drilling feedback, hatch sequence, guardians, residents, pets, gains |
 | | Library | Curated meshes, portraits, mineral models, icons and scenery |
@@ -678,7 +678,7 @@ Asset rules: use free Creator Store assets and original work only. Keep referenc
 ## 19. Known limits and future scope
 
 - Pickup chooses the nearest eligible loose creature. There is no direct selection among several.
-- Two species per biome plus Eclipse. Guardians reuse their featured species' art.
+- Two species per biome plus Eclipse. Guardians reuse their featured species' art, except the Primal Jungle guardian Crownfang, which has its own Blender-authored rigged model (see CreaturePipeline/README.md).
 - Multiplayer load, mobile memory, touch sign interaction, published Mesh / Image APIs, live rejoins and global rankings with a full board are unverified.
 - BalanceCheck assumes successful trips and first listed drops. Real purchase intervals have not been measured.
 - Gilded Vault's Complete set reward equals Neon Circuit's because both reference the last drill price.

@@ -1,5 +1,13 @@
 # Asset catalog
 
+## Blender-authored rigged creatures
+
+Built by CreaturePipeline/ (see its README). Source spec, .blend, FBX, previews and validation.json live in CreaturePipeline/creatures and exports; runtime data in src/Content/Rigs.
+
+### Crownfang
+
+Primal Jungle guardian (replaces the Cube Emberjaw sculpture as guardian 1). Theropod rig family, 27 bones, 26 meshes / 40 runtime parts, 13,190 triangles, vertex-coloured (no textures), height 14.4. Clips: Idle, Walk, Run, Alert (Roar event), Attack (Impact, StepL events). FX anchors: Crown, Mouth, EyeL/R, FootL/R, TailTip, Back, Gem, Impact. validation.json: 0 errors, 0 warnings.
+
 ## Textured Cube models
 
 Stored under ReplicatedStorage.Library. Historical input numbers are local catalog references only. Never resubmit the source images. The generation budget was 7,500 triangles per model with 4 × 5 × 5 bounds and no segmentation.
@@ -59,6 +67,10 @@ These use vertex colors and custom topology. No external model upload or texture
 ## Blender drill
 
 Bumble (drill 1) was modeled by the developer in Blender. Source file `Desktop/ai_model_roblox/drill.blend` (an older backup is in 3d_models/drill/drill test 1). `tools/ExportDrill.py` exports the DrillModel collection read-only into `src/Content/Tools/Bumble.luau`. Axis mapping is X = Blender Y, Y = Blender Z − 1.45, Z = Blender X + 0.5. Materials map to Gold (SmoothPlastic, ffb420), Navy (Metal), BlackStripe, Cream and neon CyanGlow and ToothGlow. `Content/ToolMesh` bakes each group into a MeshPart. No upload or asset ID is used. The script also reads the three particle systems on the scene (SparkEmitterBit, SparkEmitterTip, SparkEmitterTip2) into an `fx` table. Blender values are scaled in ToolMesh (SPEED, SIZE, RATE) for the game camera. Re-run the script after changing the model or the emitters.
+
+## Surge drill (Blender)
+
+Drill 2 was modeled in Blender by tools/BuildSurge.py in its own collections (SurgeModel, SurgeStage, SurgeSources), beside the existing drill and without touching it. The look follows the developer's glowing voxel scythe video reference: navy and blue body, neon cyan and blue accents, white core, cubic sparks. Materials added: DeepBlue, Steel, CoreGlow, BlueGlow and the spark materials. A full copy of the scene is `3d_models/drill/surge/drill_scene_with_surge.blend` with two previews beside it. `tools/ExportDrill.py` with `DRILL = "Surge"` writes `src/Content/Tools/Surge.luau`. The script and the .blend copy are the sources. No upload or asset ID is used.
 
 ## Other assets
 

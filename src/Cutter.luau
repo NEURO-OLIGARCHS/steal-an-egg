@@ -4,7 +4,7 @@ local V,CF,A=Vector3.new,CFrame.new,CFrame.Angles
 local pi=math.pi
 local ToolMesh=require(R.Content.ToolMesh)
 -- Drills authored in Blender. Others, and any drill whose mesh is not baked yet, use the procedural build below.
-local authored={[1]="Bumble"}
+local authored={[1]="Bumble",[2]="Surge"}
 return function(tier)
     local key=authored[tier]
     local custom=key and ToolMesh.build(key,C.Drills[tier][1])

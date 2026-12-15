@@ -6,8 +6,14 @@ local mouse=p:GetMouse()
 local W=workspace:WaitForChild("Expedition")
 local signal=R:WaitForChild("ExpeditionSignal")
 local C=require(R:WaitForChild("Balance"))
--- Bake the Blender drill before the HUD and the held tool ask for it.
-require(R:WaitForChild("Content"):WaitForChild("ToolMesh")).warm("Bumble")
+-- Bake the Blender-authored guardian rigs in the background so they appear fully formed.
+local Rig=require(R:WaitForChild("Content"):WaitForChild("Rig"))
+for _,zone in C.Zones do
+    if R.Content.Rigs:FindFirstChild(zone.guardian) then task.spawn(Rig.warm,zone.guardian) end
+end
+-- Bake the Blender drills before the HUD and the held tool ask for them.
+local ToolMesh=require(R:WaitForChild("Content"):WaitForChild("ToolMesh"))
+for _,key in {"Bumble","Surge"} do ToolMesh.warm(key) end
 local U=require(R:WaitForChild("Interface"))
 local F=require(R:WaitForChild("Motion"))
 local V,hex=Vector3.new,Color3.fromHex
