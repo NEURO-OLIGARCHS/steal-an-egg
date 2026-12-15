@@ -56,6 +56,10 @@ These use vertex colors and custom topology. No external model upload or texture
 | 36 | Coinpurr | wobble |
 | 37 | Jadetusk | stomp |
 
+## Blender drill
+
+Bumble (drill 1) was modeled by the developer in Blender. Source file `Desktop/ai_model_roblox/drill.blend` (an older backup is in 3d_models/drill/drill test 1). `tools/ExportDrill.py` exports the DrillModel collection read-only into `src/Content/Tools/Bumble.luau`. Axis mapping is X = Blender Y, Y = Blender Z − 1.45, Z = Blender X + 0.5. Materials map to Gold (SmoothPlastic, ffb420), Navy (Metal), BlackStripe, Cream and neon CyanGlow and ToothGlow. `Content/ToolMesh` bakes each group into a MeshPart. No upload or asset ID is used. The script also reads the three particle systems on the scene (SparkEmitterBit, SparkEmitterTip, SparkEmitterTip2) into an `fx` table. Blender values are scaled in ToolMesh (SPEED, SIZE, RATE) for the game camera. Re-run the script after changing the model or the emitters.
+
 ## Other assets
 
 Retired generated R15 petting clip 78875992570919 due to torso movement. Motion uses right-arm IK. EggArt builds original stepped shells and mineral layers. Spring cue 2772396665 accompanies hatch impacts. MaterialService.SunAmber is used for fossil details. The material batch returned 100491283088433, 132641449315742, 131211332377903 and 85581775752501. Original Creator Store credits remain in ASSETS.md.

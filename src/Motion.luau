@@ -994,6 +994,16 @@ local function updateActor(player,now,dt)
     local pos=grip*CF(0,1.08*.70,-1.98*.70)
     a.model:PivotTo(pos)
     a.model.Rotor:PivotTo(pos*A(0,0,a.spin))
+    if not a.fx then
+        a.fx={}
+        for _,e in a.model:GetDescendants() do
+            if e:IsA("ParticleEmitter") and e.Name=="DrillFx" then table.insert(a.fx,e) end
+        end
+    end
+    local sparks=drilling and a.rpm>.6 and not F.reduced
+    for _,e in a.fx do
+        if e.Enabled~=sparks then e.Enabled=sparks end
+    end
     if player==p then
         if drilling then
             local tip=(pos*CF(0,0,-1.875)).Position

@@ -536,7 +536,8 @@ Event creatures keep their provenance in field 5 of the animal record and are pr
 | | Specimens | Deposit and creature actors, labels, particles, scatter and population |
 | | EggArt | Egg shells, mineral layers, deposit styles and palettes |
 | | RanchStyle | Ranch footprints, placement search and aim, belt contact, ranch visuals by level |
-| | Cutter | Drill visuals per rank |
+| | Cutter | Drill visuals per rank. Drill 1 comes from Blender, the others are procedural |
+| | Content.ToolMesh, Tools/* | Baking of drills exported from Blender into MeshParts |
 | | Interface | HUD, Index, Ranch, shops, upgrade SurfaceGuis, notifications |
 | | Motion | Effects, sounds, drilling feedback, hatch sequence, guardians, residents, pets, gains |
 | | Library | Curated meshes, portraits, mineral models, icons and scenery |

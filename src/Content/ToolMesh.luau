@@ -1,0 +1,152 @@
+-- Bakes drills exported from Blender (Content.Tools) into MeshParts with EditableMesh.
+-- No upload or asset ID is required. The data comes from tools/ExportDrill.py.
+-- Drill space: forward is -Z, up is +Y and the bit spins about Z through the origin.
+local AssetService=game:GetService("AssetService")
+local V,CF=Vector3.new,CFrame.new
+local ToolMesh={}
+local cache={}
+local busy=false
+
+local function bake(group)
+    local v,n,t=group.v,group.n,group.t
+    local low,high=V(math.huge,math.huge,math.huge),V(-math.huge,-math.huge,-math.huge)
+    for i=1,#v,3 do
+        local p=V(v[i],v[i+1],v[i+2])
+        low,high=low:Min(p),high:Max(p)
+    end
+    local center=(low+high)/2
+    local mesh=assert(AssetService:CreateEditableMesh(),"Mesh memory budget exhausted")
+    local points,normals={},{}
+    for i=1,#v/3 do points[i]=mesh:AddVertex(V(v[i*3-2],v[i*3-1],v[i*3])-center) end
+    for i=1,#n/3 do normals[i]=mesh:AddNormal(V(n[i*3-2],n[i*3-1],n[i*3])) end
+    for i=1,#t,6 do
+        local face=mesh:AddTriangle(points[t[i]],points[t[i+2]],points[t[i+4]])
+        mesh:SetFaceNormals(face,{normals[t[i+1]],normals[t[i+3]],normals[t[i+5]]})
+    end
+    local baked=AssetService:CreateEditableMeshAsync(Content.fromObject(mesh),{FixedSize=true})
+    mesh:Destroy()
+    mesh=assert(baked,"Unable to compact drill mesh")
+    local part=AssetService:CreateMeshPartAsync(Content.fromObject(mesh),{CollisionFidelity=Enum.CollisionFidelity.Box})
+    part.Name=group.name
+    part.Anchored=true
+    part.CanCollide=false
+    part.CanTouch=false
+    part.CanQuery=false
+    part.CastShadow=false
+    part.Color=Color3.fromHex(group.color)
+    part.Material=Enum.Material[group.material]
+    return {part=part,center=center,mesh=mesh}
+end
+
+function ToolMesh.warm(key)
+    local entry=cache[key]
+    if entry then
+        while entry.loading do task.wait() end
+        return entry.ready
+    end
+    entry={loading=true,ready=false,static={},rotor={}}
+    cache[key]=entry
+    while busy do task.wait() end
+    busy=true
+    local ok,err=pcall(function()
+        local data=require(script.Parent.Tools[key])
+        entry.fx=data.fx
+        for _,section in {"static","rotor"} do
+            for _,group in data[section] do table.insert(entry[section],bake(group)) end
+        end
+    end)
+    busy=false
+    entry.ready=ok
+    entry.loading=false
+    if not ok then warn("Unable to build drill "..key..". Check Mesh / Image APIs and mesh memory.",err) end
+    return ok
+end
+
+function ToolMesh.ready(key)
+    local entry=cache[key]
+    return entry~=nil and entry.ready
+end
+
+-- Sparks and chips exported from the Blender particle systems. Emitters stay off until Motion enables them
+-- while the drill works. Blender values are tuned for a still render, so SPEED, SIZE and RATE scale them up for the game camera.
+local SPEED,SIZE,RATE=4.5,10,5
+local function emitters(model,fx)
+    local function anchor(name,cf,size)
+        local p=Instance.new("Part")
+        p.Name=name
+        p.Size=size
+        p.Transparency=1
+        p.Anchored=true
+        p.CanCollide=false
+        p.CanQuery=false
+        p.CanTouch=false
+        p.CastShadow=false
+        p.CFrame=cf
+        p.Parent=model
+        return p
+    end
+    local volume=anchor("FxVolume",CF(V(unpack(fx.volume.center))),V(unpack(fx.volume.size)))
+    local tip=anchor("FxTip",CF(V(unpack(fx.tip))),V(.3,.3,.3))
+    for _,row in fx.emitters do
+        local e=Instance.new("ParticleEmitter")
+        e.Name="DrillFx"
+        e.Enabled=false
+        e.Texture="rbxasset://textures/particles/sparkles_main.dds"
+        e.Rate=row.rate*RATE
+        e.Lifetime=NumberRange.new(row.life[1]*.5,row.life[2]*.5)
+        e.Speed=NumberRange.new(row.speed[1]*SPEED,row.speed[2]*SPEED)
+        e.Acceleration=V(row.accel[1],row.accel[2],row.accel[3])
+        e.Color=ColorSequence.new(Color3.fromHex(row.color))
+        e.LightEmission=row.glow
+        e.Rotation=NumberRange.new(0,360)
+        e.RotSpeed=NumberRange.new(-240,240)
+        e.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,row.size*SIZE),NumberSequenceKeypoint.new(1,0)})
+        e.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(.8,.15),NumberSequenceKeypoint.new(1,1)})
+        if row.at=="volume" then
+            e.Shape=Enum.ParticleEmitterShape.Box
+            e.ShapeStyle=Enum.ParticleEmitterShapeStyle.Surface
+            e.ShapeInOut=Enum.ParticleEmitterShapeInOut.Outward
+            e.SpreadAngle=Vector2.new(180,180)
+            e.Parent=volume
+        else
+            e.EmissionDirection=Enum.NormalId.Front
+            e.SpreadAngle=Vector2.new(70,70)
+            e.Parent=tip
+        end
+    end
+end
+
+-- Never yields. Returns nil until warm has finished, so callers can fall back.
+function ToolMesh.build(key,name)
+    local entry=cache[key]
+    if not entry or not entry.ready then return nil end
+    local model=Instance.new("Model")
+    model.Name=name
+    model.WorldPivot=CF()
+    local rotor=Instance.new("Model")
+    rotor.Name="Rotor"
+    rotor.WorldPivot=CF()
+    rotor.Parent=model
+    for section,parent in {static=model,rotor=rotor} do
+        for _,item in entry[section] do
+            local part=item.part:Clone()
+            part.CFrame=CF(item.center)
+            part.Parent=parent
+        end
+    end
+    local hub=Instance.new("Part")
+    hub.Name="Hub"
+    hub.Size=V(.1,.1,.1)
+    hub.Transparency=1
+    hub.Anchored=true
+    hub.CanCollide=false
+    hub.CanQuery=false
+    hub.CanTouch=false
+    hub.CFrame=CF()
+    hub.Parent=model
+    model.PrimaryPart=hub
+    local fx=entry.fx
+    if fx then emitters(model,fx) end
+    return model
+end
+return ToolMesh

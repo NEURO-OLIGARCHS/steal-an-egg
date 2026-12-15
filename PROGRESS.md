@@ -1,4 +1,4 @@
-# Progress · 2026-12-15
+# Progress · 2026-12-16
 
 ## Developer-approved
 
@@ -13,6 +13,8 @@ The developer set a target of roughly four seconds for a normal hatch. See GAME_
 - [ ] Developer review of eggs, sound mix, ranch spacing, treadmill feel, boards, menu readability and poses. Studio captures are in reviews/.
 
 ## Implemented
+
+- [x] Bumble drill from Blender — 53 meshes, 2,104 triangles in eight material groups, baked at runtime with its three Blender particle emitters (bit sparks, chips, gold sparks), used in hand and in the hotbar and shop cards. Falls back to the procedural drill if the Mesh APIs are unavailable. Developer approval pending.
 
 - [x] Expansion — biomes 7–11 with 10 sculpts, deposits 14–23, 17 economy ranks, walk cap 100, speed-scaled run cadence, rebuilt egg shatter, drill shop rarity cap and DOCUMENTATION.md.
 
@@ -43,6 +45,9 @@ The developer set a target of roughly four seconds for a normal hatch. See GAME_
 - [x] §§15–19 — Three geometric economy phases, decimal arithmetic, shops, 48-slot pack, locks and protected sales, biome index, one-time claims, three-choice Runes and scheduled Starfall with cleanup.
 
 ## Technically verified
+
+Blender Bumble drill, solo Studio. Place saved locally, four touched runtime sources matched src. Developer review pending.
+- Baked in 0.02 s. Bounds 2.01 × 2.735 × 4.51 studs match the .blend, with the tip at −1.8 (aim point −1.875). Held at scale 0.7 with eight MeshParts, shown in the hotbar, drilled a Raptor deposit from 152 to 17 HP with damage numbers and cracks. Console clean. The shop card and the faster tiers 2–17 were not separately inspected. Multiplayer, mobile and published Mesh / Image APIs unverified.
 
 Expansion, solo Studio. Fixtures removed, place saved locally, 21 touched runtime sources matched src. Developer review pending.
 - BalanceCheck passed. Walk at each new recommendation beats its guardian: 66.7/65.4, 73.6/72.3, 80.5/79.2, 87.2/86.0, 94.0/92.9. BuildWorld produced 11 biome folders and 11 guardians.

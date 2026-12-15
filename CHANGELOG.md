@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16
+
+- Replaced the first drill (Bumble) with a model authored in Blender. Its geometry is exported by tools/ExportDrill.py into Content/Tools/Bumble.luau and baked at client start by Content/ToolMesh with EditableMesh. The bit stays a separate spinning Rotor. Other drills are unchanged.
+- Added the drill's spark and chip particles from the Blender emitters (SparkEmitterBit, SparkEmitterTip, SparkEmitterTip2). The exporter writes their rates, lifetimes, speeds, gravity and colors into `fx`, ToolMesh builds ParticleEmitters from them, and Motion turns them on while the drill works. They stay off with FX Low.
+
 ## 2026-12-15
 
 - Added five biomes after Celestial Kingdom: Sunbaked Savanna, Frostpine Hollow, Marble Sanctum, Neon Circuit and Gilded Vault. They bring ten painted sculpts (IDs 28–37), five guardians, deposits 14–23, egg palettes and styles, free ambience loops, themed scenery, entrance gates with nameplates and an aurora.

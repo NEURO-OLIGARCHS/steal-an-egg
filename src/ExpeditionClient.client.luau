@@ -6,6 +6,8 @@ local mouse=p:GetMouse()
 local W=workspace:WaitForChild("Expedition")
 local signal=R:WaitForChild("ExpeditionSignal")
 local C=require(R:WaitForChild("Balance"))
+-- Bake the Blender drill before the HUD and the held tool ask for it.
+require(R:WaitForChild("Content"):WaitForChild("ToolMesh")).warm("Bumble")
 local U=require(R:WaitForChild("Interface"))
 local F=require(R:WaitForChild("Motion"))
 local V,hex=Vector3.new,Color3.fromHex

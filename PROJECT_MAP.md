@@ -1,6 +1,6 @@
 # Project map
 
-Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. The 50 runtime sources in `src/` mirror Studio. DOCUMENTATION.md is the full English game reference. No automatic file sync.
+Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. The 52 runtime sources in `src/` mirror Studio. DOCUMENTATION.md is the full English game reference. No automatic file sync.
 
 | Location | Responsibility |
 | --- | --- |
@@ -9,7 +9,8 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | Content.Models, Sculpt, Sculptures | Mesh loading, painting and individual definitions |
 | ReplicatedStorage.Library | Curated meshes, portraits, mineral models, icons and scenery |
 | ReplicatedStorage.Amount, Balance | Decimal arithmetic, phases, prices and content registration |
-| ReplicatedStorage.Specimens, EggArt, RanchStyle, Cutter | Actors, deposits and shells, free placement and drill visuals |
+| ReplicatedStorage.Specimens, EggArt, RanchStyle, Cutter | Actors, deposits and shells, free placement and drill visuals. Cutter builds drills procedurally, except Blender-authored ones |
+| ReplicatedStorage.Content.ToolMesh, Tools | Bakes exported Blender drill data (tools/ExportDrill.py) into MeshParts |
 | ReplicatedStorage.Interface, Motion | HUD, index, shops, upgrade SurfaceGuis, effects and grip/hatch animation |
 | StarterPlayer.StarterPlayerScripts.ExpeditionClient | Input, targeting, training and local atmosphere |
 | ServerScriptService.Ranch | Authoritative loop, rewards, inventory and remote handling |
