@@ -73,7 +73,7 @@ Biomes are data modules in `ReplicatedStorage.Content.Biomes`, sorted by `order`
 | # | Biome (id) | Recommended Speed | Walk at target | Guardian | Guardian speed | Reach | Recovery | Species |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Primal Jungle (jungle) | 0 | 18.00 | Crownfang (original rig) | 16.50 | 5.20 | 3.60 s | Dewdrop, Emberjaw |
-| 2 | Freak Valley (valley) | 30 | 30.36 | Grand Morel (Pompom) | 29.96 | 5.45 | 3.38 s | Pompom, Grumble |
+| 2 | Freak Valley (valley) | 30 | 30.36 | Grand Morel (original rig) | 29.96 | 5.45 | 3.38 s | Pompom, Grumble |
 | 3 | Plush World (plush) | 400 | 39.21 | Marshmallow (Buttonberry) | 37.57 | 5.70 | 3.16 s | Pillowbun, Buttonberry |
 | 4 | Cursed Lands (cursed) | 3,000 | 45.81 | Hollow King (CountPeep) | 44.61 | 5.95 | 2.94 s | Moonpurr, CountPeep |
 | 5 | Monster Factory (factory) | 24,000 | 52.59 | Longspring (Ticktock) | 51.48 | 6.20 | 2.72 s | Ticktock, Twizzle |
@@ -678,7 +678,7 @@ Asset rules: use free Creator Store assets and original work only. Keep referenc
 ## 19. Known limits and future scope
 
 - Pickup chooses the nearest eligible loose creature. There is no direct selection among several.
-- Two species per biome plus Eclipse. Guardians reuse their featured species' art, except the Primal Jungle guardian Crownfang, which has its own Blender-authored rigged model (see CreaturePipeline/README.md).
+- Two species per biome plus Eclipse. Guardians reuse their featured species' art, except the Primal Jungle guardian Crownfang and the Freak Valley guardian Grand Morel, which have their own Blender-authored rigged models (see CreaturePipeline/README.md).
 - Multiplayer load, mobile memory, touch sign interaction, published Mesh / Image APIs, live rejoins and global rankings with a full board are unverified.
 - BalanceCheck assumes successful trips and first listed drops. Real purchase intervals have not been measured.
 - Gilded Vault's Complete set reward equals Neon Circuit's because both reference the last drill price.

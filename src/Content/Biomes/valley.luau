@@ -3,7 +3,7 @@ return {
     art="(Editable) Low Poly Mushrooms", color="ff5497", palette={"b178ea","c892f5","63329c","8f4ec4","ff82cf","24efde","ff5497"},
     lighting={tint="ffdbff", hour=16, density=.19},
     ambience=9114895030, soundPitch=0.84, theme="valley", recommended="30",
-    guardian="Pompom", title="Grand Morel", motion="wobble", height=15,
+    guardian="GrandMorel", title="Grand Morel", motion="wobble", height=15,
     speed=22.8, accel=24, reach=5.45, recovery=3.38, kick=50,
     incomePercent=145, hpPercent=115, animals={17,18},
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, weighted species.

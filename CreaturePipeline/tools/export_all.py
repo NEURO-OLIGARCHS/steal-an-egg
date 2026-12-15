@@ -18,6 +18,21 @@ def rb(v):
     return B @ Vector(v)
 
 
+def lua(v):
+    """Python value -> Lua literal (dict, list, str, number, bool, None)."""
+    if isinstance(v, dict):
+        return "{" + ",".join("%s=%s" % (k, lua(x)) for k, x in v.items()) + "}"
+    if isinstance(v, (list, tuple)):
+        return "{" + ",".join(lua(x) for x in v) + "}"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, str):
+        return '"%s"' % v
+    if v is None:
+        return "nil"
+    return fmt(v, 3)
+
+
 def fmt(x, d=3):
     s = ("%." + str(d) + "f") % x
     s = s.rstrip("0").rstrip(".") if "." in s else s
@@ -196,6 +211,7 @@ def run(out):
               "    parts={", *part_lines, "    },",
               "    joints={", *joints, "    },",
               "    fx={", *fxs, "    },",
+              *(["    style=%s," % lua(meta["style"])] if meta.get("style") else []),
               "}"]
     base = os.path.join(out, "luau")
     open(os.path.join(base, name + ".luau"), "w", encoding="utf-8", newline="\n").write("\n".join(header) + "\n")

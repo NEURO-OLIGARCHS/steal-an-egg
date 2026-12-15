@@ -13,6 +13,19 @@ local live={}
 local busy=false
 local TEX_SPARK="rbxasset://textures/particles/sparkles_main.dds"
 local TEX_SMOKE="rbxasset://textures/particles/smoke_main.dds"
+-- Effect look per creature comes from data.style (CreaturePipeline spec STYLE); this is the Crownfang look.
+-- rates and levels are {idle, alert, chase}.
+local DEFAULT_STYLE={
+    ambient={
+        {name="CrownEmbers",anchor="Crown",color="ffb534",size=.9,speed={2.5,5},rates={5,5,11}},
+        {name="TailEmbers",anchor="TailTip",color="ff7a1f",size=1.2,speed={3,6},rates={7,7,24.5}},
+        {name="BackEmbers",anchor="Back",color="ffd34a",size=.8,speed={3,7},spread=50,rates={0,26,18}},
+    },
+    dust={color="d9b98a"},
+    roar={anchor="Mouth",color="ffcf5a",ring="ffb534"},
+    impact={anchor="Impact",color="ffb534",ring="ffcf5a"},
+    light={anchor="Gem",color="ffb04a",range=15,levels={.9,3.2,2.4}},
+}
 
 local function bake(g)
     local v,n,c,t=g.v,g.n,g.c,g.t
@@ -212,30 +225,37 @@ function Rig.attach(m)
         a.Parent=host
         anchors[f.name]=a
     end
+    local st=data.style or {}
     local fx={}
-    local function ember(name,anchor,color,rate,size,speed,spread)
-        local e=emitter(anchor,{name=name,color=color,glow=1,life={.9,1.7},speed=speed,size=size,spread=spread or 28,accel=V(0,2,0)})
-        e:SetAttribute("Rate",rate)
-        e.Rate=rate
-        fx[name]=e
-        return e
+    local ambient={}
+    for _,spec in st.ambient or DEFAULT_STYLE.ambient do
+        local anchor=anchors[spec.anchor]
+        if not anchor then continue end
+        local e=emitter(anchor,{name=spec.name,texture=spec.texture=="smoke" and TEX_SMOKE or nil,color=spec.color,glow=spec.glow or 1,
+            life=spec.life or {.9,1.7},speed=spec.speed,size=spec.size,spread=spec.spread or 28,accel=V(unpack(spec.accel or {0,2,0}))})
+        e.Rate=spec.rates[1]
+        fx[spec.name]=e
+        table.insert(ambient,{emitter=e,rates=spec.rates})
     end
-    ember("CrownEmbers",anchors.Crown,"ffb534",5,.9,{2.5,5})
-    ember("TailEmbers",anchors.TailTip,"ff7a1f",7,1.2,{3,6})
-    ember("BackEmbers",anchors.Back,"ffd34a",0,.8,{3,7},50).Enabled=true
-    fx.Dust=emitter(anchors.FootL,{name="Dust",texture=TEX_SMOKE,color="d9b98a",life={.5,.9},speed={4,9},size=3.4,spread=70,accel=V(0,-4,0),fade=.35})
-    fx.DustR=emitter(anchors.FootR,{name="Dust",texture=TEX_SMOKE,color="d9b98a",life={.5,.9},speed={4,9},size=3.4,spread=70,accel=V(0,-4,0),fade=.35})
-    fx.Roar=emitter(anchors.Mouth,{name="Roar",color="ffcf5a",glow=1,life={.35,.7},speed={18,34},size=1.5,spread=30})
-    fx.Impact=emitter(anchors.Impact,{name="Impact",color="ffb534",glow=1,life={.3,.7},speed={14,28},size=1.4,spread=75})
+    local dustColor=(st.dust or DEFAULT_STYLE.dust).color
+    local dustAt=anchors.FootL or anchors.Back
+    local dustAtR=anchors.FootR or anchors.Back
+    fx.Dust=emitter(dustAt,{name="Dust",texture=TEX_SMOKE,color=dustColor,life={.5,.9},speed={4,9},size=3.4,spread=70,accel=V(0,-4,0),fade=.35})
+    fx.DustR=emitter(dustAtR,{name="Dust",texture=TEX_SMOKE,color=dustColor,life={.5,.9},speed={4,9},size=3.4,spread=70,accel=V(0,-4,0),fade=.35})
+    local roar=st.roar or DEFAULT_STYLE.roar
+    local impact=st.impact or DEFAULT_STYLE.impact
+    fx.Roar=emitter(anchors[roar.anchor] or anchors.Back,{name="Roar",texture=roar.texture=="smoke" and TEX_SMOKE or nil,color=roar.color,glow=roar.glow or 1,life={.35,.7},speed={18,34},size=roar.size or 1.5,spread=30})
+    fx.Impact=emitter(anchors[impact.anchor] or anchors.Back,{name="Impact",texture=impact.texture=="smoke" and TEX_SMOKE or nil,color=impact.color,glow=impact.glow or 1,life={.3,.7},speed={14,28},size=impact.size or 1.4,spread=75})
+    local lightStyle=st.light or DEFAULT_STYLE.light
     local light=Instance.new("PointLight")
     light.Name="GemLight"
-    light.Color=Color3.fromHex("ffb04a")
-    light.Range=15
-    light.Brightness=.9
+    light.Color=Color3.fromHex(lightStyle.color)
+    light.Range=lightStyle.range
+    light.Brightness=lightStyle.levels[1]
     light.Shadows=false
-    light.Parent=anchors.Gem
+    light.Parent=anchors[lightStyle.anchor] or anchors.Back
     live[m]={
-        s=s,motors=motors,fx=fx,anchors=anchors,light=light,clips=entry.clips,data=data,bones=data.joints,
+        s=s,motors=motors,fx=fx,anchors=anchors,light=light,ambient=ambient,lightLevels=lightStyle.levels,ringRoar=roar.ring or roar.color,ringImpact=impact.ring or impact.color,clips=entry.clips,data=data,bones=data.joints,
         idleT=0,phase=0,speed=0,last=nil,prevState="Idle",over=nil,overW=0,overT=0,time=0,
     }
     m.Destroying:Once(function() live[m]=nil end)
@@ -374,10 +394,9 @@ function Rig.update(m,dt,state,root,reduced)
     local fx=L.fx
     local chase=state=="Chase"
     local calm=reduced and .4 or 1
-    fx.CrownEmbers.Rate=fx.CrownEmbers:GetAttribute("Rate")*(chase and 2.2 or 1)*calm
-    fx.TailEmbers.Rate=fx.TailEmbers:GetAttribute("Rate")*(chase and 3.5 or 1)*calm
-    fx.BackEmbers.Rate=(chase and 18 or (state=="Alert" and 26 or 0))*calm
-    local target=chase and 2.4 or state=="Alert" and 3.2 or .9
+    local level=chase and 3 or state=="Alert" and 2 or 1
+    for _,a in L.ambient do a.emitter.Rate=a.rates[level]*calm end
+    local target=L.lightLevels[level]
     L.light.Brightness+=(target-L.light.Brightness)*(1-math.exp(-8*dt))
     for _,e in events do
         if e=="StepL" or e=="StepR" then
@@ -386,12 +405,12 @@ function Rig.update(m,dt,state,root,reduced)
         elseif e=="Roar" then
             fx.Roar:Emit(reduced and 6 or 28)
             if not reduced then
-                ring(pos-V(0,L.data.height*L.s*.5-.4,0),"ffb534",30,.65)
+                ring(pos-V(0,L.data.height*L.s*.5-.4,0),L.ringRoar,30,.65)
             end
         elseif e=="Impact" then
             fx.Impact:Emit(reduced and 6 or 26)
             if not reduced then
-                ring(pos-V(0,L.data.height*L.s*.5-.4,0)-root.LookVector*L.data.size[3]*L.s*.5,"ffcf5a",16,.4)
+                ring(pos-V(0,L.data.height*L.s*.5-.4,0)-root.LookVector*L.data.size[3]*L.s*.5,L.ringImpact,16,.4)
             end
         end
     end

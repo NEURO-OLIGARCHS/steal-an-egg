@@ -55,7 +55,8 @@ for step in STEPS:
             elif step == "export":
                 mod.run(OUT)
             else:
-                mod.run(os.path.join(OUT, "preview"), clips=json.loads(os.environ.get("CP_CLIPS", "{}")) or None)
+                cp = os.environ.get("CP_CLIPS", "")
+                mod.run(os.environ.get("CP_PREVIEW_DIR") or os.path.join(OUT, "preview"), clips="auto" if cp == "auto" else (json.loads(cp or "{}") or None))
     except Exception:
         traceback.print_exc()
         sys.exit(1)

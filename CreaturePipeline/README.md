@@ -16,27 +16,40 @@ CreaturePipeline/
   tools/                 entry.py, assemble.py, validate.py, export_all.py, render.py, install.py
 ```
 
-## Run a creature
+## One command
 
 ```powershell
-python CreaturePipeline/run.py crownfang build      # spec -> creatures/crownfang.blend (meshes, rig, baked colours, clips)
-python CreaturePipeline/run.py crownfang validate   # budgets, skin, materials, loops, ground contact (exit 1 on error)
-python CreaturePipeline/run.py crownfang export     # Luau modules + FBX into exports/crownfang
-python CreaturePipeline/run.py crownfang render     # preview PNGs into exports/crownfang/preview
-python CreaturePipeline/run.py crownfang install    # copy Luau data into src/Content/Rigs (then sync to Studio)
-python CreaturePipeline/run.py crownfang all        # build, validate, export, render
+python CreaturePipeline/run.py new Dragonling          # scaffold creatures/dragonling.py (family theropod)
+# author PALETTE / PIVOTS / MOTION / FX / build() in that file (see creatures/crownfang.py)
+python CreaturePipeline/run.py ship dragonling         # ~40 s: build, validate, export, render (one front+back preview.png), install, sync script
 ```
 
-Set `BLENDER` to the executable if it is not under `C:\Program Files\Blender Foundation\Blender *`.
-`CP_CLIPS='{"Run":[1,4,7]}'` picks the clip frames rendered by `render`.
+`ship` runs build -> validate -> export -> render -> install -> sync in order and stops at the first failure
+(a validation error blocks the export). It prints the triangle/bone/part counts, the clip list and every output path.
+Outputs: `exports/<name>/` (Luau data, FBX, validation.json, `preview.png`, `StudioSync.luau`) and `src/Content/Rigs/<Name>/`. `preview.png` is the single review image per creature: front and back views side by side. The project never stores
+per-animation screenshots; for a one-off animation check run `run.py <name> debug`, which writes frames and contact
+sheets to the system temp folder and prints the path. Fix the spec, run `ship` again.
+
+Other commands: `run.py <name> build|validate|export|render|install|sync|debug` (comma-separated allowed),
+`run.py list`, `run.py serve`. Set `BLENDER` if Blender is not under `C:\Program Files\Blender Foundation\Blender *`.
+`CP_VIEWS=front34,side,back34,head` adds debug stills (temp folder only).
+
+## Wire into the game
+
+1. `run.py serve` in a terminal, then run `exports/<name>/StudioSync.luau` in Studio (Edit, HttpService enabled), e.g. via
+   the Studio MCP `execute_luau`. It creates/updates `ReplicatedStorage.Content.Rigs.<Name>` and its modules.
+2. Guardian: set `guardian = "<Name>"` and `height = <authored height>` in the biome module in `Content/Biomes`, and replace
+   `Workspace.Expedition.Guardians["<zone>"]` with `Specimens.creature("<Name>", cf, height)` plus its label
+   (`Content.Models` picks up the rig automatically and `Motion` drives it). Edit `src/` too; stop `serve` and save the place.
+3. Check in Play with Studio in the foreground; idle must keep moving for 30+ seconds.
 
 ## Add a creature (existing rig family)
 
-1. Copy `creatures/crownfang.py` to `creatures/<name>.py`. Set `NAME`, `FAMILY`, `PALETTE`, `PIVOTS` (joint positions),
-   `MOTION` (design speeds, stride, bob, lean, roar jaw, tail swing), `FX` anchors and `build(b)`.
+1. `run.py new <Name>`. In `creatures/<name>.py` set `PALETTE`, `PIVOTS` (joint positions), `MOTION` (design speeds,
+   stride, bob, lean, roar jaw, tail swing), `FX` anchors and `build(b)`.
 2. `build(b)` only places shapes on bones: `b.box`, `b.prism`, `b.spike`, `b.cyl`, `b.gem`, `b.line`, `b.trim`, `b.bricks`.
    Pass `mirror=True` to copy a left-side shape to the right bone. Coordinates are `(x, forward, up)`, feet at z = 0.
-3. Run `build`, `render`, look at `exports/<name>/preview/*.png`, iterate on the spec. `validate` must pass.
+3. `run.py <name> build,render` for fast art iteration (look at `preview.png`), then `ship`. `validate` must pass.
 
 ## Add a rig family
 
@@ -48,6 +61,7 @@ Sleeping, Special) follow the same factory shape and are exported automatically.
 ## Materials and palette
 
 Every palette entry is a slot. Slots named `glow*` become Neon parts; the rest are vertex-coloured SmoothPlastic.
+"Texture" here means baked vertex colour plus Roblox material classes (SmoothPlastic / Neon); no image textures are used.
 Colours are baked per vertex in Blender (palette x per-shape jitter x ambient occlusion x height gradient) and quantized
 to 5 bits per channel. No textures, so there is nothing to upload and no texture memory cost.
 
@@ -75,5 +89,6 @@ Stop the server afterwards.
 ## Limits
 
 * Rigid segmented rig (one MeshPart per bone and material class); no skinned deformation, matching the blocky art style.
-* Only the `theropod` family exists. Other families need their own `rigs/` and `animations/` modules.
+* Families that exist: `theropod` (tailed dinosaur/dragon, Crownfang) and `biped` (upright stocky walker with a free Crest bone, Grand Morel). Quadruped, winged, floating and soft-body families still need their own `rigs/` and `animations/` modules.
+* Runtime effect look is set per creature in the spec's `STYLE` dict (see creatures/grandmorel.py); without it Content/Rig uses the Crownfang ember look.
 * FBX export works, but Roblox's importer was not run against it; the runtime path does not need it.

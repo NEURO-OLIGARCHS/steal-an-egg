@@ -7,7 +7,7 @@
 - Prefer implementation over lengthy planning and reporting.
 - Use existing assets and systems when appropriate.
 - Never substitute missing production assets with crude placeholders.
-- Capture screenshots at meaningful visual milestones, not after every minor edit.
+- Capture screenshots at meaningful visual milestones, not after every minor edit. Never save per-animation screenshots into the project. Keep one image per creature with front and back views (CreaturePipeline writes exports/<name>/preview.png); use temp folders for debugging frames.
 - Keep PROGRESS.md concise and current after completing major tasks.
 - Report blockers immediately rather than repeating unsuccessful attempts.
 - Respond in Russian. Keep code and technical documentation in English.

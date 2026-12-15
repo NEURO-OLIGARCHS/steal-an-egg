@@ -1,0 +1,42 @@
+{
+ "errors": [],
+ "warnings": [
+  "palette slots never used: plum"
+ ],
+ "info": {
+  "creature": "GrandMorel",
+  "family": "biped",
+  "triangles": 5076,
+  "bones": 24,
+  "mesh_objects": 23,
+  "runtime_parts_estimate": 27,
+  "height": 18.65,
+  "clips": {
+   "Alert": {
+    "min_z": -0.0,
+    "frames": 19,
+    "loop": false
+   },
+   "Attack": {
+    "min_z": -0.0,
+    "frames": 16,
+    "loop": false
+   },
+   "Idle": {
+    "min_z": -0.025,
+    "frames": 120,
+    "loop": true
+   },
+   "Run": {
+    "min_z": -0.094,
+    "frames": 19,
+    "loop": true
+   },
+   "Walk": {
+    "min_z": -0.136,
+    "frames": 39,
+    "loop": true
+   }
+  }
+ }
+}

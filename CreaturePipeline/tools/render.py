@@ -68,15 +68,29 @@ def run(out_dir, res=(900, 900), clips=None):
         pb.rotation_quaternion = (1, 0, 0, 0)
     bpy.context.scene.frame_set(1)
     target = (0, 0, h * 0.42)
+    kscale = h / 14.4  # camera rig was tuned on a 14.4 stud creature; scale it for any height
+    sc = lambda v: tuple(c * kscale for c in v)
     views = {
         "front34": ((17, -25, 9.5), (0, -0.5, 6.4)),
         "side": ((33, -2, 8), (0, -0.5, 6.6)),
         "back34": ((-15, 24, 10), (0, -0.5, 6.6)),
         "head": ((8, -17, 12.8), (0, -5.6, 10.8)),
     }
+    wanted = (os.environ.get("CP_VIEWS") or "front34,back34").split(",")  # extra views only for debugging
     for name, (pos, tgt) in views.items():
-        aim(cam, pos, tgt)
+        if name not in wanted:
+            continue
+        aim(cam, sc(pos), sc(tgt))
         render(cam, os.path.join(out_dir, name + ".png"), res)
+    if clips == "auto":
+        clips = {}
+        for act in bpy.data.actions:
+            if "cp_clip" not in act:
+                continue
+            info = json.loads(act["cp_clip"])
+            n = 6 if info["loop"] else 5
+            div = n if info["loop"] else n - 1  # loops end one step before they repeat the first frame
+            clips[act.name] = [1 + round(info["frames"] * i / div) for i in range(n)]
     if clips:
         frames_per = {}
         for cname, frames in clips.items():
@@ -86,5 +100,5 @@ def run(out_dir, res=(900, 900), clips=None):
             anim.action = act
             for k, f in enumerate(frames):
                 bpy.context.scene.frame_set(f)
-                aim(cam, (27, -11, 8), (0, -0.5, 6.4))
-                render(cam, os.path.join(out_dir, "%s_%02d.png" % (cname, k)), res)
+                aim(cam, sc((27, -11, 8)), sc((0, -0.5, 6.4)))
+                render(cam, os.path.join(out_dir, "%s_%02d.png" % (cname, k)), (640, 640))

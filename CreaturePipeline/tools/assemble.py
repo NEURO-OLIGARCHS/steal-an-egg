@@ -122,7 +122,7 @@ def assemble(spec):
         "name": spec.NAME, "family": spec.FAMILY, "slots": slots,
         "palette": spec.PALETTE, "classes": {s: roblox_material(s) for s in slots},
         "pivots": {n: list(p) for n, p in pivots.items()}, "fx": fx, "motion": spec.MOTION,
-        "bones": [list(b) for b in fam["bones"]], "height": height,
+        "bones": [list(b) for b in fam["bones"]], "height": height, "style": getattr(spec, "STYLE", None),
     }
     arm_obj["cp_meta"] = json.dumps(meta)
     return arm_obj, objs, meta

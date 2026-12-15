@@ -6,6 +6,8 @@ The developer set a target of roughly four seconds for a normal hatch. See GAME_
 
 ## Needs polish
 
+- [ ] Developer review of Grand Morel (cap proportions, face readability, slam animation, scale against the biome). Guardians of biomes 3-11 still use the older sculptures.
+
 - [ ] Developer review of Crownfang art and animation (silhouette, red-heavy palette, thin leaf cape). Other rig families (quadruped, biped, winged, floating, soft-body) and the other biome guardians are not built.
 
 - [ ] Developer review of the five new biomes, their ten sculpts and guardians, the new egg break and the run cadence. Marble Sanctum's marble reads slightly grey.
@@ -16,7 +18,8 @@ The developer set a target of roughly four seconds for a normal hatch. See GAME_
 
 ## Implemented
 
-- [x] Crownfang (Primal Jungle guardian) and CreaturePipeline. Fully Blender-authored rigged guardian: 13,190 triangles, 27 bones, 40 runtime parts, vertex colours, glow gem/crown/tail flame, Idle/Walk/Run/Alert/Attack clips and runtime FX, integrated through Content/Rig with unchanged guardian mechanics. Pipeline (build, validate, export, render, install) documented in CreaturePipeline/README.md. Technical verification: validator 0 errors; solo Play in Studio checked idle, Alert, Attack and a scripted 14 st/s chase with a clean console (reviews/crownfang_*.jpg). Not verified: multiplayer, mobile, FBX import into Studio, published-game Mesh APIs, real chase from the Guardians server script. Developer approval pending.
+- [x] Grand Morel (Freak Valley guardian) via CreaturePipeline, new biped rig family. 5,076 triangles, 24 bones, 27 runtime parts, Idle/Walk/Run/Alert/Attack, teal and pink spore effects. Technical verification: validator 0 errors; solo Play in Studio checked idle (35 s of motion), Alert, and a scripted chase with a clean console; Crownfang re-checked after the Rig effect refactor (preview: CreaturePipeline/exports/grandmorel/preview.png). Not verified: real server chase and catch, multiplayer, mobile, FBX import, published Mesh APIs. Developer approval pending.
+- [x] Crownfang (Primal Jungle guardian) and CreaturePipeline. Fully Blender-authored rigged guardian: 13,190 triangles, 27 bones, 40 runtime parts, vertex colours, glow gem/crown/tail flame, Idle/Walk/Run/Alert/Attack clips and runtime FX, integrated through Content/Rig with unchanged guardian mechanics. Pipeline (build, validate, export, render, install) documented in CreaturePipeline/README.md. Technical verification: validator 0 errors; solo Play in Studio checked idle, Alert, Attack and a scripted 14 st/s chase with a clean console (preview: CreaturePipeline/exports/crownfang/preview.png). Not verified: multiplayer, mobile, FBX import into Studio, published-game Mesh APIs, real chase from the Guardians server script. Developer approval pending.
 - [x] Surge (drill 2) from Blender, with idle and drilling sparks, a core light and a spinning swept-helix bit, 4,934 triangles in ten material groups. Same hold point and aim as Bumble. Developer approval pending.
 - [x] Bumble drill from Blender — 53 meshes, 2,104 triangles in eight material groups, baked at runtime with its three Blender particle emitters (bit sparks, chips, gold sparks), used in hand and in the hotbar and shop cards. Falls back to the procedural drill if the Mesh APIs are unavailable. Developer approval pending.
 

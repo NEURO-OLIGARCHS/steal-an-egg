@@ -8,6 +8,10 @@ Built by CreaturePipeline/ (see its README). Source spec, .blend, FBX, previews 
 
 Primal Jungle guardian (replaces the Cube Emberjaw sculpture as guardian 1). Theropod rig family, 27 bones, 26 meshes / 40 runtime parts, 13,190 triangles, vertex-coloured (no textures), height 14.4. Clips: Idle, Walk, Run, Alert (Roar event), Attack (Impact, StepL events). FX anchors: Crown, Mouth, EyeL/R, FootL/R, TailTip, Back, Gem, Impact. validation.json: 0 errors, 0 warnings.
 
+### Grand Morel
+
+Freak Valley guardian (replaces the Pompom sculpture as guardian 2). Biped rig family, 24 bones, 23 meshes / 27 runtime parts, 5,076 triangles, vertex-coloured, authored height 18.65 (scaled to the biome height 15). Shaggy teal mushroom monarch with a rose-red spotted cap on a cream grin, gold regalia, glowing spore pods and a mushroom-bulb tail. Clips: Idle, Walk, Run, Alert (Roar event), Attack (two-fisted slam, Impact event). Runtime effects are spores in teal and pink (spec STYLE). validation.json: 0 errors, 1 warning (palette slot `plum` unused).
+
 ## Textured Cube models
 
 Stored under ReplicatedStorage.Library. Historical input numbers are local catalog references only. Never resubmit the source images. The generation budget was 7,500 triangles per model with 4 × 5 × 5 bounds and no segmentation.
