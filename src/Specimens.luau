@@ -54,9 +54,10 @@ function S.particles(part,tint,rate)
 end
 local eggRandom=Random.new()
 function S.prepareEgg(m)
-    local eggSize=C.eggSize(eggRandom:NextInteger(1,100))
-    local egg=C.EggSizes[eggSize]
     local rock=C.Rocks[m:GetAttribute("Kind")]
+    -- The Jackpot egg is always the large shell.
+    local eggSize=rock.jackpot and #C.EggSizes or C.eggSize(eggRandom:NextInteger(1,100))
+    local egg=C.EggSizes[eggSize]
     m:SetAttribute("EggSize",eggSize)
     m:SetAttribute("HP",rock[3])
     m:ScaleTo(egg[3])
@@ -72,8 +73,10 @@ function S.fossil(id,pos,zone)
     m:SetAttribute("Kind",id)
     m:SetAttribute("Zone",zone)
     m:SetAttribute("HP",spec[3])
-    local markerHeight=require(R.EggArt).deposit(m,pos,id)
-    S.particles(m.Shell.Resin,spec[6],spec.event and 18 or tier*.9)
+    local markerHeight,core=require(R.EggArt).deposit(m,pos,id)
+    local sparkle=S.particles(core,spec[6],spec.event and 18 or 2+tier*1.4)
+    sparkle.Speed=NumberRange.new(1.5,4)
+    sparkle.SpreadAngle=Vector2.new(180,180)
     local ui=S.label(m,pos+V(0,markerHeight,0),spec[1].." Egg","ffffff",spec.event~=nil and 140 or 78,168)
     ui.Detail.Text=C.Tiers[tier]
     ui.Detail.TextColor3=hex(C.Colors[tier])
@@ -154,7 +157,7 @@ function S.populate(world)
             local starter=zone==1 and slot==1
             local point=assert(S.scatter(random,zone,points,starter),"No clear fossil site in "..z.id)
             table.insert(points,point)
-            local id=z.nodes[1+(slot-1)%#z.nodes]
+            local id=(slot==C.Nodes and z.jackpotId) or z.nodes[1+(slot-1)%#z.nodes]
             local m=S.fossil(id,point,zone)
             m:SetAttribute("Starter",starter)
             m.Parent=world.Fossils

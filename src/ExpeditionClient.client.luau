@@ -312,14 +312,18 @@ local function nearest(folder,pos,limit)
     local result
     for _,m in folder:GetChildren() do
         if m:GetAttribute("Reserved") and m:GetAttribute("Reserved")~=p.UserId and m:GetAttribute("Release")>workspace:GetServerTimeNow() then continue end
+        -- Hatchlings measure on the ground and subtract their size reach (big pets pivot high up).
         local d=(m:GetPivot().Position-pos).Magnitude
+        if folder==W.Hatchlings then d=((m:GetPivot().Position-pos)*V(1,0,1)).Magnitude-C.reach(m:GetAttribute("SizeId")) end
         if d<limit then result=m limit=d end
     end
     return result
 end
+local placeSpot
 local function interact()
     if U.menu then return end
     if active=="Mine" then held=true
+    elseif active=="Place" and placeSpot then signal:FireServer(active,subject,placeSpot)
     elseif active then signal:FireServer(active,subject) end
 end
 U.action.InputBegan:Connect(function(input)
@@ -336,7 +340,8 @@ Input.InputBegan:Connect(function(key,consumed)
     if key.KeyCode==Enum.KeyCode.Q or key.KeyCode==Enum.KeyCode.ButtonY then U.secondary() return end
     if key.KeyCode==Enum.KeyCode.E or key.KeyCode==Enum.KeyCode.ButtonX then interact()
     elseif key.UserInputType==Enum.UserInputType.MouseButton1 then
-        if active=="Mine" then held=true end
+        if active=="Mine" then held=true
+        elseif active=="Place" and placeSpot then interact() end
     elseif key.KeyCode.Value>=Enum.KeyCode.One.Value and key.KeyCode.Value<=Enum.KeyCode.Nine.Value then U.select(key.KeyCode.Value-Enum.KeyCode.One.Value) end
 end)
 Input.InputEnded:Connect(function(key)
@@ -726,8 +731,29 @@ local function movement(root,h,onBelt,dt)
     lastFov=cam.FieldOfView
     F.runFov=fovOffset
 end
+-- Lawn offset under a screen point, or nil when the ray misses the lawn.
+local function lawnSpot(pen,x,y,viewport)
+    local cam=workspace.CurrentCamera
+    local ray=viewport and cam:ViewportPointToRay(x,y) or cam:ScreenPointToRay(x,y)
+    local lawn=pen.Lawn
+    local height=lawn.Position.Y+.3
+    if math.abs(ray.Direction.Y)<1e-4 then return end
+    local t=(height-ray.Origin.Y)/ray.Direction.Y
+    if t<=0 or t>400 then return end
+    local hit=ray.Origin+ray.Direction*t-lawn.Position
+    if math.abs(hit.X)>C.RanchBounds.X+2 or math.abs(hit.Z)>C.RanchBounds.Y+2 then return end
+    return Vector2.new(hit.X,hit.Z)
+end
+local tapSpot
+Input.TouchTapInWorld:Connect(function(position,processed)
+    if processed or U.menu then return end
+    local pen=W.Pens:FindFirstChild(tostring(attr("Pen")))
+    if not pen or not pen:FindFirstChild("Lawn") or attr("Danger") then return end
+    tapSpot=lawnSpot(pen,position.X,position.Y,false)
+end)
 local function frame(dt)
     preview.Transparency=1
+    placeSpot=nil
     air.Enabled=not U.reduced
     motes.CFrame=workspace.CurrentCamera.CFrame*CFrame.new(0,3,-23)
     F.reduced=U.reduced
@@ -783,7 +809,21 @@ local function frame(dt)
                     arrow.Visible=false
                     local animal={carry,1,attr("CarrySize") or 2}
                     local list=game.HttpService:JSONDecode(attr("Owned") or "[]")
-                    local x,z,valid=style.aim(pen,root,list,animal)
+                    local mode=Input.PreferredInput
+                    local spot
+                    if mode==Enum.PreferredInput.KeyboardAndMouse then
+                        local m=Input:GetMouseLocation()
+                        spot=lawnSpot(pen,m.X,m.Y,true)
+                    elseif mode==Enum.PreferredInput.Touch then
+                        spot=tapSpot
+                    end
+                    local x,z,valid
+                    if spot then
+                        x,z,valid=style.point(pen,root,list,animal,spot.X,spot.Y)
+                    else
+                        x,z,valid=style.aim(pen,root,list,animal)
+                    end
+                    placeSpot=spot and Vector2.new(x,z) or nil
                     local diameter=style.radius(animal)*2
                     preview.Size=V(.07,diameter,diameter)
                     local full=#list>=C.RanchSlots[attr("Ranch")]
@@ -791,8 +831,16 @@ local function frame(dt)
                     preview.CFrame=CFrame.new(pen.Lawn.Position+V(x,.34,z))*CFrame.Angles(0,0,math.pi/2)
                     preview.Transparency=.52
                     preview.Color=hex(valid and "58ff88" or "ff515a")
-                    hint=full and "Ranch full • Upgrade at the sign or swap" or valid and "Face an open spot to place" or "Choose a clear spot inside your ranch"
-                    if valid then active="Place" subject=attr("Selected") end
+                    local pointer=mode==Enum.PreferredInput.KeyboardAndMouse and "Click" or mode==Enum.PreferredInput.Touch and "Tap" or nil
+                    hint=full and "Ranch full • Upgrade at the sign or swap" or valid and (pointer and pointer.." to place here" or "Face an open spot to place")
+                        or (pointer and pointer.." an open spot on your lawn" or "Choose a clear spot inside your ranch")
+                    if valid then
+                        active="Place" subject=attr("Selected")
+                        if spot and spot==tapSpot then
+                            tapSpot=nil
+                            interact()
+                        end
+                    end
                 end
             end
         end

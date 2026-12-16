@@ -10,6 +10,7 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ReplicatedStorage.Library | Curated meshes, portraits, mineral models, icons and scenery |
 | ReplicatedStorage.Library.RanchPets | Ready-made pet templates keyed by stable creature asset name. Models.attach uses these before earlier pet art for non-guardians |
 | ReplicatedStorage.Amount, Balance | Decimal arithmetic, phases, prices and content registration |
+| ReplicatedStorage.EggMesh | Client-only bevelled voxel eggs baked per biome theme into EditableMesh MeshParts (Body, Glow, Glass). Motion swaps them over the server part eggs and uses them for the hatch |
 | ReplicatedStorage.Specimens, EggArt, RanchStyle, Cutter | Actors, deposits and shells, free placement and drill visuals. Cutter builds drills procedurally, except Blender-authored ones |
 | ReplicatedStorage.Content.ToolMesh, Tools | Bakes exported Blender drill data (tools/ExportDrill.py: Bumble, Surge) into MeshParts, ParticleEmitters and a PointLight |
 | ReplicatedStorage.Content.Rig, Rigs | Runtime for Blender-authored rigged creatures (CreaturePipeline/ output in Content.Rigs.<Name>): EditableMesh bake, Motor6D rig, clip player, FX. Crownfang (guardian 1) uses it; Motion drives it via Rig.update |

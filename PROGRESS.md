@@ -9,6 +9,14 @@
 
 ## Implemented
 
+- Egg update 4 (2026-12-17): Titanic ×12 and Extra Giant ×15 sizes, ground-based pickup reach for big pets (fixes unpickable giants), egg aura spheres removed, x128+ jackpot hatch tier and x1000 grand finale, new licensed hatch sounds, stray generated deer model removed from Workspace. EggMesh now bakes only themes near the player and releases them, fixing invisible guardians 7–11 and sculpt pets caused by the EditableMesh memory budget.
+
+- Egg update 3 (2026-12-17): sizes up to ×9.5 (Giant), higher luck weights with a 6% per-biome boost, luck counter above the egg, shaking/strobing hatch with chained blasts, and a single Jackpot Egg in Gilded Vault (always ×1000, Giant Celestial).
+
+- Egg visuals v2 (2026-12-17): ReplicatedStorage.EggMesh bakes one bevelled-brick voxel egg per biome (lathe tile shell plus voxel horns, leaves, crowns, wings, crystals; Body, Neon Glow and Glass groups) into EditableMesh MeshParts on the client. Nearby eggs get a ForceField and glass bubble aura, orbiting orbs with trails, a ground vortex and shockwave, theme particles and colour shimmer; the hatch animates the same mesh. Server part eggs stay for queries and as the fallback.
+
+- Egg update (2026-12-17): geometric luck ×1–×1000 that rises with each biome and drives species, five sizes (Normal–Giant) and eight mutations (Golden, Frozen, Crystal, Infernal, Sakura, Shadow, Rainbow, Celestial). Tiered casino-style counter with flashes, confetti, tier banners and post-break size/mutation banners. Biome-themed voxel eggs on nests with client orbit rings, wisps, glow and nearest-egg outlines. Cursor/tap placement on the lawn, no ranch upgrade animation or gate arch, six ranches. Old size and mutation IDs stay valid; Giant pets now use 2.3 scale and 450% income.
+
 - Studio Play only: F4 toggles walk speed override/reset, one-hit mining and pet spawning by display name or stable key. The server checks IsStudio. Studio profiles and leaderboards remain temporary.
 
 - All 11 biome rosters now use 39 Creator Store replacements and 27 retained visuals. Display names changed for 25 slots. IDs, ranks, odds, motion profiles and guardian keys are unchanged. See ASSET_CATALOG.md for attribution.
@@ -20,15 +28,27 @@
 
 ## Technically verified
 
+- Egg update 4: full Studio Play tour of all 11 zones showed every guardian rendered and no mesh-budget warnings; an Extra Giant was picked up; all eight new sounds loaded; the x1000 finale ran without errors. BalanceCheck passed.
+
+- Egg visuals v2: all 11 themes baked in Edit and Play without mesh-budget warnings (55/55 streamed deposits swapped), aura and trails render near the player, and a real hatch used the mesh egg. Published Mesh API behaviour and low-end memory are unverified.
+
+- Egg update: Studio Play hatched a real egg (×4 counter), forced ×128 and ×1000 reveals showed tier and result banners, cursor click and server Vector2 placement both placed residents, six pens and 99 rebuilt deposits load. BalanceCheck passed in Edit. Mirrors verified, saved locally. Players.MaxPlayers must still be set to 6 in Game Settings.
+
 - F4 open/close, speed 96 and reset, high-HP single-hit mining, spawn by Enter and button, plaza pickup and clean session restart passed in Studio Play.
 
 - Studio Play loaded all 66 biome pets, ran scale and pose checks, and checked Metal and Glass finishes on all 39 replacements. Server bounds and 11 guardian keys verified. BalanceCheck passed in Edit. Saved locally after stopping Play. See reviews/Biomes01-06.jpg and reviews/Biomes07-11.jpg.
+
+- Rebuild check: Studio mirrors of Ranch, ExpeditionClient, Interface, Motion, Content.Models and Content.Creatures matched src after the latest commit. BalanceCheck passed in Edit. Saved locally.
 
 - Solo Studio covered mining through extraction, placement, protected sales, claims, shop purchases, treadmills and guardian returns. BalanceCheck passed after expansion. The normal Golden Dewdrop hatch took 4.01 s. ×50 was simulated.
 - Solo Studio verified both held drill models and tested rig clips and scripted chases. Later-tier drill cards and real Crownfang/Grand Morel captures remain unchecked.
 - Audio fixtures completed 34/34 cues across ×1 and ×25. After balancing, mining through ×5 completed 20/20 cues and the motor stopped. Studio mirrors were verified and saved locally. Solo verification uses temporary profiles.
 
 ## Needs polish and review
+
+- Review Giant ×9.5 pets in crowded ranches and on the carry pose, the faster economy from the luck boost, and hatch shake comfort. Studio captures do not show AlwaysOnTop billboards, so the luck counter was verified by state, not by image.
+
+- Review the new biome eggs, ring VFX density on low-end devices, casino effect comfort, Giant 2.3 scale in crowded ranches and the faster income curve from mutations.
 
 - Review longer tails and wing clearance in crowded ranches. ServerStorage.PetReview retains the six approved reference models.
 

@@ -1,15 +1,16 @@
 -- Server-only reward selection. Repeated pool entries retain their base weight.
+-- One geometric luck tier drives species, size and mutation for each egg.
 local C=require(game.ReplicatedStorage.Balance)
 local Roll={}
 function Roll.odds(p,k)
     return p*k/(1-p+p*k)
 end
-function Roll.tier(n)
-    for _,pair in C.Luck do
+function Roll.tier(n,zone)
+    for _,pair in C.luckWeights(zone) do
         n-=pair[2]
         if n<=0 then return pair[1] end
     end
-    error("Luck weights must sum to 10000")
+    return C.Luck[1][1]
 end
 local function highestRarity(pool)
     local best=0
@@ -17,15 +18,15 @@ local function highestRarity(pool)
     return best
 end
 local function weights(luck)
-    return luck^C.RarityExponent,luck>=50 and 0 or 1
+    return luck^C.RarityExponent,luck>=64 and 0 or 1
 end
 local function weight(id,best,top,other)
     return C.Animals[id][4]==best and top or other
 end
-function Roll.speciesChance(pool,species)
+function Roll.speciesChance(pool,species,zone,jackpot)
     local best=highestRarity(pool)
     local chance=0
-    for _,pair in C.Luck do
+    for _,pair in (jackpot and {{C.Luck[#C.Luck][1],1}} or C.luckWeights(zone)) do
         local top,other=weights(pair[1])
         local match,total=0,0
         for _,id in pool do
@@ -33,7 +34,7 @@ function Roll.speciesChance(pool,species)
             total+=w
             if id==species then match+=w end
         end
-        chance+=pair[2]/10000*match/total
+        chance+=pair[2]*match/total
     end
     return math.min(1,chance)
 end
@@ -49,29 +50,55 @@ function Roll.species(rng,pool,luck)
     end
     for _,id in pool do if C.Animals[id][4]==best then return id end end
 end
+local function floorFor(list,luck)
+    for _,row in list do if luck>=row[1] then return row[2] end end
+    return 0
+end
+-- Weighted pick over rows {id, weight, exponent}; rows under the minimum rank are excluded.
+local function tilted(rng,rows,luck,rankOf,minimum)
+    local total=0
+    for _,row in rows do
+        if rankOf(row[1])>=minimum then total+=row[2]*luck^row[3] end
+    end
+    local cursor=rng:NextNumber()*total
+    local last
+    for _,row in rows do
+        if rankOf(row[1])<minimum then continue end
+        last=row[1]
+        cursor-=row[2]*luck^row[3]
+        if cursor<0 then return row[1] end
+    end
+    return last
+end
+function Roll.size(rng,luck,eggSize)
+    local k=math.max(1,luck*C.EggSizes[eggSize or 2][4])
+    return tilted(rng,C.SizeRoll,k,C.sizeRank,floorFor(C.SizeFloor,luck))
+end
+local mutationRows={}
+for id=2,#C.Mutations do
+    local m=C.Mutations[id]
+    table.insert(mutationRows,{id,m[4],m[5]})
+end
+local function mutationRank(id) return C.Mutations[id][6] end
+function Roll.mutation(rng,luck,prism,common)
+    local chance=Roll.odds(math.min(.95,(C.BaseOdds+8*prism)/100),luck)
+    local minimum=floorFor(C.MutationFloor,luck)
+    local sure=luck>=C.MutationSure or minimum>0 or (common and luck>=8)
+    if not sure and rng:NextNumber()>=chance then return 1 end
+    return tilted(rng,mutationRows,luck,mutationRank,math.max(1,minimum))
+end
 function Roll.draw(rng,id,prism,eggSize)
     local rock=C.Rocks[id]
-    local luck=Roll.tier(rng:NextInteger(1,10000))
+    local zone=rock[7] or 1
+    local luck=rock.jackpot and C.Luck[#C.Luck][1] or Roll.tier(rng:NextNumber(),zone)
     local species=Roll.species(rng,rock[5],luck)
-    local variant=1
-    if rng:NextNumber()<Roll.odds((C.BaseOdds+8*prism)/100,luck) then
-        local n=rng:NextInteger(1,math.round(C.BaseOdds*100))
-        for i=2,#C.Mutations do
-            n-=C.Mutations[i][4]
-            if n<=0 then variant=i break end
-        end
+    local variant=Roll.mutation(rng,luck,prism,C.Animals[species][4]==1)
+    local size=Roll.size(rng,luck,eggSize)
+    if rock.jackpot then
+        -- Maximum everything: Giant Celestial of the top rarity.
+        variant,size=9,8
     end
-    -- Single-species deposits cannot award an out-of-pool species.
-    if luck>=5 and C.Animals[species][4]==1 then variant=math.max(2,variant) end
-    if luck>=25 then variant=math.max(variant,luck>=100 and 5 or luck>=50 and 4 or 3) end
-    local n=rng:NextInteger(1,100)
-    for size,weight in C.EggSizes[eggSize][4] do
-        n-=weight
-        if n<=0 then
-            -- Save the pre-hatch species chance for this egg. Older specimens have no provenance.
-            return {species,variant,size,false,rock.event or "",false,false,Roll.speciesChance(rock[5],species)},luck
-        end
-    end
-    error("Invalid egg size row")
+    -- Save the pre-hatch species chance for this egg. Older specimens have no provenance.
+    return {species,variant,size,false,rock.event or "",false,false,Roll.speciesChance(rock[5],species,zone,rock.jackpot)},luck
 end
 return Roll

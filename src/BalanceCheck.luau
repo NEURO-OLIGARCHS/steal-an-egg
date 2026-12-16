@@ -11,12 +11,34 @@ assert(N.scale(N.scale(big,1234567),1,1234567)==big)
 assert(N.sub(big,"1")==string.rep("9",400))
 assert(C.walk(big,0)==C.SpeedCap)
 local roll=require(game.ServerScriptService.HatchRoll)
-local last=0
-for _,tier in C.Luck do
-    assert(roll.tier(last+1)==tier[1] and roll.tier(last+tier[2])==tier[1],"Luck distribution mismatch")
-    last+=tier[2]
+local base=0
+for _,tier in C.Luck do base+=tier[2] end
+assert(base==100000 and roll.odds(.075,1)==.075,"Luck base weights must sum to 100000")
+local previous
+for zone=1,#C.Zones do
+    local sum=0
+    for i,row in C.luckWeights(zone) do
+        sum+=row[2]
+        assert(row[1]==C.Luck[i][1])
+    end
+    assert(math.abs(sum-1)<1e-9,"Luck weights must sum to one")
+    local top=C.luckWeights(zone)[#C.Luck][2]
+    if previous then assert(top>previous) end
+    previous=top
 end
-assert(last==10000 and roll.odds(.075,1)==.075)
+assert(roll.tier(0,1)==1 and roll.tier(.999999999,1)==1000)
+do
+    local check=Random.new(91)
+    for _,tier in C.Luck do
+        for _=1,40 do
+            local size=roll.size(check,tier[1],2)
+            local mutation=roll.mutation(check,tier[1],0,false)
+            assert(C.Sizes[size] and size~=1 and C.Mutations[mutation])
+            if tier[1]>=1000 then assert(C.sizeRank(size)>=4 and C.Mutations[mutation][6]>=7) end
+            if tier[1]>=C.MutationSure then assert(mutation>1) end
+        end
+    end
+end
 local eggCounts={0,0,0}
 for n=1,100 do
     local i=C.eggSize(n)
@@ -31,7 +53,7 @@ for _,rock in C.Rocks do
     local sum,seen=0,{}
     for _,id in rock[5] do
         if seen[id] then continue end
-        local chance=roll.speciesChance(rock[5],id)
+        local chance=roll.speciesChance(rock[5],id,rock[7])
         assert(chance>0 and chance<=1)
         sum+=chance
         seen[id]=true
@@ -57,7 +79,7 @@ local a={C.Zones[1].animals[1],1,2,false,"",0,0}
 local hatch=roll.draw(rng,C.Zones[1].nodes[2],0,2)
 local roundtrip=game.HttpService:JSONDecode(game.HttpService:JSONEncode(hatch))
 assert(roundtrip[6]==false and roundtrip[7]==false and roundtrip[8]==hatch[8])
-assert(math.abs(hatch[8]-roll.speciesChance(C.Rocks[C.Zones[1].nodes[2]][5],hatch[1]))<1e-10)
+assert(math.abs(hatch[8]-roll.speciesChance(C.Rocks[C.Zones[1].nodes[2]][5],hatch[1],1))<1e-10)
 assert(not style.fits({a},1,1,nil,a) and style.fits({a},8,0,nil,a))
 assert(not style.fits({},C.RanchBounds.X,0,nil,a))
 -- Fossil IDs are persistent and no longer match drill ranks after the event fossil (13).

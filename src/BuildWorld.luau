@@ -695,13 +695,13 @@ for side=-1,1,2 do
         tree(1,side*191,0,j*26,rand(14,28))
         cluster(1,side*189,.5,j*26-6)
     end
-    for _,x in {11,91} do
+    for _,x in {59} do
         for j=1,18 do
             block(ground,"Inlay",V(.55,.09,11),CF(x*side,.045,j*14+4),"f9c781","Stud")
         end
     end
     for _,z in {32,114,151,226,264} do
-        local x=side*92
+        local x=side*59
         block(ground,"Planter",V(11,1.3,9),CF(x,.45,z),"eaa365","Stud")
         block(ground,"Grass",V(10,.5,8),CF(x,1.2,z),"7ddb50","Stud")
         place(foliage,"Dogwood Tree",V(x,1.4,z),17,45)
@@ -728,7 +728,7 @@ end
 local pens=folder(world,"Pens")
 for row=0,1 do
     for i,x in C.PenX do
-        local n=i+row*4
+        local n=i+row*#C.PenX
         local z=89+row*105
         local pen=folder(pens,tostring(n))
         local color="ffb437"

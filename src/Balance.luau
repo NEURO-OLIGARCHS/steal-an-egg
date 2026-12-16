@@ -4,20 +4,28 @@ local Content=script.Parent.Content
 C.Zones={}
 C.Biomes={}
 C.Events=require(Content.Calendar)
--- Creature IDs are persistent. Giant remains readable for previously earned pets.
-C.Sizes={{"Small",.8,90},{"Medium",1,100},{"Large",1.24,150},{"Giant",1.53,260}}
--- Egg name, spawn percent, physical scale, creature size percentages.
+-- Creature size IDs are persistent: name, model scale, income percent, display rank.
+-- Small (1) is legacy and no longer rolled. Rank orders sizes from Normal to Giant.
+C.Sizes={{"Small",.8,90,0},{"Normal",1,100,1},{"Big",1.6,150,2},{"Giant",9.5,450,5},{"Large",2.6,200,3},{"Huge",4.8,300,4},
+    {"Titanic",12,600,6},{"Extra Giant",15,800,7}}
+-- Ranch footprint grows slower than the model so huge pets can tower over the fence.
+function C.footprint(id) return math.min(5,1+(C.Sizes[id or 2][2]-1)*.42) end
+-- Extra pickup reach for big pets: their bodies keep players away from the centre.
+function C.reach(id) return (C.footprint(id)-1)*2.8+(C.Sizes[id or 2][2]-1)*.35 end
+-- Carried pets stay readable above the player.
+function C.carryScale(id) return math.min(C.Sizes[id or 2][2],2.2) end
+-- Size ID, base weight, luck exponent. Luck tilts the roll toward larger sizes.
+C.SizeRoll={{2,84,0},{3,12,.2},{5,3,.4},{6,.8,.6},{4,.2,.85},{7,.07,.95},{8,.025,1.05}}
+-- Minimum size rank by luck.
+C.SizeFloor={{1000,5},{256,3}}
+-- Egg name, spawn percent, physical scale, size-roll luck factor.
 C.EggSizes={
-    {"Small",25,.7,{85,14,1}},
-    {"Normal",60,1,{65,30,5}},
-    {"Large",15,1.5,{15,55,30}},
+    {"Small",25,.7,.5},
+    {"Normal",60,1,1},
+    {"Large",15,1.5,2.5},
 }
 local total=0
-for _,egg in C.EggSizes do
-    total+=egg[2]
-    local row=egg[4]
-    assert(row[1]+row[2]+row[3]==100,"Invalid hatch size weights")
-end
+for _,egg in C.EggSizes do total+=egg[2] end
 assert(total==100,"Invalid egg weights")
 function C.eggSize(n)
     for i,egg in C.EggSizes do
@@ -26,6 +34,7 @@ function C.eggSize(n)
     end
     error("Egg roll out of range")
 end
+function C.sizeRank(id) return C.Sizes[id or 2][4] end
 for _,module in Content.Biomes:GetChildren() do
     if not module:IsA("ModuleScript") then continue end
     local zone=table.clone(require(module))
@@ -54,22 +63,56 @@ C.Refill=32
 C.Range=15
 C.Tick=.16
 C.Hatch=4
-C.Luck={{1,5900},{2,2280},{5,1300},{10,430},{25,80},{50,9},{100,1}}
+-- Geometric luck tiers with base weights (sum 100000). Every later biome tilts
+-- the weights toward higher tiers by LuckBoost per tier step.
+C.Luck={{1,25200},{2,26000},{4,20000},{8,13000},{16,7500},{32,4500},{64,2200},{128,1000},{256,400},{512,150},{1000,50}}
+C.LuckBoost=.06
+C.LuckNames={[8]="LUCKY!",[32]="SUPER LUCKY!",[128]="MEGA LUCK!",[512]="ULTRA LUCK!",[1000]="JACKPOT!"}
 C.RarityExponent=1.5
-function C.reveal(a,luck)
-    local rarity=C.Animals[a[1]][4]
-    local power=math.clamp(math.max(rarity-1,(a[2]-1),a[3]==4 and 4 or a[3]==3 and 1 or 0,math.log(luck or 1,2)),0,5)
-    local tint=a[2]>1 and C.Mutations[a[2]][3] or (rarity==1 and "ffbf52" or C.Colors[rarity])
-    return C.Hatch+((luck or 1)>=25 and 1.85 or 0),power,tint
+local luckTables={}
+function C.luckWeights(zone)
+    zone=math.max(1,zone or 1)
+    if luckTables[zone] then return luckTables[zone] end
+    local g=1+C.LuckBoost*(zone-1)
+    local list,total={},0
+    for i,pair in C.Luck do
+        local w=pair[2]*g^(i-1)
+        total+=w
+        list[i]={pair[1],w}
+    end
+    for _,row in list do row[2]/=total end
+    luckTables[zone]=list
+    return list
 end
-C.PenX={-46,46,-139,139}
+function C.luckStep(luck)
+    for i,pair in C.Luck do if luck<=pair[1] then return i end end
+    return #C.Luck
+end
+function C.reveal(a,luck)
+    luck=luck or 1
+    local rarity=C.Animals[a[1]][4]
+    local step=C.luckStep(luck)-1
+    local power=math.clamp(math.max(rarity-1,C.Mutations[a[2]][6]*.6,C.sizeRank(a[3])-1,step*.5),0,5)
+    local tint=a[2]>1 and C.Mutations[a[2]][3] or (rarity==1 and "ffbf52" or C.Colors[rarity])
+    return C.Hatch+math.max(0,step-3)*.42,power,tint
+end
+C.PenX={-118,0,118}
 C.Plaza={width=392,depth=280}
 C.RanchBounds=Vector2.new(31.5,25)
 C.BagLimit=48
-C.Mutations={{"",1,"ffffff",0},{"Golden",2,"ffcc24",500},{"Crystal",3,"54faff",170},{"Sakura",4,"ff85b4",65},{"Rainbow",6,"ce6cff",15}}
+-- Mutation IDs are persistent: name, income percent, tint, base weight, luck exponent, rank.
+C.Mutations={{"",100,"ffffff",0,0,0},{"Golden",200,"ffcc24",500,0,1},{"Crystal",300,"54faff",170,.24,3},
+    {"Sakura",400,"ff85b4",65,.48,5},{"Rainbow",600,"ce6cff",15,.72,7},{"Frozen",250,"9fe8ff",300,.12,2},
+    {"Infernal",350,"ff6a1f",110,.36,4},{"Shadow",500,"8a4dff",35,.6,6},{"Celestial",800,"fff0a0",5,.84,8}}
+-- Minimum mutation rank by luck. Luck at or above MutationSure always mutates.
+C.MutationFloor={{1000,7},{512,5},{128,3}}
+C.MutationSure=64
 C.Sounds={impact=9119319842,tap=9120917813,air=9113070119,wood=85627339784091,pluck=98343299757051,
     alert=9120040597,breakRock=102760501381978,whoosh=132163823091536,crack=9113959343,
-    pop=9120917813,coin=85627339784091}
+    pop=9120917813,coin=85627339784091,
+    -- Hatch casino layer (Pro Sound Effects / APM, Roblox licensed library).
+    slotTick=9119220620,slotRun=9119222953,slotJackpot=9119220836,win=1846251193,riser=1837834264,
+    crack2=9113959332,coinRain=9119218533,swoosh=9119467870}
 C.Runes = {
     {"Bedrock","Power",2,"+30% damage • Echo every 4th hit",30,3},
     {"Overdrive","Energy",3,"+20% drill rate",22,3},
@@ -79,8 +122,8 @@ C.Runes = {
     {"Prism","SuperLuck",5,"+8 pp mutation luck",8,3},
 }
 C.Echo={hits=4,bonus=35}
-C.BaseOdds=0
-for _,mutation in C.Mutations do C.BaseOdds+=mutation[4]/100 end
+-- Base mutation chance in percent before luck and Prism.
+C.BaseOdds=6
 C.Milestones = {1,3,6,10,15,21,28,36}
 
 -- Rates in basis points. A level uses its own phase for the transition into it.
@@ -146,7 +189,7 @@ for id,entry in require(Content.Creatures) do
     C.Animals[id]=animal
 end
 function C.rate(a)
-    local income=N.scale(C.Animals[a[1]][3],C.Mutations[a[2]][2])
+    local income=N.scale(C.Animals[a[1]][3],C.Mutations[a[2]][2],100)
     return N.scale(income,C.Sizes[a[3] or 2][3],100)
 end
 C.Rocks={}
@@ -175,6 +218,15 @@ for zone,z in C.Zones do
         if f[7] then hp=N.scale(hp,f[7],100) end
         C.Rocks[f[1]]={f[2],f[3],hp,f[5],f[6],z.color,zone}
         table.insert(z.nodes,f[1])
+    end
+    -- One guaranteed maximum-luck egg per world, kept out of the normal node rotation.
+    local j=z.jackpot
+    if j then
+        assert(not C.Rocks[j[1]],"Duplicate fossil "..j[1])
+        for _,id in j[6] do assert(table.find(z.animals,id),"Invalid jackpot loot in "..z.id) end
+        local hp=N.scale(N.scale(C.Economy[j[4]].hp,z.hpPercent,100),j[7] or 100,100)
+        C.Rocks[j[1]]={j[2],j[3],hp,j[5],j[6],"ff4fd8",zone,jackpot=true}
+        z.jackpotId=j[1]
     end
     local last=z.animals[#z.animals]
     local goal=(C.Zones[zone+1] or z).recommended
@@ -216,7 +268,7 @@ function C.eligible(reward,found)
     return count>=(reward.any and 1 or #reward.ids)
 end
 function C.bulkSafe(a)
-    return not a[4] and a[2]==1 and (a[3] or 2)<=2 and C.Animals[a[1]][4]<4 and (not a[5] or a[5]=="")
+    return not a[4] and a[2]==1 and C.sizeRank(a[3])<=1 and C.Animals[a[1]][4]<4 and (not a[5] or a[5]=="")
 end
 C.Bounce={kick=36,distance=9,cooldown=8,protection=5}
 return C

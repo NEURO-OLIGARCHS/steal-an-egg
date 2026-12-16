@@ -14,6 +14,7 @@ for _,m in W.Fossils:GetChildren() do S.prepareEgg(m) end
 local states,occupied,loose={},{},{}
 local N=require(R.Amount)
 local Style=require(R.RanchStyle)
+local Models=require(R.Content.Models)
 local function folder(name)
     local f=Instance.new("Folder",W)
     f.Name=name
@@ -76,19 +77,13 @@ local function animal(a,pos,height)
         glow.FillTransparency=a[2]>1 and .57 or .9
         glow.DepthMode=Enum.HighlightDepthMode.Occluded
         local core=m:FindFirstChildWhichIsA("BasePart")
-        local effect=S.particles(core,tint,math.min(12,spec[4]+a[2]*2))
-        if a[2]==2 or a[2]==3 then
+        if a[2]>1 then
             for _,part in m:GetChildren() do
-                if part:IsA("BasePart") and part.Name~="cubo_231e1e" and part.Color.R+part.Color.B+part.Color.G>.38 then
-                    part.Material=a[2]==2 and Enum.Material.Metal or Enum.Material.Glass
-                    part.Color=part.Color:Lerp(hex(tint),.52)
-                end
+                if part:IsA("BasePart") then Models.finish(part,a[2]) end
             end
-        elseif a[2]==4 then
-            effect.Texture="rbxasset://textures/particles/smoke_main.dds"
-            effect.Acceleration=V(2,-4,0)
-            effect.RotSpeed=NumberRange.new(-95,95)
-            effect.SpreadAngle=Vector2.new(90,90)
+            Models.aura(core,a[2],math.min(14,spec[4]+C.Mutations[a[2]][6]*1.5+2))
+        else
+            S.particles(core,tint,spec[4])
         end
         if spec[4]>=5 or a[2]>1 then
             local light=Instance.new("PointLight",core)
@@ -97,7 +92,8 @@ local function animal(a,pos,height)
             light.Range=8
         end
     end
-    local gui=S.label(m,pos+V(0,height+2.25,0),spec[2],"fff7ec",58,194)
+    local traits=(C.sizeRank(a[3])>1 and size[1].." " or "")..(a[2]>1 and mut[1].." " or "")
+    local gui=S.label(m,pos+V(0,height+2.25,0),traits..spec[2],a[2]>1 and mut[3] or "fff7ec",58,194+#traits*4)
     gui.Detail.Name="Odds"
     local chance=a[8]
     if type(chance)=="number" and chance>0 and chance<=1 then
@@ -180,7 +176,7 @@ local function join(p)
     if not profile then p:Kick("Could not safely open your ranch. Please reconnect.") return end
     if not p.Parent then Profiles.save(profile,true) return end
     local slot=table.find(occupied,false)
-    if not slot then Profiles.save(profile,true) p:Kick("All eight ranches are occupied.") return end
+    if not slot then Profiles.save(profile,true) p:Kick("All ranches are occupied.") return end
     occupied[slot]=true
     local pen=W.Pens[tostring(slot)]
     local state={profile=profile,slot=slot,models={},pen=pen,selected=0,training=0,lastRequest=0,nextHit=0,credit=10}
@@ -258,20 +254,20 @@ local function valid(pos,zone)
     for _,info in loose do if (info.pos-pos).Magnitude<10 then return false end end
     return true
 end
-local function restore(starter,zone)
+local function restore(starter,zone,kind)
     local points=occupiedSites(zone)
     for i=1,6 do
         local pos=S.scatter(random,zone,points,starter)
         if not pos then break end
         if not valid(pos,zone) then continue end
         local pool=C.Zones[zone].nodes
-        local m=S.fossil(starter and pool[1] or choose(pool),pos,zone)
+        local m=S.fossil(kind or (starter and pool[1]) or choose(pool),pos,zone)
         m:SetAttribute("Born",clock())
         m:SetAttribute("Starter",starter)
         m.Parent=W.Fossils
         return
     end
-    task.delay(2,restore,starter,zone)
+    task.delay(2,restore,starter,zone,kind)
 end
 local function mine(p,s,root,m)
     if typeof(m)~="Instance" or m.Parent~=W.Fossils or s.carry or s.selected>0 or clock()<s.nextHit then return end
@@ -309,12 +305,14 @@ local function mine(p,s,root,m)
     if C.Rocks[id].event then return end
     local deadline=math.max(clock()+C.Respawn,refill[zone])
     refill[zone]=deadline+C.Refill/(C.Nodes-1)
-    task.delay(deadline-clock(),restore,starter,zone)
+    task.delay(deadline-clock(),restore,starter,zone,C.Rocks[id].jackpot and id or nil)
 end
 local secure
 local function pick(p,s,root,m)
     local info=loose[m]
-    if not info or s.carry or s.selected>0 or clock()>=info.untilTime or (root.Position-info.pos).Magnitude>10 then return end
+    if not info or s.carry or s.selected>0 or clock()>=info.untilTime then return end
+    -- Horizontal distance plus size reach, so towering pets can be picked up from their edge.
+    if ((root.Position-info.pos)*V(1,0,1)).Magnitude>10+C.reach(info.animal[3]) then return end
     if root.Position.Z>=0 and not info.testSpawn then return end
     if info.owner and info.owner~=p and clock()<info.release then return end
     if #s.profile.data.Bag>=C.BagLimit then notify(p,"Pack full • Place or trade in a pet","pop") return end
@@ -348,11 +346,16 @@ function secure(p,s)
     offer(p,s)
     notify(p,"Secured!  Take your animal home","secured")
 end
-local function deposit(p,s,root,index)
+local function deposit(p,s,root,index,spot)
     local d=s.profile.data
     if s.carry or s.selected==0 or index~=s.selected then return end
     if #d.Animals>=C.RanchSlots[d.Ranch] then notify(p,"Ranch full • Upgrade at the sign or swap","pop") return end
-    local x,z,valid=Style.aim(s.pen,root,d.Animals,d.Bag[index])
+    local x,z,valid
+    if typeof(spot)=="Vector2" then
+        x,z,valid=Style.point(s.pen,root,d.Animals,d.Bag[index],spot.X,spot.Y)
+    else
+        x,z,valid=Style.aim(s.pen,root,d.Animals,d.Bag[index])
+    end
     if not valid then notify(p,"Choose an open spot on your ranch","pop") return end
     local a=table.remove(d.Bag,index)
     roaming.makeRoom(s,x,z,a,clock())
@@ -509,12 +512,16 @@ local function studioAction(p,s,command,value)
     elseif command=="Spawn" and type(value)=="string" and #value<=80 then
         local root=character(p)
         if not root then return reply("Wait for your character.") end
-        local query=value:lower():gsub("%s+","")
+        -- Optional "@<size id>" suffix spawns a specific size (Studio test only).
+        local named,sizeText=value:match("^(.-)@(%d+)$")
+        local sizeId=tonumber(sizeText)
+        if not (sizeId and C.Sizes[sizeId]) then sizeId=2 named=value end
+        local query=named:lower():gsub("%s+","")
         for id,pet in C.Animals do
             if pet[2]:lower():gsub("%s+","")==query or pet[1]:lower()==query then
                 local pos=root.Position+root.CFrame.LookVector*6
                 local zone=math.clamp(1+math.floor(-pos.Z/C.Depth),1,#C.Zones)
-                local m=spawnAnimal({id,1,2,false,""},V(pos.X,0,pos.Z),zone,p)
+                local m=spawnAnimal({id,1,sizeId,false,""},V(pos.X,0,pos.Z),zone,p)
                 loose[m].testSpawn=true
                 m:SetAttribute("StudioSpawn",true)
                 return reply("Spawned "..pet[2]..".")
@@ -597,7 +604,7 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision)
         stats(p,s)
         return
     end
-    if action=="Place" then deposit(p,s,root,arg)
+    if action=="Place" then deposit(p,s,root,arg,revision)
     elseif action=="Remove" or action=="SellResident" or action=="Best" or action=="Swap" then
         if revision==s.revision and clock()>=(s.manageAt or 0) then
             s.manageAt=clock()+.35

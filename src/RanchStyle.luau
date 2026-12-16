@@ -8,7 +8,7 @@ function Style.radius(a)
     local pet=C.Animals[a[1]]
     local rarity=pet[4]
     local visual=(pet[6] or 0)*(3.2+rarity*.28)
-    return math.max(1.87+rarity*.16,visual)*C.Sizes[a[3] or 2][2]
+    return math.max(1.87+rarity*.16,visual)*C.footprint(a[3])
 end
 function Style.fits(list,x,z,skip,a)
     local r=Style.radius(a or list[skip])
@@ -33,13 +33,7 @@ function Style.position(pen,list,i)
     a[6],a[7]=Style.find(list,a,i)
     return pen.Lawn.Position+V(a[6],.29,a[7])
 end
-function Style.aim(pen,root,list,a)
-    local d=root.Position-pen.Lawn.Position
-    local offset=root.CFrame.LookVector*4.5
-    local r=Style.radius(a)
-    local function limit(n,b) return math.clamp(math.round(n*2)/2,-math.floor((b-r)*2)/2,math.floor((b-r)*2)/2) end
-    local x,z=limit(d.X+offset.X,C.RanchBounds.X),limit(d.Z+offset.Z,C.RanchBounds.Y)
-    if math.abs(d.X)>32.5 or math.abs(d.Z)>26.5 or math.abs(d.Y)>11 then return x,z,false end
+local function snap(list,x,z,a)
     if Style.fits(list,x,z,nil,a) then return x,z,true end
     for dist=1,3 do
         for i=0,11 do
@@ -49,6 +43,27 @@ function Style.aim(pen,root,list,a)
         end
     end
     return x,z,false
+end
+local function limit(n,b,r) return math.clamp(math.round(n*2)/2,-math.floor((b-r)*2)/2,math.floor((b-r)*2)/2) end
+function Style.aim(pen,root,list,a)
+    local d=root.Position-pen.Lawn.Position
+    local offset=root.CFrame.LookVector*4.5
+    local r=Style.radius(a)
+    local x,z=limit(d.X+offset.X,C.RanchBounds.X,r),limit(d.Z+offset.Z,C.RanchBounds.Y,r)
+    if math.abs(d.X)>32.5 or math.abs(d.Z)>26.5 or math.abs(d.Y)>11 then return x,z,false end
+    return snap(list,x,z,a)
+end
+-- Cursor placement: x and z are lawn offsets chosen by mouse or touch.
+-- The player must stand near their own ranch; the spot must lie on the lawn.
+Style.CursorReach=58
+function Style.point(pen,root,list,a,px,pz)
+    if type(px)~="number" or type(pz)~="number" or px~=px or pz~=pz then return 0,0,false end
+    local r=Style.radius(a)
+    local inside=math.abs(px)<=C.RanchBounds.X+2 and math.abs(pz)<=C.RanchBounds.Y+2
+    local x,z=limit(px,C.RanchBounds.X,r),limit(pz,C.RanchBounds.Y,r)
+    local d=root.Position-pen.Lawn.Position
+    if not inside or (d*Vector3.new(1,0,1)).Magnitude>Style.CursorReach or math.abs(d.Y)>14 then return x,z,false end
+    return snap(list,x,z,a)
 end
 function Style.sample(m,now)
     local dest=m:GetAttribute("To")
@@ -89,10 +104,6 @@ function Style.apply(pen,tier,mill,trail)
             bush:PivotTo(CF(entry+V(side*10,1,-3)))
             bush.Parent=decoration
         end
-    end
-    if tier>=3 then
-        trim("Arch",V(13,1.1,2),CF(entry+V(0,6.65,-1)),color)
-        trim("Crest",V(2,2,2.1),CF(entry+V(0,6.8,-1))*CFrame.Angles(0,0,.785),hex("ffdf58")).Material=Enum.Material.Neon
     end
     for _,v in pen:GetChildren() do
         if v.Name=="Rail" then v.Color=tier==1 and hex("a45730") or color v.Material=tier>=5 and Enum.Material.Metal or Enum.Material.Wood

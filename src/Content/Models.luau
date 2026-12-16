@@ -103,11 +103,73 @@ function Models.clone(key,portrait)
     if run:IsRunning() and run:IsClient() then Models.attach(m) end
     return m
 end
+-- Mutation reskins: material, tint blend, optional fixed color override and emitter style.
+-- Dark details such as eyes keep their color so faces stay readable.
+local looks={
+    [2]={material=Enum.Material.Metal,blend=.52},
+    [3]={material=Enum.Material.Glass,blend=.52},
+    [4]={material=Enum.Material.SmoothPlastic,blend=.3,particle="petal"},
+    [5]={material=Enum.Material.SmoothPlastic,blend=.42,rainbow=true},
+    [6]={material=Enum.Material.Ice,blend=.58,particle="snow"},
+    [7]={material=Enum.Material.CrackedLava,blend=.5,particle="fire"},
+    [8]={material=Enum.Material.SmoothPlastic,blend=.72,base="2b1846",particle="smoke"},
+    [9]={material=Enum.Material.Foil,blend=.5,particle="star"},
+}
+Models.looks=looks
 function Models.finish(part,variant)
-    if variant~=2 and variant~=3 then return end
-    local tint=require(content.Parent.Balance).Mutations[variant][3]
-    part.Material=variant==2 and Enum.Material.Metal or Enum.Material.Glass
-    part.Color=part.Color:Lerp(Color3.fromHex(tint),.52)
+    local look=looks[variant]
+    if not look or part.Name=="cubo_231e1e" then return end
+    local c=part.Color
+    if c.R+c.G+c.B<=.38 then return end
+    local tint=Color3.fromHex(require(content.Parent.Balance).Mutations[variant][3])
+    if look.rainbow then
+        local p=part.Position
+        tint=Color3.fromHSV(((p.X+p.Y*1.7+p.Z)*.09)%1,.62,1)
+    end
+    if look.base then c=c:Lerp(Color3.fromHex(look.base),look.blend) tint=c end
+    part.Material=look.material
+    part.Color=c:Lerp(tint,look.blend)
+end
+-- Persistent mutation emitter on a resident or hatchling. Returns the emitter.
+function Models.aura(core,variant,rate)
+    local look=looks[variant] or {}
+    local tint=Color3.fromHex(require(content.Parent.Balance).Mutations[variant][3])
+    local e=Instance.new("ParticleEmitter")
+    e.Name="MutationAura"
+    e.Texture="rbxasset://textures/particles/sparkles_main.dds"
+    e.Color=ColorSequence.new(tint)
+    e.Lifetime=NumberRange.new(.6,1.3)
+    e.Speed=NumberRange.new(1,2.6)
+    e.SpreadAngle=Vector2.new(60,60)
+    e.LightEmission=.7
+    e.Rate=rate
+    e.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(.4,.7),NumberSequenceKeypoint.new(1,0)})
+    if look.particle=="petal" or look.particle=="smoke" then
+        e.Texture="rbxasset://textures/particles/smoke_main.dds"
+        e.Acceleration=Vector3.new(1.5,look.particle=="petal" and -3 or 1.5,0)
+        e.RotSpeed=NumberRange.new(-95,95)
+        e.SpreadAngle=Vector2.new(90,90)
+        e.LightEmission=look.particle=="smoke" and 0 or .4
+        e.Transparency=NumberSequence.new(look.particle=="smoke" and .45 or .1,1)
+    elseif look.particle=="fire" then
+        e.Texture="rbxasset://textures/particles/fire_main.dds"
+        e.Acceleration=Vector3.new(0,5,0)
+        e.Color=ColorSequence.new(Color3.fromHex("ffd34a"),tint)
+        e.LightEmission=1
+    elseif look.particle=="snow" then
+        e.Acceleration=Vector3.new(0,-2.5,0)
+        e.Color=ColorSequence.new(Color3.new(1,1,1),tint)
+    elseif look.particle=="star" then
+        e.Texture="rbxasset://textures/particles/sparkles_main.dds"
+        e.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(.3,1.1),NumberSequenceKeypoint.new(1,0)})
+        e.LightEmission=1
+    elseif look.rainbow then
+        local seq={}
+        for i=0,6 do table.insert(seq,ColorSequenceKeypoint.new(i/6,Color3.fromHSV(i/6,.75,1))) end
+        e.Color=ColorSequence.new(seq)
+    end
+    e.Parent=core
+    return e
 end
 function Models.attach(m)
     local key=m:GetAttribute("Sculpture")
