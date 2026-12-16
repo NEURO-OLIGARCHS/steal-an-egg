@@ -6,7 +6,7 @@ that extends backward drops), yaw > 0 turns the forward end toward +X, roll rota
 Location offsets are authoring (x, f, z) studs.
 """
 import math, json
-from mathutils import Matrix, Vector, Quaternion
+from mathutils import Matrix, Vector
 from generators.blocks import P, rot_matrix
 from rigs import Skeleton, vec_to_euler_pitch
 

@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Balanced mining debris and hatch rebounds. Preloaded effects finish independently. Rare reveals add staggered notes at lower per-note levels.
+
 - Reworked hatch hops, ground arcs, color charge, star glints, reveal silhouette, debris and short audio cues. Rolls of ×25 and higher hold for 1.85 extra seconds.
 
 - Added Grand Morel, the Freak Valley guardian, authored with CreaturePipeline (new `biped` rig family with a free Crest bone for caps and hats, 24 bones, 5,076 triangles, Idle/Walk/Run/Alert/Attack). It replaces the Pompom sculpture as guardian 2 (biome `guardian="GrandMorel"`, height unchanged); mechanics are untouched.

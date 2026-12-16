@@ -1,8 +1,8 @@
 """Build the Blender scene for a creature spec: meshes, armature, skin weights, materials, baked colours."""
 import bpy, bmesh, math, json
-from mathutils import Vector, Matrix
+from mathutils import Vector
 import rigs
-from generators.blocks import Builder, P, mirror_bone
+from generators.blocks import Builder, P
 from generators.detail import bake_colors
 from materials.library import make_blender_materials, roblox_material
 

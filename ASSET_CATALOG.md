@@ -102,4 +102,4 @@ Earlier Mumble, Wispwhisker and Truffle requests hit moderation. Sprig, Seraph, 
 
 After account reactivation one inspected original Grumble render was rejected with “Moderation failed”. The response supplied no reason. SHA-256 40BB2DC8F66D42BCE23628AEC97F854D9B88B6154F7F6310FCC1ECFE4881C27F. No further attempts. All reference associations are local design notes.
 
-Game Feel polish reuses pop 109359226723492, spring 2772396665 and sparkle 132381858621446 for filtered impacts and reward chimes. The continuous motor is retired. No new uploads.
+Hatch audio uses impact 9119319842, tap 9120917813, air 9113070119 and crack 9113959343. Rewards layer plucked cello 98343299757051 and marimba 85627339784091. Motion manages the mining motor, filtered one-shots and reward timing. Earlier sparkle and spring cues are retired.

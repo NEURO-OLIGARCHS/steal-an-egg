@@ -6,7 +6,7 @@
 Coordinates: Roblox X = Blender X, Y = Blender Z, Z = -Blender Y (a proper rotation). Positions are relative to
 the rest bounding-box centre, so the model pivot sits mid-body and the feet are at -height/2."""
 import bpy, os, json, math
-from mathutils import Matrix, Vector, Quaternion
+from mathutils import Matrix, Vector
 from materials.library import linear_to_srgb, roblox_material
 
 B = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))

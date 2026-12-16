@@ -4,7 +4,7 @@ creature's own proportions (leg lengths, ankle positions) and MOTION hints, so i
 Clips: Idle, Walk, Run, Alert (roar), Attack (lunge bite). Locomotion clips share one phase so they can be blended.
 """
 import math
-from animations.library import Pose, leg_ik, keyed_pose, pulse, smoothstep, ease_out, hermite
+from animations.library import Pose, leg_ik, keyed_pose, pulse, smoothstep
 
 TAU = math.tau
 

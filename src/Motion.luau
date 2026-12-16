@@ -166,8 +166,8 @@ local function contact(player,point,stage,advanced)
         if now<nextBreak then return false end
         nextBreak=now+.45
         nextCrack=math.max(nextCrack,now+.35)
-        strike(shatter,.22*volume,.96)
-        strike(rubble,.28*volume,.91)
+        strike(shatter,.15*volume,.96)
+        strike(rubble,.18*volume,.91)
         return true
     elseif advanced and now>=nextCrack then
         nextCrack=now+.35
@@ -744,8 +744,8 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
                     F.sound("air",.052,1.28)
                 else
                     local pitch=.83+nextBeat*.04+rand:NextNumber(-.02,.02)
-                    F.sound("impact",.18,pitch)
-                    F.sound("tap",.065,pitch*.76)
+                    F.sound("impact",.34,pitch)
+                    F.sound("tap",.051,pitch*.76)
                     lastSound=sec
                 end
             end

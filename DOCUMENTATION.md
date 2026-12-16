@@ -283,14 +283,14 @@ Every hatch takes exactly `C.Hatch` = 4 s, whatever the rarity. The client anima
 | Time (s) | Beat |
 | --- | --- |
 | 0.08, 0.785, 1.34 | Three spring hops with squash and stretch. Zigzag fissures open on the second and third hop |
-| 0–3.2 | The luck counter climbs from ×1 to the server result, coloring and chiming at each tier |
+| 0–3.2 | The luck counter climbs from ×1 to the server result with color changes and spaced taps |
 | 1.82–3.14 | Build: the shell swells, orbiting stars appear, the egg light brightens |
 | 1.85–3.01 | Eight accelerating pops. Splits extend the crack network, and sparks rise on high-intensity rolls |
 | 2.25–3.05 | Charge: the shell and the glowing seams shift toward the reveal tint (cycling hue for Rainbow) |
 | 3.38–3.70 | Wind-up: the shell crouches, widens and trembles |
 | 3.42–3.70 | The shell flashes toward white-hot |
-| 3.70 | Break: palette-tinted shell plates, inner lining and the rigid lid with its crown disc burst outward with gravity, floor bounces, spin and fade. A core flash, a light pillar, radial rays, a ground ripple and a particle burst play together with crack, pop and sparkle audio |
-| 4.00 | The creature appears with a hatch sound and a burst tinted by its rarity or mutation |
+| 3.70 | Break: palette-tinted shell plates, inner lining and the rigid lid with its crown disc burst outward with gravity, floor bounces, spin and fade. A core flash, a light pillar, radial rays, a ground ripple and a particle burst accompany a crack and a low tap |
+| 4.00 | The creature appears with a tinted burst and two soft notes. Reveal grades 3 and 5 add one note each |
 
 Reduced FX removes the pillar, rays, sparks and jitter but keeps the timing. A skipped frame near the deadline still breaks the shell instead of just removing it.
 

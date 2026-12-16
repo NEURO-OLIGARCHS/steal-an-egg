@@ -4,3 +4,8 @@ references/*.mp4
 *.rbxl.autosave
 game_feel/
 .mcp.json
+
+__pycache__/
+*.pyc
+*.blend1
+/CreaturePipeline/exports/*/luau/

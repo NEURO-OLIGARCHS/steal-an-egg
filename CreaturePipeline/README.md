@@ -33,6 +33,7 @@ sheets to the system temp folder and prints the path. Fix the spec, run `ship` a
 Other commands: `run.py <name> build|validate|export|render|install|sync|debug` (comma-separated allowed),
 `run.py list`, `run.py serve`. Set `BLENDER` if Blender is not under `C:\Program Files\Blender Foundation\Blender *`.
 `CP_VIEWS=front34,side,back34,head` adds debug stills (temp folder only).
+The export's `luau/` folder is generated locally. Run `export,install` to refresh it and the tracked runtime mirror.
 
 ## Wire into the game
 
