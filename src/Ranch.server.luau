@@ -594,7 +594,7 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision)
         p:SetAttribute("Offer",nil)
         stats(p,s)
         offer(p,s)
-        notify(p,C.Runes[arg][1].." activated!","sparkle")
+        notify(p,C.Runes[arg][1].." activated!","upgrade")
     end
 end)
 local function capture(p,s,i,z,now)

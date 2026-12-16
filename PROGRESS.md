@@ -18,6 +18,8 @@ The developer set a target of roughly four seconds for a normal hatch. See GAME_
 
 ## Implemented
 
+- [x] Reference-driven hatch presentation with short layered cues, four-second standard timing and a 5.85 s sequence at ×25+. Server draw unchanged.
+
 - [x] Grand Morel (Freak Valley guardian) via CreaturePipeline, new biped rig family. 5,076 triangles, 24 bones, 27 runtime parts, Idle/Walk/Run/Alert/Attack, teal and pink spore effects. Technical verification: validator 0 errors; solo Play in Studio checked idle (35 s of motion), Alert, and a scripted chase with a clean console; Crownfang re-checked after the Rig effect refactor (preview: CreaturePipeline/exports/grandmorel/preview.png). Not verified: real server chase and catch, multiplayer, mobile, FBX import, published Mesh APIs. Developer approval pending.
 - [x] Crownfang (Primal Jungle guardian) and CreaturePipeline. Fully Blender-authored rigged guardian: 13,190 triangles, 27 bones, 40 runtime parts, vertex colours, glow gem/crown/tail flame, Idle/Walk/Run/Alert/Attack clips and runtime FX, integrated through Content/Rig with unchanged guardian mechanics. Pipeline (build, validate, export, render, install) documented in CreaturePipeline/README.md. Technical verification: validator 0 errors; solo Play in Studio checked idle, Alert, Attack and a scripted 14 st/s chase with a clean console (preview: CreaturePipeline/exports/crownfang/preview.png). Not verified: multiplayer, mobile, FBX import into Studio, published-game Mesh APIs, real chase from the Guardians server script. Developer approval pending.
 - [x] Surge (drill 2) from Blender, with idle and drilling sparks, a core light and a spinning swept-helix bit, 4,934 triangles in ten material groups. Same hold point and aim as Bumble. Developer approval pending.
@@ -52,6 +54,8 @@ The developer set a target of roughly four seconds for a normal hatch. See GAME_
 - [x] §§15–19 — Three geometric economy phases, decimal arithmetic, shops, 48-slot pack, locks and protected sales, biome index, one-time claims, three-choice Runes and scheduled Starfall with cleanup.
 
 ## Technically verified
+
+Hatch presentation, solo Studio. Timed ×1 Golden Dewdrop at 4.01 s from final hit to spawn and checked pickup UI. Previewed ×50 through a simulated Hit. Local place saved, Motion and Balance matched disk. Listening fatigue, mobile and developer review pending.
 
 Surge drill 2, solo Studio. Held model built with 10 MeshParts, 4 emitters and 1 light, shown in the hotbar, drilled two deposits with the ray, sparks and light. Console clean, six touched runtime sources matched src, place saved. Tier was forced to 2 from the server for the test and the shop card for drill 2 was not inspected. Multiplayer, mobile and published Mesh / Image APIs unverified.
 

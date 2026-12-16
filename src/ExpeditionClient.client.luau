@@ -453,7 +453,7 @@ p:GetAttributeChangedSignal("Offer"):Connect(function()
     if attr("Offer") then
         pending=true
         task.delay(1.3,function()
-            if pending and not U.menu and not attr("Carry") and attr("Offer") and rootIsSafe() then U.open("Runes") F.sound("sparkle") end
+            if pending and not U.menu and not attr("Carry") and attr("Offer") and rootIsSafe() then U.open("Runes") F.sound("tap",.07,.91) end
             pending=false
         end)
     end
@@ -623,7 +623,7 @@ local function transition(index)
     TS:Create(lighting:FindFirstChildOfClass("Atmosphere"),info,{Density=style.density}):Play()
     if zone then
         U.message(zone.name.."  •  "..N.fmt(zone.recommended).." Speed")
-        F.sound("hatch",.115,zone.soundPitch)
+        F.sound("pluck",.066,zone.soundPitch)
         task.spawn(function()
             for _,id in zone.animals do require(R.Content.Models).warm(C.Animals[id][1]) end
         end)

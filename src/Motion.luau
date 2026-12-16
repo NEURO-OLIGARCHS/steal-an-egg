@@ -19,17 +19,48 @@ local function tween(obj,t,props)
     anim:Play()
     return anim
 end
-function F.sound(key,volume,pitch)
-    local sound=Instance.new("Sound")
-    sound.SoundId="rbxassetid://"..C.Sounds[key]
-    sound.Volume=volume or .28
-    local eq=Instance.new("EqualizerSoundEffect",sound)
-    eq.HighGain=-6
-    sound.PlaybackSpeed=pitch or 1
-    sound.Parent=game.SoundService
+-- Preload once. Every one-shot owns its tail, even across a respawn or pickup.
+local effects=Instance.new("SoundGroup",game.SoundService)
+effects.Name="ExpeditionFX"
+local compressor=Instance.new("CompressorSoundEffect",effects)
+compressor.Threshold=-17
+compressor.Ratio=3
+compressor.Attack=.012
+compressor.Release=.18
+local bank={}
+local preload={}
+local lastCue={}
+for key,id in C.Sounds do
+    local source=Instance.new("Sound")
+    source.Name=key
+    source.SoundId="rbxassetid://"..id
+    source.SoundGroup=effects
+    local eq=Instance.new("EqualizerSoundEffect",source)
+    eq.HighGain=key=="alert" and -6 or -13
+    eq.MidGain=-2
+    bank[key]=source
+    table.insert(preload,source)
+end
+task.spawn(function() game.ContentProvider:PreloadAsync(preload) end)
+local function playVoice(sound)
+    sound.Ended:Once(function() sound:Destroy() end)
     sound:Play()
-    Debris:AddItem(sound,9)
-    return sound
+    -- Only reclaim failed loads. A slow or long playing sample may finish naturally.
+    task.delay(15,function()
+        if sound.Parent and (not sound.IsLoaded or not sound.IsPlaying) then sound:Destroy() end
+    end)
+end
+function F.sound(key,volume,pitch)
+    local source=bank[key]
+    if not source then return end
+    local now=os.clock()
+    if now-(lastCue[key] or -1)<.085 then return end
+    lastCue[key]=now
+    local sound=source:Clone()
+    sound.Volume=volume or (key=="coin" and .032 or .077)
+    sound.PlaybackSpeed=pitch or 1
+    sound.Parent=effects
+    playVoice(sound)
 end
 local function part(pos,color,size)
     local t=Instance.new("Part")
@@ -83,14 +114,26 @@ local rubble=sample("Rubble",9125869138,0,.49)
 local shatter=sample("Break",9125392745,.49,1.38)
 task.spawn(function() game:GetService("ContentProvider"):PreloadAsync(mining:GetChildren()) end)
 local motorUntil,nextCrack,nextBreak=0,0,0
-local function strike(snd,volume,pitch)
-    snd:Stop()
+local tails={}
+local function strike(source,volume,pitch)
+    local snd=source:Clone()
+    snd.SoundGroup=effects
+    snd.Parent=mining
     snd.TimePosition=snd.PlaybackRegion.Min
     snd.Volume=volume*rand:NextNumber(.93,1.04)
     snd.PlaybackSpeed=pitch*rand:NextNumber(.96,1.045)
-    snd:Play()
+    tails[snd]=snd.Volume
+    playVoice(snd)
 end
 local function drill(now,dt)
+    for snd,level in tails do
+        if not snd.Parent then
+            tails[snd]=nil
+        else
+            local remaining=(snd.PlaybackRegion.Max-snd.TimePosition)/snd.PlaybackSpeed
+            if remaining<.105 then snd.Volume=level*math.clamp(remaining/.105,0,1)^2 end
+        end
+    end
     if not motor.IsPlaying then return end
     local live=now<motorUntil
     local target=live and .083 or 0
@@ -109,7 +152,7 @@ local function contact(player,point,stage,advanced)
     local now=os.clock()
     if player==p then
         if stage==4 then motorUntil=0 else
-            motorUntil=now+.26
+            motorUntil=now+.34
             if not motor.IsPlaying then
                 motor.Volume=0
                 motor.TimePosition=motor.PlaybackRegion.Min
@@ -123,7 +166,6 @@ local function contact(player,point,stage,advanced)
         if now<nextBreak then return false end
         nextBreak=now+.45
         nextCrack=math.max(nextCrack,now+.35)
-        fracture:Stop()
         strike(shatter,.22*volume,.96)
         strike(rubble,.28*volume,.91)
         return true
@@ -180,24 +222,112 @@ end
 local actors={}
 local guards={}
 local poses={}
-local function note(key,pitch,volume,sustain,fade)
-    local snd=F.sound(key,volume,pitch)
-    local eq=snd:FindFirstChildOfClass("EqualizerSoundEffect")
-    eq.HighGain=-18
-    eq.MidGain=-4
-    task.delay(sustain,function() if snd.Parent then tween(snd,fade,{Volume=0}) end end)
-    Debris:AddItem(snd,sustain+fade+.1)
+-- Tuned wood and plucked strings. Spread the same energy over a longer
+-- resolving phrase for rare finds instead of stacking simultaneous accents.
+local lastReward=-1
+local function reward(grade)
+    local now=os.clock()
+    if now-lastReward<.48 then return end
+    lastReward=now
+    local rare=grade>=3
+    F.sound("pluck",rare and .082 or .108,rare and .84 or 1)
+    task.delay(.125,function() F.sound("wood",rare and .018 or .025,rare and 1.26 or 1.5) end)
+    if rare then
+        task.delay(.32,function() F.sound("pluck",.069,1.68) end)
+        if grade>=5 then
+            task.delay(.52,function() F.sound("wood",.015,2.1) end)
+        end
+    end
 end
 function F.chime(key)
-    local soft=key=="secured"
-    note("pop",soft and .93 or 1.12,.096,.07,.17)
-    task.delay(.103,function() note("spring",soft and 1.2 or 1.42,.066,.09,.21) end)
-    if key=="milestone" then task.delay(.2,function() note("sparkle",1.17,.085,.19,.38) end) end
+    F.sound("tap",.062,.88)
+    task.delay(.11,function() F.sound("wood",.021,key=="secured" and 1 or 1.26) end)
+    if key=="milestone" then task.delay(.29,function() F.sound("pluck",.071,1.5) end) end
 end
 -- Break the shell into curved plates around the authored ellipsoid. The lid and
 -- its crest leave together, side plates carry their spots, and the base cup stays
 -- briefly. Debris runs past the reveal so it overlaps the creature pop.
 local SHELL_X,SHELL_Y=1.69,1.98
+-- Curved, tapered ribbons in world space. Keep the camera under player control.
+local function ribbon(anchor,color,width,fade)
+    local a,b=Instance.new("Attachment",anchor),Instance.new("Attachment",anchor)
+    local beam=Instance.new("Beam")
+    beam.Attachment0=a
+    beam.Attachment1=b
+    beam.FaceCamera=true
+    beam.LightEmission=.84
+    beam.LightInfluence=0
+    beam.Color=ColorSequence.new(hex("fffdf0"),color)
+    beam.Width0=width
+    beam.Width1=0
+    beam.Transparency=NumberSequence.new(fade)
+    beam.Segments=10
+    beam.Parent=anchor
+    return beam,a,b
+end
+local function halo(center,normal,right,radius,color,life,ground)
+    if F.reduced then return end
+    local pivot=part(center,"ffffff")
+    pivot.Transparency=1
+    pivot.Name="HatchHalo"
+    local up=normal:Cross(right).Unit
+    pivot.CFrame=CFrame.fromMatrix(center,right,up,normal)
+    for i=0,3 do
+        local angle=i*math.pi/2
+        local x=V(math.cos(angle),math.sin(angle),0)
+        local y=V(-x.Y,x.X,0)
+        local w=radius*(ground and .083 or .035)
+        local beam,a,b=ribbon(pivot,color,w,.08)
+        a.Axis=y
+        b.Axis=-x
+        a.Position=x*radius*.34
+        b.Position=y*radius*.34
+        beam.CurveSize0=radius*.188
+        beam.CurveSize1=beam.CurveSize0
+        beam.Width1=w*.18
+        tween(a,life,{Position=x*radius})
+        tween(b,life,{Position=y*radius})
+        tween(beam,life,{CurveSize0=radius*.552,CurveSize1=radius*.552,Width0=0,Width1=0})
+    end
+    tween(pivot,life,{CFrame=pivot.CFrame*A(0,0,1.35)})
+    Debris:AddItem(pivot,life+.04)
+end
+local function flare(center,radius,color,strong)
+    if F.reduced then return end
+    local view=workspace.CurrentCamera.CFrame
+    local anchor=part(center,"ffffff")
+    anchor.Name="HatchFlare"
+    anchor.Transparency=1
+    local toward=-view.LookVector
+    anchor.CFrame=CFrame.fromMatrix(center,view.RightVector,view.UpVector,toward)
+    local count=strong and 13 or 5
+    local phase=rand:NextNumber(0,6.28)
+    for i=1,count+4 do
+        local star=i>count
+        local angle=star and (i-count)*math.pi/2 or phase+6.283*i/count
+        local dir=V(math.cos(angle),math.sin(angle),0)
+        local width=radius*(star and .38 or strong and .28 or .2)
+        local beam,a,b=ribbon(anchor,color,0,star and .02 or .16)
+        local depth=V(0,0,star and radius*1.04 or radius*.52)
+        local tip=dir*radius*(star and .83 or rand:NextNumber(1.38,strong and 3.2 or 2.15))
+        a.Position=depth
+        b.Position=depth+tip*.14
+        tween(b,.19,{Position=depth+tip})
+        tween(beam,.07,{Width0=width})
+        task.delay(.075,function()
+            if beam.Parent then
+                tween(beam,.22,{Width0=0})
+                if not star then tween(a,.24,{Position=depth+tip*.98}) end
+            end
+        end)
+    end
+    Debris:AddItem(anchor,.37)
+    halo(center,toward,view.RightVector,radius*(strong and 2.4 or 1.65),color,.48,false)
+end
+local function smooth(x)
+    x=math.clamp(x,0,1)
+    return x*x*(3-2*x)
+end
 local function shatter(egg,cf,stretch,floor,hue,power,scale)
     local reduced=F.reduced
     local rings,sectors=reduced and 3 or 5,reduced and 6 or 10
@@ -243,7 +373,7 @@ local function shatter(egg,cf,stretch,floor,hue,power,scale)
         shard.Material=Enum.Material.SmoothPlastic
         local w=math.max(.18,r*SHELL_X*dp*(stretch.X+stretch.Z)*.5*rand:NextNumber(.9,1.04))
         local h=SHELL_Y*.9*dt*stretch.Y*rand:NextNumber(.92,1.06)
-        shard.Size=V(w,h,thickness)
+        shard.Size=V(w*.55,h*.59,thickness)
         shard.Color=tone(localPos.Y)
         -- A small roll breaks the regular grid into jagged edges.
         shard.CFrame=CFrame.fromMatrix(pos,right,up,n)*A(0,0,rand:NextNumber(-.2,.2))
@@ -326,7 +456,7 @@ local function shatter(egg,cf,stretch,floor,hue,power,scale)
     folder.Parent=workspace
     local gravity=V(0,-58*math.sqrt(scale),0)
     local rest=floor+thickness*.5+.04
-    local life=reduced and .8 or 1.25
+    local life=reduced and .44 or .76
     local function spin(w,dt)
         local m=w.Magnitude
         if m<1e-3 then return CFrame.identity end
@@ -349,7 +479,7 @@ local function shatter(egg,cf,stretch,floor,hue,power,scale)
         while t<life and folder.Parent do
             local dt=math.min(game:GetService("RunService").RenderStepped:Wait(),1/30)
             t+=dt
-            local fade=math.clamp((t-life*.55)/(life*.45),0,1)
+            local fade=.14+.86*smooth((t-.05)/(life-.05))
             for _,q in plates do
                 q.v+=gravity*dt
                 local pos=q.cf.Position+q.v*dt
@@ -455,10 +585,11 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     -- One label counts up to the preselected server result. Intermediate
     -- numbers are animation frames and never trigger additional draws.
     local palette={"fff4c2","86ff86","ffe443","ff9842","c184ff","ff74b6","fff379"}
-    local stage,shown,lastTick=1,1,-1
+    local stage,shown,lastTick,lastSound=1,1,-1,-1
     local exceptional=luck>=50
+    local nextFlare,risen=0,false
     if exceptional then peak=math.max(peak,math.min(2.85,(luck==100 and 2.45 or 2.14)/scale)) end
-    local climbStart=math.max(.65,3.2-.56*math.log(luck,2))
+    local climbStart=math.max(.42,2.4-.68*math.log(luck,2))
     local fortune=hex(palette[1])
     local lastChange=-1
     local away=V()
@@ -497,6 +628,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     light.Brightness=0
     local function ripple(strength)
         if F.reduced then return end
+        halo(base+V(0,.18,0),V(0,1,0),V(1,0,0),4.6*strength*math.sqrt(scale),fortune,.52,true)
         for i=1,14 do
             local angle=i*math.pi/7
             local dir=V(math.cos(angle),0,math.sin(angle))
@@ -521,8 +653,8 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         text.Position=UDim2.fromScale(.5,.5)
     end
     local nextBeat,nextPop=1,1
-    local beats={.08,.785,1.34}
-    local pops={1.85,2.1,2.32,2.51,2.67,2.8,2.91,3.01}
+    local beats={.025,.61,1.23}
+    local pops={.96,1.31,1.61,1.86,2.07,2.24,2.38,2.49}
     local charged=false
     local orbit={}
     if not F.reduced and power>=2 then
@@ -562,46 +694,23 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         core.Transparency=.04
         tween(core,.42,{Size=V(1,1,1)*4.6*grow,Transparency=1})
         Debris:AddItem(core,.45)
-        if not F.reduced then
-            local pillar=part(center,glow:ToHex(),V(.3,2.4*grow,2.4*grow))
-            pillar.Shape=Enum.PartType.Cylinder
-            pillar.CFrame=CF(center)*A(0,0,math.pi/2)
-            local height=(13+power*1.6)*grow
-            tween(pillar,.19,{Size=V(height,1.35*grow,1.35*grow),CFrame=CF(center+V(0,height*.5,0))*A(0,0,math.pi/2)})
-            task.delay(.19,function()
-                if pillar.Parent then
-                    TS:Create(pillar,TweenInfo.new(.34,Enum.EasingStyle.Quad,Enum.EasingDirection.In),
-                        {Size=V(height*1.15,.08,.08),CFrame=CF(center+V(0,height*.575,0))*A(0,0,math.pi/2),Transparency=1}):Play()
-                end
-            end)
-            Debris:AddItem(pillar,.56)
-            local count=math.floor(6+power*1.5)
-            for i=1,count do
-                local angle=math.pi*2*i/count+rand:NextNumber(-.2,.2)
-                local dir=V(math.cos(angle)*.82,.42+(i%2)*.36,math.sin(angle)*.82).Unit
-                local length=(4.2+(i%3)*1.3+power*.5)*grow
-                local ray=part(center,i%2==0 and glow:ToHex() or hue:ToHex(),V(.16,.16,.1)*grow)
-                ray.CFrame=CFrame.lookAt(center,center+dir)
-                tween(ray,.24,{Size=V(.1*grow,.1*grow,length),CFrame=CFrame.lookAt(center+dir*length*.5,center+dir*length)})
-                task.delay(.2,function() if ray.Parent then tween(ray,.26,{Transparency=1}) end end)
-                Debris:AddItem(ray,.5)
-            end
-        end
+        flare(center,grow*2.35,glow,true)
+        halo(base+V(0,.23,0),V(0,1,0),V(1,0,0),7.2*math.sqrt(grow),glow,.72,true)
         ripple(1.45+power*.19)
         burst(center,hue:ToHex(),17+power*4)
         if audible then
-            F.sound("crack",.15,giant and .8 or 1.04+rand:NextNumber(-.04,.05))
-            F.sound("pop",.085,giant and .78 or 1.29)
-            if luck>=5 or mutation>1 then F.sound("sparkle",.065,1+power*.07) end
+            F.sound("crack",.119,giant and .8 or rand:NextNumber(.94,1.02))
+            F.sound("tap",.055,.74)
         end
     end
     while true do
         local now=workspace:GetServerTimeNow()
         if now>=deadline then break end
-        local t=(now-start)/duration
-        local sec=math.clamp(t,0,1)*4
+        -- Extra time for exceptional rolls is spent holding the charged silhouette.
+        local elapsed=math.max(0,now-start)
+        local sec=elapsed<2.45 and elapsed or 2.45+(elapsed-2.45)*1.55/(duration-2.45)
         local previous=stage
-        local u=math.clamp((sec-climbStart)/math.max(.01,3.2-climbStart),0,1)
+        local u=math.clamp((sec-climbStart)/math.max(.01,2.45-climbStart),0,1)
         local value=math.floor(1+(luck-1)*u^1.75+.00001)
         local changed=value~=shown
         if changed then
@@ -611,15 +720,16 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
             fortune=hex(palette[stage])
             if sec-lastTick>.105 or value==luck then
                 lastTick=sec
-                if audible and player==p then note("pop",.9+u*.85,.045+.025*u,.03,.075) end
+                if audible and player==p and sec-lastSound>.21 and math.abs(sec-1.23)>.12 and math.abs(sec-.61)>.12 then
+                    lastSound=sec
+                    F.sound("tap",.035,.76+u*.42)
+                end
             end
             if stage~=previous then
                 lastChange=sec
-                if audible and player==p then note("spring",.85+stage*.13,.072,.07,.17) end
                 if value==luck and exceptional then
                     ripple(2)
                     burst(dot.Position,fortune:ToHex(),luck==100 and 42 or 28)
-                    if audible and player==p then F.sound("rare",.12,luck==100 and 1.16 or 1) end
                 end
             end
         end
@@ -629,13 +739,22 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         local intensity=math.max(stage-1,power*math.clamp((sec-1.82)/1.48,0,1))
         if beats[nextBeat] and sec>=beats[nextBeat] then
             ripple(1.16-nextBeat*.1)
-            if audible and nextBeat>1 and previous==stage then F.sound("spring",.085,.93+nextBeat*.14) end
+            if audible then
+                if nextBeat==1 then
+                    F.sound("air",.052,1.28)
+                else
+                    local pitch=.83+nextBeat*.04+rand:NextNumber(-.02,.02)
+                    F.sound("impact",.18,pitch)
+                    F.sound("tap",.065,pitch*.76)
+                    lastSound=sec
+                end
+            end
             local f=fissures[nextBeat]
             if f then fissure(f[1],f[2],f[3],sec) end
             nextBeat+=1
         end
         if pops[nextPop] and sec>=pops[nextPop] then
-            if audible then F.sound("pop",previous==stage and .044 or .071,.86+nextPop*.105) end
+            if audible and nextPop==6 and sec-lastSound>.16 then F.sound("tap",.049,1.08) end
             if not F.reduced and intensity>=.9 and nextPop%2==0 then
                 local count=math.ceil(2+intensity*1.5)
                 for j=1,count do
@@ -647,42 +766,57 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
                     Debris:AddItem(spark,.56)
                 end
             end
-            if audible and nextPop==4 and (giant or rarity>=4) then F.sound("spring",.08,giant and .69 or 1.55) end
             local f=splits[nextPop]
             if f and not breakAt then
                 fissure(f[1],f[2],f[3],sec)
-                if audible and not F.reduced then strike(fracture,.05,1.25+nextPop*.03) end
+                if audible and nextPop==3 then F.sound("crack",.051,1.09) end
             end
             nextPop+=1
         end
         local jump,squash=0,0
         for i,b in beats do
-            local u=(sec-b)/(({.705,.555,.46})[i])
+            local u=(sec-b)/(({.585,.62,.47})[i])
             if u>=0 and u<1 then
-                jump=4*u*(1-u)*(1.55-i*.23)
+                jump=4*u*(1-u)*(2.54-i*.43)*math.sqrt(scale)
                 squash=math.sin(math.pi*u)*.18-.27*math.exp(-u*14)-.21*math.exp((u-1)*15)
             end
         end
-        local build=math.clamp((sec-1.82)/1.32,0,1)
-        local flash=math.clamp((sec-3.42)/.28,0,1)
-        local charge=math.clamp((sec-2.25)/.8,0,1)
-        local hue=fortune:Lerp(accent,charge*.86)
-        if mutation==5 then hue=hue:Lerp(Color3.fromHSV((sec*.53)%1,.74,1),charge) end
-        local swell=build*build*(3-2*build)
-        local grow=scale*math.min(peak,1+.045*beat+swell*(peak-1)+math.sin(sec*17)*build*.036-.13*flash)
-        -- Wind-up: the shell crouches and trembles just before it bursts.
-        local windup=math.clamp((sec-3.38)/.32,0,1)^2
-        local stretch=V(1-squash*.52+.09*windup,1+squash-.15*windup,1-squash*.52+.09*windup)*grow
-        local tilt=math.sin(sec*10)*.13*(1-build)+math.sin(sec*41)*.066*build+math.sin(sec*67)*.085*windup
-        local jitter=F.reduced and V() or V(math.sin(sec*83),0,math.cos(sec*71))*.05*windup*grow
-        local cf=CF(base+away*swell+jitter+V(0,2*stretch.Y+jump+build*(exceptional and 1.65 or .43)+.55*math.max(0,1-sec*10),0))*A(0,.17*id+math.sin(sec*4)*.24,F.reduced and 0 or tilt)
+        local build=smooth((sec-.64)/2.16)
+        local charge=smooth((sec-2.28)/.52)
+        local hold=math.clamp((sec-2.75)/1.07,0,1)
+        local flash=smooth((sec-3.68)/.14)
+        local hue=fortune:Lerp(accent,.24+.65*charge)
+        if luck>=5 then
+            hue=hue:Lerp(hex("ff52ce"),smooth((sec-1.42)/.55))
+            hue=hue:Lerp(hex("24eaff"),smooth((sec-2.25)/.29))
+        end
+        if mutation==5 then hue=hue:Lerp(Color3.fromHSV((sec*.31)%1,.74,1),.26*charge) end
+        local swell=.34*smooth((sec-.54)/.38)+.32*smooth((sec-1.28)/.37)+.34*smooth((sec-1.96)/.43)
+        local windup=smooth((sec-3.42)/.28)*(1-flash)
+        local grow=scale*(1+swell*(peak-1)+.054*beat+.045*math.sin(hold*math.pi*5)*charge-.15*windup+.085*flash)
+        local stretch=V(1-squash*.48+.11*windup,1+squash-.19*windup,1-squash*.48+.11*windup)*grow
+        local tilt=math.sin(sec*9.3)*(.17-.1*charge)+math.sin(sec*42)*.045*build*(1-windup)
+        local lift=smooth((sec-1.8)/.85)*(exceptional and 1.48 or .68)
+        local cf=CF(base+away*swell+V(0,2*stretch.Y+jump+lift+.34*math.max(0,1-sec*10),0))*
+            A(0,.17*id+sec*.87+build*2.7,F.reduced and 0 or tilt)
+        if not breakAt and sec>=2.44 and sec<3.69 and now>=nextFlare then
+            nextFlare=now+(exceptional and .315 or .41)
+            flare(cf.Position,grow*1.95,hue,false)
+        end
+        if not risen and sec>=2.45 then
+            risen=true
+            if audible then F.sound("air",.088,.97) end
+        end
         last={cf,stretch,grow,hue}
         if not breakAt then
             for _,q in ref do
                 local v=q[1]
                 v.Size=q[2]*stretch
                 v.CFrame=cf*CF(q[3]*stretch)*q[4]
-                v.Color=q[5]:Lerp(hue,build*(v.Name=="Speckle" and .14 or .55)):Lerp(hex("fffee8"),flash*.82)
+                local heat=F.reduced and .35 or .82
+                local blend=build*(v.Name=="Speckle" and .18 or .56)
+                v.Color=q[5]:Lerp(hue,blend+(1-blend)*charge*heat):Lerp(hex("fffee8"),flash*heat)
+                if charge>.72 and not F.reduced and v.Name=="Scale" then v.Material=Enum.Material.Neon end
             end
         end
         if build>0 then
@@ -718,13 +852,14 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
             text.Size=UDim2.fromOffset(width,math.min(32+build*5,view.Y*.075))
             text.Position=UDim2.fromOffset(math.clamp(projected.X,width/2,view.X-width/2),math.max(math.min(161,view.Y*.28),projected.Y))
         end
+        if breakAt then text.Visible=false end
         light.Color=hue
         light.Range=12+intensity*2
         light.Brightness=F.reduced and 0 or build*(.62+intensity*.26)+flash*(1.9+intensity*.38)+beat*.37
         if charged then light.Brightness=F.reduced and 0 or (2.6+intensity*.45)*math.exp(-(sec-charged)*5.5) end
         gui.Size=UDim2.fromOffset(149+build*23,29+build*6)
         text.TextColor3=fortune:Lerp(hex("ffffff"),beat*.68)
-        if not charged and sec>=3.7 then
+        if not charged and now>=deadline-.155 then
             charged=sec
             crack(cf,stretch,grow,hue,power)
         end
@@ -737,7 +872,6 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     if screen then F.hatchLabels[text]=nil screen:Destroy() end
     dot:Destroy()
     egg:Destroy()
-    if audible then F.sound("hatch",.105,giant and .82 or 1.08+power*.035) end
 end
 function F.gain(amount,level)
     local root=p.Character and p.Character.PrimaryPart
@@ -1041,10 +1175,25 @@ local function register(m)
         local mut=m:GetAttribute("Mutation")
         local grade=math.max(spec[4],mut>1 and mut+1 or 1)
         local tint=mut>1 and C.Mutations[mut][3] or C.Colors[grade]
+        if m:GetAttribute("Fresh") and not F.reduced then
+            local existing=m:FindFirstChildOfClass("Highlight")
+            local glow=existing or Instance.new("Highlight",m)
+            local target={FillColor=glow.FillColor,FillTransparency=existing and glow.FillTransparency or 1,
+                OutlineColor=glow.OutlineColor,OutlineTransparency=existing and glow.OutlineTransparency or 1}
+            glow.DepthMode=Enum.HighlightDepthMode.Occluded
+            glow.FillColor=hex("fffdeb")
+            glow.FillTransparency=.04
+            glow.OutlineColor=hex(tint)
+            glow.OutlineTransparency=0
+            TS:Create(glow,TweenInfo.new(.43,Enum.EasingStyle.Sine),target):Play()
+            if not existing then Debris:AddItem(glow,.46) end
+            halo(initial.Position, -workspace.CurrentCamera.CFrame.LookVector,
+                workspace.CurrentCamera.CFrame.RightVector,4.7+grade*.34,hex(tint),.52,false)
+        end
         burst(initial.Position,tint,6*grade)
-        if grade>=3 then F.sound("rare",.14,1+grade*.035) end
+        if m:GetAttribute("Fresh") then reward(grade) end
         if grade>=5 then
-            task.delay(.32,function() burst(initial.Position+V(0,1,0),"ffda62",29) F.sound("sparkle",.15) end)
+            task.delay(.32,function() burst(initial.Position+V(0,1,0),"ffda62",29) end)
         end
     end
     m.Destroying:Once(function() poses[m]=nil end)
@@ -1054,7 +1203,7 @@ function F.pet(player,m)
     if not pose then return end
     pose.happy=os.clock()+1.4
     burst(m:GetPivot().Position,"ff88c8",14)
-    if player==p then F.sound("pop",.15,1.3) end
+    if player==p then F.sound("tap",.061,.92) end
     local a=actors[player]
     if a and not a.id and not a.stowed then
         a.petStart=os.clock()
@@ -1259,7 +1408,12 @@ function F.step(dt)
             hop+=math.abs(math.sin(t*3))*.22
             nod+=math.max(0,math.sin(t*1.3))^8*.24
         end
-        if age<.5 then m:ScaleTo(pose.scale*(.2+.8*math.min(1,age*3)+.15*math.sin(age*math.pi*2)))
+        if age<.5 then
+            local growth=.2+.8*math.min(1,age*3)+.15*math.sin(age*math.pi*2)
+            if m.Parent==W.Hatchlings and m:GetAttribute("Fresh") then
+                growth=.58+.42*smooth(age/.19)+.13*math.sin(math.pi*smooth(age/.43))
+            end
+            m:ScaleTo(pose.scale*growth)
         elseif not pose.finished then m:ScaleTo(pose.scale) pose.finished=true end
         local center=pose.base
         if m:GetAttribute("Home") then

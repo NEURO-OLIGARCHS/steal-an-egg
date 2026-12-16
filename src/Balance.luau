@@ -60,16 +60,16 @@ function C.reveal(a,luck)
     local rarity=C.Animals[a[1]][4]
     local power=math.clamp(math.max(rarity-1,(a[2]-1),a[3]==4 and 4 or a[3]==3 and 1 or 0,math.log(luck or 1,2)),0,5)
     local tint=a[2]>1 and C.Mutations[a[2]][3] or (rarity==1 and "ffbf52" or C.Colors[rarity])
-    return C.Hatch,power,tint
+    return C.Hatch+((luck or 1)>=25 and 1.85 or 0),power,tint
 end
 C.PenX={-46,46,-139,139}
 C.Plaza={width=392,depth=280}
 C.RanchBounds=Vector2.new(31.5,25)
 C.BagLimit=48
 C.Mutations={{"",1,"ffffff",0},{"Golden",2,"ffcc24",500},{"Crystal",3,"54faff",170},{"Sakura",4,"ff85b4",65},{"Rainbow",6,"ce6cff",15}}
-C.Sounds={spring=2772396665,breakRock=102760501381978,pop=109359226723492,hatch=72644163309528,
-    alert=9120040597,coin=135483737426662,sparkle=132381858621446,upgrade=112485797063762,whoosh=132163823091536,
-    crack=9113959343,rare=1841209502}
+C.Sounds={impact=9119319842,tap=9120917813,air=9113070119,wood=85627339784091,pluck=98343299757051,
+    alert=9120040597,breakRock=102760501381978,whoosh=132163823091536,crack=9113959343,
+    pop=9120917813,coin=85627339784091}
 C.Runes = {
     {"Bedrock","Power",2,"+30% damage • Echo every 4th hit",30,3},
     {"Overdrive","Energy",3,"+20% drill rate",22,3},
