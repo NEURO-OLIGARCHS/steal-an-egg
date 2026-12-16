@@ -7,6 +7,7 @@ local Models={}
 local busy=false
 local petMeshes=content:FindFirstChild("PetMeshes")
 local petArt=require(content.PetArt)
+local readyPets=library.RanchPets
 local petCache={}
 local petJoints=setmetatable({},{__mode="k"})
 local idlePetLimit=1
@@ -81,7 +82,7 @@ function Models.clone(key,portrait)
     local module=content.Sculptures:FindFirstChild(key)
     local rigged=content.Rigs:FindFirstChild(key)~=nil
     local pet=petMeshes and petMeshes:FindFirstChild(key)
-    if not module and not rigged and not pet and not petArt.has(key) then
+    if not module and not rigged and not pet and not petArt.has(key) and not readyPets:FindFirstChild(key) then
         local source=portrait and library.Portraits:FindFirstChild(key) or library[key]
         return source:Clone()
     end
@@ -117,6 +118,38 @@ function Models.attach(m)
     end
     local pet=petMeshes and petMeshes:FindFirstChild(key)
     local guardian=m:GetAttribute("Zone") and m:GetAttribute("State")
+    local template=not guardian and readyPets:FindFirstChild(key)
+    if template then
+        local bounds=m:FindFirstChild("Bounds")
+        if not bounds then return end
+        local model=template:Clone()
+        model.Name="Sculpt"
+        model:ScaleTo(bounds.Size.Y/template:GetAttribute("PetHeight"))
+        model:PivotTo(bounds.CFrame)
+        local joints={}
+        for _,v in model:GetDescendants() do
+            if v:IsA("MeshPart") then
+                Models.finish(v,m:GetAttribute("Mutation"))
+            elseif v:IsA("Bone") then
+                local name=v.Name:gsub("_","")
+                local wing=name:match("^Wing[LR]1?$")
+                if wing or name:match("^Leg[FB]?[LR]$") or name:match("^UpperLeg[LR]$")
+                    or name:match("^Thigh[LR]$") or name:match("Leg[LR]Upper$") or name:match("^%a+Leg[LR]$") and not name:find("Lower") then
+                    local side=name:find("L1?$") or name:find("LUpper$")
+                    local back=name:find("Back") or name:find("LegB")
+                    local axis=wing and Vector3.zAxis or Vector3.xAxis
+                    table.insert(joints,{bone=v,wing=wing,side=(side and 1 or -1)*(back and -1 or 1),
+                        axis=v.WorldCFrame:VectorToObjectSpace(bounds.CFrame:VectorToWorldSpace(axis))})
+                end
+            end
+        end
+        model.Parent=m
+        if #joints>0 then
+            petJoints[m]=joints
+            m.Destroying:Once(function() petJoints[m]=nil end)
+        end
+        return
+    end
     if not guardian and (petArt.has(key) or pet) then
         local entry=resolvePet(key,pet)
         local bounds=m:FindFirstChild("Bounds")
@@ -166,12 +199,17 @@ function Models.posePet(m,flap,step)
     local bounds=m.Bounds
     local frame,height=bounds.CFrame,bounds.Size.Y
     for _,joint in joints do
+        if joint.bone then
+            joint.bone.Transform=CFrame.fromAxisAngle(joint.axis,(joint.wing and flap or step)*joint.side)
+            continue
+        end
         local turn=joint.wing and CFrame.Angles(0,0,flap*joint.side) or CFrame.Angles(step*joint.side,0,0)
         joint.part.CFrame=frame*CFrame.new(joint.pivot*height)*turn
             *CFrame.new((joint.center-joint.pivot)*height)
     end
 end
 function Models.warm(key)
+    if readyPets:FindFirstChild(key) then return end
     if content.Rigs:FindFirstChild(key) then require(content.Rig).warm(key) return end
     if content.Sculptures:FindFirstChild(key) then resolve(key) end
 end

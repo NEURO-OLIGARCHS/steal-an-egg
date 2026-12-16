@@ -972,7 +972,7 @@ local function actor(player,root,h)
     local height=2.85*C.Sizes[sizeId][2]
     if id then
         model:ScaleTo(height/model:GetExtentsSize().Y)
-        for _,part in model:GetChildren() do
+        for _,part in model:GetDescendants() do
             if part:IsA("BasePart") and part.Name~="Bounds" then Models.finish(part,player:GetAttribute("Variant")) end
         end
     end

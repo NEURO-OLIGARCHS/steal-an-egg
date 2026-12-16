@@ -1,5 +1,64 @@
 # Asset catalog
 
+## Live ranch imports
+
+ReplicatedStorage.Library.RanchPets contains 39 free ValorDoesRB Creator Store models for use in Roblox. Templates use the stable asset keys below. The client attaches them to the existing bounds, with the original guardian branch kept separate. The remaining 27 biome slots retain their previous visuals. Older Blender exports and CC0 adaptations below are historical sources. No active biome relies on Quaternius geometry.
+
+| Zone | ID | Key | Display | Creator Store |
+| --- | --- | --- | --- | --- |
+| 1 | 44 | Sproutback | Vineclaw | [Pet_ToxicTiger](https://create.roblox.com/store/asset/104991865016086) |
+| 1 | 45 | Pinecrest | Pinecrest | [Pet_TitanChicken](https://create.roblox.com/store/asset/110748527611090) |
+| 1 | 16 | Emberjaw | Emberjaw | [Pet_InfernoRaptor](https://create.roblox.com/store/asset/80149366692528) |
+| 2 | 46 | Bellcap | Sporechick | [Pet_AlienChicken](https://create.roblox.com/store/asset/108427737408090) |
+| 2 | 47 | Jellyblink | Jellyblink | [ToxicAxolotl](https://create.roblox.com/store/asset/138817245456102) |
+| 2 | 48 | Honeybuzz | Sugarwing | [Pet_GiantBabyAuroraDragon](https://create.roblox.com/store/asset/85212731059010) |
+| 2 | 49 | Pricklepop | Bramblefang | [Pet_Tiger_EvilTwin](https://create.roblox.com/store/asset/125633107922625) |
+| 2 | 18 | Grumble | Grumble | [Pet_MutantYeti](https://create.roblox.com/store/asset/137760669465908) |
+| 3 | 50 | Thimblewool | Snowplush | [BabyYeti](https://create.roblox.com/store/asset/124405586975028) |
+| 3 | 51 | ButtonSnout | Buttonbeak | [BabyChicken](https://create.roblox.com/store/asset/124581140838701) |
+| 3 | 52 | Patchpup | Patchstripe | [BabyTiger](https://create.roblox.com/store/asset/113853185006591) |
+| 3 | 53 | Starstitch | Starstitch | [BabyKitsune](https://create.roblox.com/store/asset/123242933522374) |
+| 4 | 39 | Veilwhisp | Veiltail | [RecalledKitsune](https://create.roblox.com/store/asset/91075264879200) |
+| 4 | 40 | Bonekeeper | Void Warden | [VoidWarden](https://create.roblox.com/store/asset/130598349362789) |
+| 4 | 41 | BrineHex | Brine Hex | [FutureKraken](https://create.roblox.com/store/asset/99355615443564) |
+| 4 | 22 | CountPeep | Void Drake | [VoidDragonPET](https://create.roblox.com/store/asset/122350444846501) |
+| 5 | 54 | Gaugekeeper | Visorclaw | [FutureTiger](https://create.roblox.com/store/asset/102276343681702) |
+| 5 | 55 | RivetRover | Rivet Rex | [ExtinctionTRex](https://create.roblox.com/store/asset/85174057488571) |
+| 5 | 56 | Kilnheart | Kilnheart | [ContainmentGorilla](https://create.roblox.com/store/asset/140489519568183) |
+| 5 | 57 | Pressmaster | Pressmaster | [Boss_Area51Guardian_Active](https://create.roblox.com/store/asset/126789806828847) |
+| 5 | 24 | Twizzle | Servo | [FutureYeti](https://create.roblox.com/store/asset/91424226166450) |
+| 6 | 59 | NimbusRunner | Nimbus Runner | [Pet_ForgottenGuardian_Restored](https://create.roblox.com/store/asset/109432965160831) |
+| 6 | 61 | Moonclaw | Twinfin | [Pet_TwoHeadedShark](https://create.roblox.com/store/asset/96719823089847) |
+| 6 | 26 | Orione | Orione | [FutureAngel](https://create.roblox.com/store/asset/136946459359156) |
+| 7 | 64 | OchreJack | Ochre King | [Pet_GorillaKing_EvilTwin](https://create.roblox.com/store/asset/115429939366180) |
+| 7 | 29 | Scarabold | Duskstinger | [BlackoutScorpion](https://create.roblox.com/store/asset/113979775451191) |
+| 8 | 67 | Bergkin | Frosttusk | [FrostboundMammoth](https://create.roblox.com/store/asset/79612244033268) |
+| 8 | 69 | FrostRing | Frostling | [BabyIceDragon](https://create.roblox.com/store/asset/108563601936129) |
+| 8 | 31 | Yetiny | Yetiny | [Pet_FrozenVoidYeti](https://create.roblox.com/store/asset/86239991698917) |
+| 9 | 32 | Gildfin | Aureon | [Pet_OwnerPet](https://create.roblox.com/store/asset/98922135467639) |
+| 9 | 70 | AtriumColt | Atrium Colt | [Pet_Unicorn_EvilTwin](https://create.roblox.com/store/asset/122533362141847) |
+| 9 | 73 | AtriumWarden | Atrium Warden | [Pet_MirrorGuardian](https://create.roblox.com/store/asset/92215990599678) |
+| 10 | 74 | PixelBoar | Voltbreaker | [Pet_ElementalYeti](https://create.roblox.com/store/asset/138430273638792) |
+| 10 | 75 | PulseRelay | Pulse Relay | [Pet_GlitchedCursedMonarch](https://create.roblox.com/store/asset/90389364741117) |
+| 10 | 76 | HexHopper | Hexshell | [FutureTurtle](https://create.roblox.com/store/asset/92486601313469) |
+| 11 | 78 | TopazImp | Topaz Prince | [BabyGorillaKing](https://create.roblox.com/store/asset/86101902714930) |
+| 11 | 79 | Mintminder | Mintcrest | [Pet_OwnerChicken](https://create.roblox.com/store/asset/110476700847523) |
+| 11 | 81 | ObsidianHound | Obsidian Rex | [Pet_ObsidianRex_EvilTwin](https://create.roblox.com/store/asset/105415565875912) |
+| 11 | 37 | Jadetusk | Crownstripe | [Pet_BillionaireTiger](https://create.roblox.com/store/asset/130409570097084) |
+
+## Approved Studio samples
+
+Six free Creator Store models by ValorDoesRB are staged in ServerStorage.PetReview, outside the live roster. Use within Roblox under the [Creator Store terms](https://en.help.roblox.com/hc/en-us/articles/21308223046932-Creator-Store-Terms). No external redistribution rights assumed. Review order runs left to right, then top to bottom in reviews/PetReview-front.jpg and reviews/PetReview-back.jpg.
+
+| Order | Original model | Store triangles |
+| --- | --- | --- |
+| 1 | [Pet_InfernoRaptor](https://create.roblox.com/store/asset/80149366692528) | 7656 |
+| 2 | [Pet_FrozenVoidYeti](https://create.roblox.com/store/asset/86239991698917) | 9472 |
+| 3 | [Pet_ForgottenGuardian_Restored](https://create.roblox.com/store/asset/109432965160831) | 9272 |
+| 4 | [FrostboundMammoth](https://create.roblox.com/store/asset/79612244033268) | 7928 |
+| 5 | [Pet_BillionaireTiger](https://create.roblox.com/store/asset/130409570097084) | 12460 |
+| 6 | [Pet_ObsidianRex_EvilTwin](https://create.roblox.com/store/asset/105415565875912) | 6136 |
+
 ## Wickwing art pilot
 
 Wickwing is an original Blender sculpt with a layered face and expressive eyes, embossed wing panels, bronze lantern and baked vertex colours. See `CreaturePipeline/creatures/wickwing.py` and `wickwing.blend`. The two wing sections use the shared ranch motion.

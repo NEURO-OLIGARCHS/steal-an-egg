@@ -740,6 +740,66 @@ for _,k in {"Revision","Bag","DrillSet","Tier","Trail","Selected","Danger","Offe
     p:GetAttributeChangedSignal(k):Connect(refresh)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
+if game:GetService("RunService"):IsStudio() then
+    local panel=create("Frame",canvas,{Name="StudioPanel",Visible=false,Active=true,ZIndex=30,
+        AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-16,.5,0),Size=offset(340,294)})
+    finish(panel,"39315d")
+    local function caption(text,x,y,w,h,tint)
+        local t=label(panel,text,0,0,1,1,tint)
+        t.Position=offset(x,y)
+        t.Size=offset(w,h)
+        return t
+    end
+    local function field(name,y,w,placeholder)
+        local box=create("TextBox",panel,{Name=name=="Spawn" and "Species" or name,Position=offset(16,y),Size=offset(w,38),
+            BackgroundColor3=hex("201c39"),BorderSizePixel=0,Text="",PlaceholderText=placeholder,
+            ClearTextOnFocus=false,Font=Enum.Font.GothamMedium,TextSize=16,TextColor3=hex("ffffff"),
+            PlaceholderColor3=hex("c8c0db")})
+        create("UICorner",box,{CornerRadius=UDim.new(0,8)})
+        box.FocusLost:Connect(function(enter)
+            if enter then signal:FireServer("Studio",name,name=="Speed" and tonumber(box.Text) or box.Text) end
+        end)
+        return box
+    end
+    local function control(text,x,y,w,color,callback)
+        local b=button(panel,text,color,offset(x,y),offset(w,36),callback)
+        return label(b,text,.04,.18,.92,.64)
+    end
+    function U.toggleStudio()
+        panel.Visible=not panel.Visible
+        if not panel.Visible then
+            local focus=game:GetService("UserInputService"):GetFocusedTextBox()
+            if focus and focus:IsDescendantOf(panel) then focus:ReleaseFocus() end
+        end
+    end
+    caption("Studio  •  F4",16,12,146,26,"ffe576")
+    control("×",289,9,35,"cd4875",U.toggleStudio)
+    caption("Walk speed",16,49,102,18)
+    local speed=field("Speed",73,124,"Studs/s")
+    control("Apply",151,74,79,"3788de",function()
+        signal:FireServer("Studio","Speed",tonumber(speed.Text))
+    end)
+    control("Reset",241,74,83,"7661c2",function()
+        speed.Text=""
+        signal:FireServer("Studio","Speed",false)
+    end)
+    local toggle=control("One-hit mining",16,125,308,"7052b8",function()
+        signal:FireServer("Studio","OneHit")
+    end)
+    local function updateToggle()
+        local on=p:GetAttribute("StudioOneHit")
+        toggle.Text="One-hit mining  •  "..(on and "ON" or "OFF")
+        toggle.TextColor3=hex(on and "83ff94" or "ffffff")
+    end
+    updateToggle()
+    p:GetAttributeChangedSignal("StudioOneHit"):Connect(updateToggle)
+    caption("Pet species",16,174,102,18)
+    local species=field("Spawn",199,204,"e.g. Frosttusk")
+    control("Spawn",231,200,93,"27ae81",function()
+        signal:FireServer("Studio","Spawn",species.Text)
+    end)
+    U.studioStatus=caption("Temporary session • No saves",14,252,312,21,"ffefac")
+end
 resize()
 refresh()
 money()

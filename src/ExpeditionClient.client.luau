@@ -327,6 +327,11 @@ U.action.InputBegan:Connect(function(input)
 end)
 U.action.Activated:Connect(function() held=false end)
 Input.InputBegan:Connect(function(key,consumed)
+    if Run:IsStudio() and key.KeyCode==Enum.KeyCode.F4 then
+        held=false
+        U.toggleStudio()
+        return
+    end
     if consumed then return end
     if key.KeyCode==Enum.KeyCode.Q or key.KeyCode==Enum.KeyCode.ButtonY then U.secondary() return end
     if key.KeyCode==Enum.KeyCode.E or key.KeyCode==Enum.KeyCode.ButtonX then interact()
@@ -339,6 +344,7 @@ Input.InputEnded:Connect(function(key)
 end)
 Input.WindowFocusReleased:Connect(function() held=false end)
 signal.OnClientEvent:Connect(function(event,a,b,...)
+    if Run:IsStudio() and event=="Studio" then U.studioStatus.Text=a return end
     if event=="Discovery" then U.discover(a)
     elseif event=="Pet" then F.pet(a,b)
     elseif event=="Bounce" and a==p then
@@ -814,6 +820,12 @@ local function frame(dt)
             hint=nextTier and (nextTier[1].." drill  •  $"..N.fmt(nextTier[3]).."  |  Train for speed") or "Seek a Starfall Egg!"
         else
             guide(root,V(1,2,-10))
+        end
+    end
+    if Run:IsStudio() and pos.Z>=0 and not carry and not onBelt then
+        local loose=nearest(W.Hatchlings,pos,9.7)
+        if loose and loose:GetAttribute("StudioSpawn") then
+            active="Pick" subject=loose
         end
     end
     updateRoute(pos,arrow.Visible and routeGoal or nil,dt)

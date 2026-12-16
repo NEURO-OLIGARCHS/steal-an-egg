@@ -34,13 +34,16 @@ local function character(p)
     local root=char and char:FindFirstChild("HumanoidRootPart")
     if h and root and h.Health>0 then return root,h end
 end
+local function movementSpeed(s,d)
+    return s.testSpeed or (s.slow and C.StartSpeed or C.walk(d.Speed,d.Runes[3]))
+end
 local function stats(p,state)
     local d=state.profile.data
     if N.less(d.Peak,d.Cash) then d.Peak=d.Cash end
     local income="0"
     for _,a in d.Animals do income=N.add(income,C.rate(a)) end
     state.income=N.scale(income,100+d.Runes[4]*35,100)
-    state.speed=state.slow and C.StartSpeed or C.walk(d.Speed,d.Runes[3])
+    state.speed=movementSpeed(state,d)
     state.power=N.scale(C.Drills[d.Tier][2],100+d.Runes[1]*30,100)
     state.revision=(state.revision or 0)+1
     p:SetAttribute("Revision",state.revision)
@@ -240,6 +243,7 @@ local function spawnAnimal(a,pos,zone,owner,finder)
     task.delay(C.Lifetime,function()
         if loose[m] then loose[m]=nil m:Destroy() end
     end)
+    return m
 end
 local refill=table.create(#C.Zones,0)
 local function occupiedSites(zone)
@@ -284,6 +288,7 @@ local function mine(p,s,root,m)
         if echo then damage=N.scale(damage,100+C.Echo.bonus,100) end
     end
     local current=m:GetAttribute("HP")
+    if s.oneHit then damage=current end
     local hp=N.less(damage,current) and N.sub(current,damage) or "0"
     m:SetAttribute("HP",hp)
     local id,zone=m:GetAttribute("Kind"),m:GetAttribute("Zone")
@@ -306,14 +311,19 @@ local function mine(p,s,root,m)
     refill[zone]=deadline+C.Refill/(C.Nodes-1)
     task.delay(deadline-clock(),restore,starter,zone)
 end
+local secure
 local function pick(p,s,root,m)
     local info=loose[m]
-    if not info or s.carry or s.selected>0 or clock()>=info.untilTime or root.Position.Z>=0 or (root.Position-info.pos).Magnitude>10 then return end
+    if not info or s.carry or s.selected>0 or clock()>=info.untilTime or (root.Position-info.pos).Magnitude>10 then return end
+    if root.Position.Z>=0 and not info.testSpawn then return end
     if info.owner and info.owner~=p and clock()<info.release then return end
     if #s.profile.data.Bag>=C.BagLimit then notify(p,"Pack full • Place or trade in a pet","pop") return end
     loose[m]=nil
     m:Destroy()
     s.carry=info.animal
+    if info.testSpawn and root.Position.Z>=0 then
+        return secure(p,s)
+    end
     s.zone=info.zone
     s.deadline=clock()+C.Grace
     p:SetAttribute("CarrySize",info.animal[3])
@@ -322,7 +332,7 @@ local function pick(p,s,root,m)
     p:SetAttribute("Carry",info.animal[1])
     signal:FireAllClients("Alert",info.zone,p)
 end
-local function secure(p,s)
+function secure(p,s)
     local d=s.profile.data
     local a=s.carry
     table.insert(d.Bag,a)
@@ -479,8 +489,46 @@ local function bounce(root,speed)
         if root.Parent and root:CanSetNetworkOwnership() then root:SetNetworkOwnershipAuto() end
     end)
 end
+local function studioAction(p,s,command,value)
+    if clock()<(s.nextTest or 0) then return end
+    s.nextTest=clock()+.1
+    local function reply(text)
+        signal:FireClient(p,"Studio",text)
+    end
+    if command=="Speed" then
+        if value~=false and (type(value)~="number" or not (value>0 and value<=1000)) then
+            return reply("Enter a speed above 0 and up to 1000.")
+        end
+        s.testSpeed=value or nil
+        stats(p,s)
+        return reply(value and "Speed set to "..value or "Normal speed restored.")
+    elseif command=="OneHit" then
+        s.oneHit=not s.oneHit
+        p:SetAttribute("StudioOneHit",s.oneHit)
+        return reply(s.oneHit and "One hit breaks any rock." or "Normal mining restored.")
+    elseif command=="Spawn" and type(value)=="string" and #value<=80 then
+        local root=character(p)
+        if not root then return reply("Wait for your character.") end
+        local query=value:lower():gsub("%s+","")
+        for id,pet in C.Animals do
+            if pet[2]:lower():gsub("%s+","")==query or pet[1]:lower()==query then
+                local pos=root.Position+root.CFrame.LookVector*6
+                local zone=math.clamp(1+math.floor(-pos.Z/C.Depth),1,#C.Zones)
+                local m=spawnAnimal({id,1,2,false,""},V(pos.X,0,pos.Z),zone,p)
+                loose[m].testSpawn=true
+                m:SetAttribute("StudioSpawn",true)
+                return reply("Spawned "..pet[2]..".")
+            end
+        end
+        return reply("Unknown species. Check the name.")
+    end
+end
 signal.OnServerEvent:Connect(function(p,action,arg,revision)
     local s=states[p]
+    if action=="Studio" then
+        if Run:IsStudio() and s and not s.profile.closing then studioAction(p,s,arg,revision) end
+        return
+    end
     if not s or s.profile.closing or clock()-s.lastRequest<.052 then return end
     s.lastRequest=clock()
     local root=character(p)
@@ -604,7 +652,7 @@ local function train(p,s,dt,h)
     local amount=N.scale(raw,1,100)
     d.Carryover=tonumber(raw:sub(-2))%100
     addSpeed(p,d,amount)
-    s.speed=s.slow and C.StartSpeed or C.walk(d.Speed,d.Runes[3])
+    s.speed=movementSpeed(s,d)
     h.WalkSpeed=s.speed
     p:SetAttribute("Speed",d.Speed)
     p:SetAttribute("Effective",s.speed)

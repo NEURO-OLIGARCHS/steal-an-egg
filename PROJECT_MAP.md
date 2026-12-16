@@ -8,6 +8,7 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | Content.Creatures, Calendar | Permanent species registry and scheduled events |
 | Content.Models, Sculpt, Sculptures, PetMeshes | Mesh loading, painted sculpts, licensed pet mesh adaptations and lightweight pet joints |
 | ReplicatedStorage.Library | Curated meshes, portraits, mineral models, icons and scenery |
+| ReplicatedStorage.Library.RanchPets | Ready-made pet templates keyed by stable creature asset name. Models.attach uses these before earlier pet art for non-guardians |
 | ReplicatedStorage.Amount, Balance | Decimal arithmetic, phases, prices and content registration |
 | ReplicatedStorage.Specimens, EggArt, RanchStyle, Cutter | Actors, deposits and shells, free placement and drill visuals. Cutter builds drills procedurally, except Blender-authored ones |
 | ReplicatedStorage.Content.ToolMesh, Tools | Bakes exported Blender drill data (tools/ExportDrill.py: Bumble, Surge) into MeshParts, ParticleEmitters and a PointLight |
