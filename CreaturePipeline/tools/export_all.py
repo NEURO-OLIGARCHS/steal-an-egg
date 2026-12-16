@@ -82,7 +82,7 @@ def collect(arm):
     return meta, groups, (low + high) / 2, high - low
 
 
-def group_modules(name, groups, center, rel):
+def group_modules(name, groups, center, rel, flat=False):
     """Serialise groups (largest first) into modules no bigger than module_chars."""
     limit = PRESET["module_chars"]
     modules, cur, size = [], [], 0
@@ -95,11 +95,17 @@ def group_modules(name, groups, center, rel):
         c = (lo + hi) / 2
         pid = g["bone"] + ("_Glow" if g["cls"] == "glow" else "")
         mat = "Neon" if g["cls"] == "glow" else "SmoothPlastic"
+        triangles = g["tris"]
+        if flat:
+            compact = ((a[0], b[0], c[0], a[1], a[2]) for a, b, c in zip(triangles[::3], triangles[1::3], triangles[2::3]))
+            indices = ",".join("%d,%d,%d,%d,%d" % t for t in compact)
+        else:
+            indices = ",".join("%d,%d,%d" % t for t in triangles)
         text = ['    {id="%s",bone="%s",material="%s",center={%s},' % (pid, g["bone"], mat, ",".join(fmt(x) for x in c)),
                 "     v={%s}," % ",".join(fmt(x) for p in pts for x in (p - c)),
                 "     n={%s}," % ",".join(fmt(x, 2) for n in g["nl"] for x in n),
                 '     c={%s},' % ",".join('"%s"' % x for x in g["cl"]),
-                "     t={%s}}," % ",".join("%d,%d,%d" % t for t in g["tris"])]
+                "     %st={%s}}," % ("flat=true," if flat else "", indices)]
         text = "\n".join(text)
         if cur and size + len(text) > limit:
             modules.append(cur)

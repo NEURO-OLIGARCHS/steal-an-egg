@@ -6,7 +6,7 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | --- | --- |
 | ReplicatedStorage.Content.Biomes | One configuration per stable biome ID |
 | Content.Creatures, Calendar | Permanent species registry and scheduled events |
-| Content.Models, Sculpt, Sculptures | Mesh loading, painting and individual definitions |
+| Content.Models, Sculpt, Sculptures, PetMeshes | Mesh loading, painted sculpts, licensed pet mesh adaptations and lightweight pet joints |
 | ReplicatedStorage.Library | Curated meshes, portraits, mineral models, icons and scenery |
 | ReplicatedStorage.Amount, Balance | Decimal arithmetic, phases, prices and content registration |
 | ReplicatedStorage.Specimens, EggArt, RanchStyle, Cutter | Actors, deposits and shells, free placement and drill visuals. Cutter builds drills procedurally, except Blender-authored ones |

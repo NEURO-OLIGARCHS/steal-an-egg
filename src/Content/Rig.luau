@@ -27,22 +27,36 @@ local DEFAULT_STYLE={
     light={anchor="Gem",color="ffb04a",range=15,levels={.9,3.2,2.4}},
 }
 
-local function bake(g)
+function Rig.bakeMesh(g)
     local v,n,c,t=g.v,g.n,g.c,g.t
     local mesh=assert(AssetService:CreateEditableMesh(),"Mesh memory budget exhausted")
     local points,normals,colors={},{},{}
     for i=1,#v/3 do points[i]=mesh:AddVertex(V(v[i*3-2],v[i*3-1],v[i*3])) end
     for i=1,#n/3 do normals[i]=mesh:AddNormal(V(n[i*3-2],n[i*3-1],n[i*3])) end
     for i,hex in c do colors[i]=mesh:AddColor(Color3.fromHex(hex),1) end
-    for i=1,#t,9 do
-        local face=mesh:AddTriangle(points[t[i]],points[t[i+3]],points[t[i+6]])
-        mesh:SetFaceNormals(face,{normals[t[i+1]],normals[t[i+4]],normals[t[i+7]]})
-        mesh:SetFaceColors(face,{colors[t[i+2]],colors[t[i+5]],colors[t[i+8]]})
+    if g.flat then
+        for i=1,#t,5 do
+            local face=mesh:AddTriangle(points[t[i]],points[t[i+1]],points[t[i+2]])
+            local normal,color=normals[t[i+3]],colors[t[i+4]]
+            mesh:SetFaceNormals(face,{normal,normal,normal})
+            mesh:SetFaceColors(face,{color,color,color})
+        end
+    else
+        for i=1,#t,9 do
+            local face=mesh:AddTriangle(points[t[i]],points[t[i+3]],points[t[i+6]])
+            mesh:SetFaceNormals(face,{normals[t[i+1]],normals[t[i+4]],normals[t[i+7]]})
+            mesh:SetFaceColors(face,{colors[t[i+2]],colors[t[i+5]],colors[t[i+8]]})
+        end
     end
     local baked=AssetService:CreateEditableMeshAsync(Content.fromObject(mesh),{FixedSize=true})
     mesh:Destroy()
     mesh=assert(baked,"Unable to compact rig mesh")
-    local part=AssetService:CreateMeshPartAsync(Content.fromObject(mesh),{CollisionFidelity=Enum.CollisionFidelity.Box})
+    local success,part=pcall(AssetService.CreateMeshPartAsync,AssetService,Content.fromObject(mesh),
+        {CollisionFidelity=Enum.CollisionFidelity.Box})
+    if not success or not part then
+        mesh:Destroy()
+        error(part or "Unable to create mesh part")
+    end
     part.Name=g.id
     part.Anchored=false
     part.Massless=true
@@ -52,7 +66,7 @@ local function bake(g)
     part.CastShadow=g.material~="Neon"
     part.Color=Color3.new(1,1,1)
     part.Material=Enum.Material[g.material]
-    return part
+    return part,mesh
 end
 
 local function compileClips(data)
@@ -111,7 +125,7 @@ function Rig.warm(key)
                 if g.id==item.id then group=g break end
             end
             assert(group,"Missing geometry "..item.id)
-            entry.parts[item.id]={part=bake(group),center=V(unpack(item.center)),bone=item.bone,material=item.material,id=item.id}
+            entry.parts[item.id]={part=Rig.bakeMesh(group),center=V(unpack(item.center)),bone=item.bone,material=item.material,id=item.id}
         end
         entry.clips=compileClips(require(folder.Clips))
     end)

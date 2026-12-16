@@ -5,7 +5,10 @@ local Style={}
 local V,CF,hex=Vector3.new,CFrame.new,Color3.fromHex
 local palette={"e99541","70cc48","27ceee","a477ff","ff61a3","ffca28","58ffe5"}
 function Style.radius(a)
-    return (1.87+C.Animals[a[1]][4]*.16)*C.Sizes[a[3] or 2][2]
+    local pet=C.Animals[a[1]]
+    local rarity=pet[4]
+    local visual=(pet[6] or 0)*(3.2+rarity*.28)
+    return math.max(1.87+rarity*.16,visual)*C.Sizes[a[3] or 2][2]
 end
 function Style.fits(list,x,z,skip,a)
     local r=Style.radius(a or list[skip])
@@ -49,7 +52,7 @@ function Style.aim(pen,root,list,a)
 end
 function Style.sample(m,now)
     local dest=m:GetAttribute("To")
-    if not dest then return m:GetPivot().Position,0 end
+    if not dest then return m:GetAttribute("Home") or m:GetPivot().Position,0 end
     local t=math.clamp((now-m:GetAttribute("Depart"))/m:GetAttribute("Span"),0,1)
     return m:GetAttribute("From"):Lerp(dest,t*t*(3-2*t)),4*t*(1-t)
 end

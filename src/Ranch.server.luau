@@ -94,14 +94,21 @@ local function animal(a,pos,height)
             light.Range=8
         end
     end
-    local gui=S.label(m,pos+V(0,height+2.55,0),(a[2]>1 and mut[1].." " or "")..spec[2],tint,58,194)
-    local badge=a[5] and a[5]~="" and "★ " or ""
-    gui.Detail.Text=badge..C.Tiers[spec[4]]..(size[1]~="" and " • "..size[1] or "")
-    gui.Detail.TextColor3=hex(C.Colors[spec[4]])
+    local gui=S.label(m,pos+V(0,height+2.25,0),spec[2],"fff7ec",58,194)
+    gui.Detail.Name="Odds"
+    local chance=a[8]
+    if type(chance)=="number" and chance>0 and chance<=1 then
+        local divisor=1/chance
+        local formatted=string.format("%.2f",divisor):gsub("%.?0+$","")
+        gui.Odds.Text="1 in "..formatted
+    end
+    gui.Odds.Position=UDim2.fromScale(0,.66)
+    gui.Odds.TextColor3=hex("ffdc87")
     local value=gui.Title:Clone()
     value.Name="Yield"
     value.Text="$"..N.fmt(C.rate(a)).."/s"
-    value.Position=UDim2.fromScale(0,.63)
+    value.Position=UDim2.fromScale(0,.35)
+    value.Size=UDim2.fromScale(1,.29)
     value.TextColor3=hex("7aff54")
     value.Parent=gui
     m:SetAttribute("Animal",a[1])
@@ -229,28 +236,6 @@ local function spawnAnimal(a,pos,zone,owner,finder)
         m:SetAttribute("Reserved",info.owner.UserId)
         m:SetAttribute("Release",info.release)
     end
-    local gui=m.Marker.Info
-    gui.AlwaysOnTop=false
-    gui.Size=UDim2.fromOffset(194,106)
-    gui.Title.Position=UDim2.fromScale(0,.24)
-    gui.Title.Size=UDim2.fromScale(1,.27)
-    gui.Detail.Position=UDim2.fromScale(0,.51)
-    gui.Detail.Size=UDim2.fromScale(1,.22)
-    gui.Yield.Position=UDim2.fromScale(0,.72)
-    gui.Yield.Size=UDim2.fromScale(1,.27)
-    local timer=gui.Detail:Clone()
-    timer.Name="Time"
-    timer.Position=UDim2.fromScale(.47,0)
-    timer.Size=UDim2.fromScale(.22,.235)
-    timer.TextColor3=hex("82ebff")
-    timer.Text=C.Lifetime.."s"
-    timer.Parent=gui
-    local icon=Instance.new("ImageLabel",gui)
-    icon.BackgroundTransparency=1
-    icon.Image=R.Library.Icons:GetAttribute("Playtime")
-    icon.Size=UDim2.fromScale(.15,.235)
-    icon.Position=UDim2.fromScale(.31,0)
-    icon.ScaleType=Enum.ScaleType.Fit
     m.Parent=free
     task.delay(C.Lifetime,function()
         if loose[m] then loose[m]=nil m:Destroy() end
@@ -391,13 +376,13 @@ local function manage(p,s,action,index)
         end
         -- Preserve the positions of returning residents before filling vacant space.
         for _,a in residents do
-            if not table.find(d.Animals,a) then a[6],a[7]=nil,nil end
+            if not table.find(d.Animals,a) then a[6],a[7]=false,false end
         end
         for i,a in residents do
             if not a[6] then
                 a[6],a[7]=Style.find(residents,a,i)
                 if not a[6] then
-                    for _,b in residents do b[6],b[7]=nil,nil end
+                    for _,b in residents do b[6],b[7]=false,false end
                     break
                 end
             end

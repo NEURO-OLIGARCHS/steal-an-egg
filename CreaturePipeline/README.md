@@ -93,3 +93,15 @@ Stop the server afterwards.
 * Families that exist: `theropod` (tailed dinosaur/dragon, Crownfang) and `biped` (upright stocky walker with a free Crest bone, Grand Morel). Quadruped, winged, floating and soft-body families still need their own `rigs/` and `animations/` modules.
 * Runtime effect look is set per creature in the spec's `STYLE` dict (see creatures/grandmorel.py); without it Content/Rig uses the Crownfang ember look.
 * FBX export works, but Roblox's importer was not run against it; the runtime path does not need it.
+
+## Ranch pets
+
+Ranch pets use the guardians' bevel kit, mesh packing and Roblox mesh baker. Original Wickwing geometry lives in `creatures/wickwing.py`. Recipes for CC0 glTF adaptations in `tools/pet_designs.py` specify the licensed base, palette and sculpted detail. Blender bakes neutral stances, vertex colour, and optional rigid leg or wing sections. Shared ranch motion drives those sections.
+
+```powershell
+$sources = Join-Path $env:TEMP 'steal-egg-creature-assets'
+python CreaturePipeline/tools/fetch_pet_sources.py $sources
+& $blender -b --factory-startup --python-exit-code 1 --python CreaturePipeline/tools/build_pets.py -- $sources Wickwing preview
+```
+
+Set `$blender` to the installed Blender executable. Wickwing uses local geometry and can build without downloading the draft asset sources. Build outputs are in `src/Content/PetMeshes`. The optional front and back stills go to `steal-egg-pet-previews` in the system temp folder. Keep a single combined `exports/pets/<Key>/preview.png` per species. When geometry changes, copy its normalized `footprint` to the species registry and mirror the affected runtime modules in Studio Edit.

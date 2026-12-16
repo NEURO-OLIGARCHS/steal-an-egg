@@ -2,6 +2,7 @@
 
 ## Developer-approved
 
+- Wickwing's original Blender rebuild was approved after front and back review in Studio.
 - Aim for roughly four seconds for a normal hatch. Game Feel videos and developer feedback guide presentation. Art and final polish await review.
 
 ## Implemented
@@ -19,6 +20,7 @@
 
 ## Needs polish and review
 
+- The 44-creature contact sheet records the prepared roster before selective polish. Acacia Quill received a sculpted face and Thimblewool received raised fleece details.
 - Review egg break and sustained sound comfort, lighting, run and hold poses, ranch spacing, treadmill feel, boards and menu readability. See reviews/ and REFERENCES.md.
 - Review expansion art and the grey marble in Marble Sanctum, Crownfang's red palette and leaf cape, and Grand Morel's cap, face, scale and slam. Guardians 3–11 still use older sculpts.
 

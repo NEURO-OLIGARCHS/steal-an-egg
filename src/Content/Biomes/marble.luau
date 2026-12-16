@@ -5,10 +5,10 @@ return {
     ambience=9120552550, soundPitch=1.12, theme="marble", recommended="125000000",
     guardian="Lumane", title="Regent", motion="stomp", height=17,
     speed=54.8, accel=55, reach=7.2, recovery=1.96, kick=71,
-    incomePercent=100, hpPercent=100, animals={32,33},
+    incomePercent=100, hpPercent=100, animals={32,70,71,72,73,33},
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, weighted species, optional hp percent.
     fossils={
-        {18,"Pearl Font",5,15,"Large Gold",{32,32,32,33}},
-        {19,"Regal Halo",6,15,"LargeDiamond",{33,33,32},150},
+        {18,"Pearl Font",5,15,"Large Gold",{32,32,32,33,70,71}},
+        {19,"Regal Halo",6,15,"LargeDiamond",{33,33,32,72,73},150},
     },
 }

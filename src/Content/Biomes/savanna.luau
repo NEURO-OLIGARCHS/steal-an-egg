@@ -5,10 +5,10 @@ return {
     ambience=9114894498, soundPitch=1.08, theme="savanna", recommended="1800000",
     guardian="Scarabold", title="Sunshell", motion="stomp", height=16,
     speed=45.6, accel=47, reach=6.7, recovery=2.30, kick=65,
-    incomePercent=100, hpPercent=100, animals={28,29},
+    incomePercent=100, hpPercent=100, animals={28,62,63,64,65,29},
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, weighted species, optional hp percent.
     fossils={
-        {14,"Dune Bloom",5,13,"Large Copper",{28,28,28,29}},
-        {15,"Sun Relic",6,13,"Large Gold",{29,29,28},150},
+        {14,"Dune Bloom",5,13,"Large Copper",{28,28,28,29,62,64}},
+        {15,"Sun Relic",6,13,"Large Gold",{29,29,28,63,65},150},
     },
 }

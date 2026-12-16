@@ -21,6 +21,11 @@ local held,active,subject,wasNear=false,nil,nil,false
 local lastShot=0
 local revealing=0
 local nearPet
+local function pickupText(model)
+    local expires=model and model:GetAttribute("Expires")
+    if not expires then return "Pick up" end
+    return "Pick up ("..math.max(0,math.ceil(expires-workspace:GetServerTimeNow())).."s)"
+end
 U.secondary=function()
     if not U.menu and nearPet then signal:FireServer("Pick",nearPet) end
 end
@@ -821,11 +826,11 @@ local function frame(dt)
     end
     U.hint.Text=(os.clock()<revealing or U.toast.Text~="") and "" or hint
     U.extra.Visible=not U.menu and not carry and nearPet~=nil
-    U.extraText.Text=(Input.PreferredInput==Enum.PreferredInput.Touch and "" or "[Q]  ").."Pick up"
+    U.extraText.Text=(Input.PreferredInput==Enum.PreferredInput.Touch and "" or "[Q]  ")..pickupText(nearPet)
     U.action.Visible=active~=nil and not U.menu
     U.runes.Visible=attr("Offer")~=nil and not carry
     if U.menu=="Runes" and not U.runes.Visible then U.close() end
-    U.verb.Text=(Input.PreferredInput==Enum.PreferredInput.Touch and "" or "[E]  ")..(active=="Mine" and "Hold to drill" or active=="Pick" and "Pick up" or active=="Pet" and "Pet animal" or "Place animal")
+    U.verb.Text=(Input.PreferredInput==Enum.PreferredInput.Touch and "" or "[E]  ")..(active=="Mine" and "Hold to drill" or active=="Pick" and pickupText(subject) or active=="Pet" and "Pet animal" or "Place animal")
     local target=active=="Mine" and subject or nil
     if target~=targeted then showHP(targeted,false) showHP(target,true) targeted=target end
     highlight.Adornee=typeof(subject)=="Instance" and subject or nil

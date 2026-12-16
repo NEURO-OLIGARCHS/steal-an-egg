@@ -11,19 +11,40 @@ function Roll.tier(n)
     end
     error("Luck weights must sum to 10000")
 end
-function Roll.species(rng,pool,luck)
+local function highestRarity(pool)
     local best=0
     for _,id in pool do best=math.max(best,C.Animals[id][4]) end
-    local bonus=luck^C.RarityExponent
-    local function weight(id)
-        if C.Animals[id][4]==best then return bonus end
-        return luck>=50 and 0 or 1
+    return best
+end
+local function weights(luck)
+    return luck^C.RarityExponent,luck>=50 and 0 or 1
+end
+local function weight(id,best,top,other)
+    return C.Animals[id][4]==best and top or other
+end
+function Roll.speciesChance(pool,species)
+    local best=highestRarity(pool)
+    local chance=0
+    for _,pair in C.Luck do
+        local top,other=weights(pair[1])
+        local match,total=0,0
+        for _,id in pool do
+            local w=weight(id,best,top,other)
+            total+=w
+            if id==species then match+=w end
+        end
+        chance+=pair[2]/10000*match/total
     end
+    return math.min(1,chance)
+end
+function Roll.species(rng,pool,luck)
+    local best=highestRarity(pool)
+    local top,other=weights(luck)
     local total=0
-    for _,id in pool do total+=weight(id) end
+    for _,id in pool do total+=weight(id,best,top,other) end
     local cursor=rng:NextNumber()*total
     for _,id in pool do
-        cursor-=weight(id)
+        cursor-=weight(id,best,top,other)
         if cursor<0 then return id end
     end
     for _,id in pool do if C.Animals[id][4]==best then return id end end
@@ -46,7 +67,10 @@ function Roll.draw(rng,id,prism,eggSize)
     local n=rng:NextInteger(1,100)
     for size,weight in C.EggSizes[eggSize][4] do
         n-=weight
-        if n<=0 then return {species,variant,size,false,rock.event or ""},luck end
+        if n<=0 then
+            -- Save the pre-hatch species chance for this egg. Older specimens have no provenance.
+            return {species,variant,size,false,rock.event or "",false,false,Roll.speciesChance(rock[5],species)},luck
+        end
     end
     error("Invalid egg size row")
 end

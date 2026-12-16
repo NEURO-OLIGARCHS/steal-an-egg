@@ -28,8 +28,25 @@ for _,rock in C.Rocks do
     for _,tier in C.Luck do
         assert(table.find(rock[5],roll.species(rng,rock[5],tier[1])))
     end
+    local sum,seen=0,{}
+    for _,id in rock[5] do
+        if seen[id] then continue end
+        local chance=roll.speciesChance(rock[5],id)
+        assert(chance>0 and chance<=1)
+        sum+=chance
+        seen[id]=true
+    end
+    assert(math.abs(sum-1)<1e-10,"Species chances must sum to one per egg")
 end
 for i,z in C.Zones do
+    assert(#z.animals>=6)
+    for _,id in z.animals do
+        local available=false
+        for _,rock in z.nodes do
+            if table.find(C.Rocks[rock][5],id) then available=true break end
+        end
+        assert(available,"Unobtainable species "..id.." in "..z.id)
+    end
     assert(C.walk(z.recommended,0)>z.speed)
     local first=(i-1)*3+1
     assert(N.less(C.Rewards[first].cash,C.Rewards[first+1].cash))
@@ -37,6 +54,10 @@ for i,z in C.Zones do
 end
 local style=require(R.RanchStyle)
 local a={C.Zones[1].animals[1],1,2,false,"",0,0}
+local hatch=roll.draw(rng,C.Zones[1].nodes[2],0,2)
+local roundtrip=game.HttpService:JSONDecode(game.HttpService:JSONEncode(hatch))
+assert(roundtrip[6]==false and roundtrip[7]==false and roundtrip[8]==hatch[8])
+assert(math.abs(hatch[8]-roll.speciesChance(C.Rocks[C.Zones[1].nodes[2]][5],hatch[1]))<1e-10)
 assert(not style.fits({a},1,1,nil,a) and style.fits({a},8,0,nil,a))
 assert(not style.fits({},C.RanchBounds.X,0,nil,a))
 -- Fossil IDs are persistent and no longer match drill ranks after the event fossil (13).

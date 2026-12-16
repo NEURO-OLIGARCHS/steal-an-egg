@@ -1,5 +1,18 @@
 # Asset catalog
 
+## Wickwing art pilot
+
+Wickwing is an original Blender sculpt with a layered face and expressive eyes, embossed wing panels, bronze lantern and baked vertex colours. See `CreaturePipeline/creatures/wickwing.py` and `wickwing.blend`. The two wing sections use the shared ranch motion.
+
+## CC0 ranch roster
+
+The other 43 ranch additions reuse Quaternius models. `CreaturePipeline/tools/pet_designs.py` maps each adaptation to its source. `fetch_pet_sources.py` pins the glTF mirror and `CreaturePipeline/exports/pets` keeps one front and back preview per creature.
+
+- Quaternius, Cube World Kit, CC0. [Source and license](https://quaternius.com/packs/cubeworldkit.html)
+- Quaternius, Cute Animated Monsters Pack, CC0. [Source and license](https://quaternius.com/packs/cutemonsters.html)
+- Quaternius, Ultimate Animated Animal Pack, CC0. [Source and license](https://quaternius.com/packs/ultimateanimatedanimals.html)
+- Quaternius, Animated Mech Pack, CC0. [Source and license](https://quaternius.com/packs/animatedmech.html)
+
 ## Blender-authored rigged creatures
 
 Built by CreaturePipeline/ (see its README). Source spec, .blend, FBX, previews and validation.json live in CreaturePipeline/creatures and exports; runtime data in src/Content/Rigs.

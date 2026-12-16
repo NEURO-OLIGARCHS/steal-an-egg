@@ -1,182 +1,371 @@
-[
-  {
-    "sha256": "AA8485EBDEDB9B28F85E61231643B6F7943CD89FE4B276C53878F476A2D39A0D",
-    "path": "celestial/19_reference.png",
-    "biome": "celestial",
-    "traits": "Ice blue swept crown and exuberant open jaw",
-    "asset": "",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "5EF27ACC2AF7A3C61448C9D93C9FEE452D1A10471B6E4B2D71C9103B10FAD078",
-    "path": "celestial/20_reference.png",
-    "biome": "celestial",
-    "traits": "Ivory jade coiled dragon, peach blossoms, slender whiskers",
-    "asset": "",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "327AE7BDF1779B853F5B02A3170C9FDE2751A24589DA6FD7462B1803983D8291",
-    "path": "cursed/08_reference.png",
-    "biome": "cursed",
-    "traits": "Transparent violet cat, luminous anatomy, plume tail",
-    "asset": "",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "CFF4A5BA5F3EB5A10B66C0AADB360395516EF49E06F613AD41229F912B76AE2C",
-    "path": "cursed/09_reference.png",
-    "biome": "cursed",
-    "traits": "Indigo mist, pale eyes, spectral cat",
-    "asset": "Moonpurr",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "8F34F5F18B3309E04FE77474F17A46A5C11CBD03386BBA103709948D049AEAD1",
-    "path": "cursed/11_reference.png",
-    "biome": "cursed",
-    "traits": "Black kitten in crimson horned hood",
-    "asset": "",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "F9D4CEF79885C2238E662F08662C9B3332ACA338425C800A27A24E0CC22D1FBA",
-    "path": "cursed/14_reference.png",
-    "biome": "cursed",
-    "traits": "Mint glowing equine ribs and smoky hooves",
-    "asset": "",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "297932698B5B23E5D5098F2C47CEA2ACE7FAC09BC6712A7958F29B976C36C12A",
-    "path": "cursed/15_reference.png",
-    "biome": "cursed",
-    "traits": "Black mane and pale skull silhouette",
-    "asset": "",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "4470A948FE0F1362E8FFFC6F2A77B7DE5EA6985747B43C0F12F5803FD2090527",
-    "path": "factory/01_reference.png",
-    "biome": "factory",
-    "traits": "Abandoned workshop, overhead pipes, glowing conveyor and dangling toys",
-    "asset": "",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "B74DB9BF7C5656F09C79FE6714A924F44013B588AB47DB904C4A78CFEE7B2A2E",
-    "path": "factory/06_reference.png",
-    "biome": "factory",
-    "traits": "Oversized shoulders, long swinging arms and miniature face",
-    "asset": "",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "7DE6B6770D5FB1890042646E48CFE3CF97AB9EC7C67B21FAB5D7223B5D93A26A",
-    "path": "jungle/16_reference.png",
-    "biome": "jungle",
-    "traits": "Teal infant reptile, citrus belly, coral spines",
-    "asset": "Dewdrop",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "C9D337074A95847A28C185F81A43327933F54AFD66BB75631A3AB6D9B0699840",
-    "path": "jungle/17_reference.png",
-    "biome": "jungle",
-    "traits": "Coiled tail, shiny eyes, tiny aqua scales",
-    "asset": "Dewdrop",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "09D6E72583AE9ECFCCEC523A37ABE4F0129306280C70C5560A79491323FABFEC",
-    "path": "jungle/18_reference.png",
-    "biome": "jungle",
-    "traits": "Chunky crimson theropod, cream jaw and spotted back",
-    "asset": "Emberjaw",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "97F8ACC82EBD2C11257E67D1A31DD9C329D69345D90B9A31C55447BA5A0CB75C",
-    "path": "plush/03_reference.png",
-    "biome": "plush",
-    "traits": "Candy streets, soft ears, pastel felt scenery",
-    "asset": "",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "7420C5ED8916F1B1C9B4873734EDE350D639094EE2F4AB2D2281CF59DA0FB469",
-    "path": "plush/13_reference.png",
-    "biome": "plush",
-    "traits": "Soft blush fleece, large stitched eyes and pale star accents",
-    "asset": "Pillowbun",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "05D17A180BEC5F7D231F51040DD9EC6B6E49D210EFEFC80BDD5F8E6DD661DF19",
-    "path": "reserve/10_reference.png",
-    "biome": "reserve",
-    "traits": "Multieyed cat, unusually aggressive mouth, hold for later",
-    "asset": "",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "AD07AC8A4C5EAA8F081B9C550B8AF01C7EB09496B9EA044472350ABDBFC96F9E",
-    "path": "reserve/12_reference.png",
-    "biome": "reserve",
-    "traits": "Extreme scale contrast, dark spires, avoid direct character use",
-    "asset": "",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "6CB72909F32253F78FFA97D44524EA57AEDE0A3E4062C78453E251A2BFADA1BA",
-    "path": "valley/02_reference.png",
-    "biome": "valley",
-    "traits": "Oversized magenta mushroom forest, contrasting candy colors",
-    "asset": "",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "285A5F148759D3A02FABB85C96B243E39836F3C0F29DF6A8D17722BD90D65AF1",
-    "path": "valley/04_reference.png",
-    "biome": "valley",
-    "traits": "Powder blue shaggy fur, triangular ears, horizontal eye",
-    "asset": "Grumble",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "D09A199247DE71E4145BA5D1B5DDA4787A45BDA16A2DF97C32BD5F8B9C4701D8",
-    "path": "valley/05_reference.png",
-    "biome": "valley",
-    "traits": "Long shag silhouette and two round eyes",
-    "asset": "",
-    "status": "reviewed",
-    "usage": "local-only"
-  },
-  {
-    "sha256": "5E6C41A4BDAC5C51AA6F131807F4273F77BFDB5183E4E7530E61C9B3D23DDD17",
-    "path": "valley/07_reference.png",
-    "biome": "valley",
-    "traits": "Pear silhouette, gradient fur and sleepy brow",
-    "asset": "Grumble",
-    "status": "reviewed",
-    "usage": "local-only"
-  }
+﻿[
+    {
+        "sha256":  "AA8485EBDEDB9B28F85E61231643B6F7943CD89FE4B276C53878F476A2D39A0D",
+        "path":  "celestial/19_reference.png",
+        "biome":  "celestial",
+        "traits":  "Ice blue swept crown and exuberant open jaw",
+        "asset":  "",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "5EF27ACC2AF7A3C61448C9D93C9FEE452D1A10471B6E4B2D71C9103B10FAD078",
+        "path":  "celestial/20_reference.png",
+        "biome":  "celestial",
+        "traits":  "Ivory jade coiled dragon, peach blossoms, slender whiskers",
+        "asset":  "",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "60EACF6E7ECD990AAA5FD7CFA728BA556411C9FB3D3C06DDF7427784BAD26B12",
+        "path":  "celestial/2026-12-16-061800.png",
+        "biome":  "celestial",
+        "traits":  "Light body and gold accents against dark space",
+        "asset":  "NimbusRunner",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "673D14D3DD471441F8FD0CA89275771E5DB60B2F44C5EE5E7884AC2682776246",
+        "path":  "celestial/2026-12-16-3e581701.png",
+        "biome":  "celestial",
+        "traits":  "Layered feather silhouette and warm highlights",
+        "asset":  "CloudLark",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "327AE7BDF1779B853F5B02A3170C9FDE2751A24589DA6FD7462B1803983D8291",
+        "path":  "cursed/08_reference.png",
+        "biome":  "cursed",
+        "traits":  "Transparent violet cat, luminous anatomy, plume tail",
+        "asset":  "",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "CFF4A5BA5F3EB5A10B66C0AADB360395516EF49E06F613AD41229F912B76AE2C",
+        "path":  "cursed/09_reference.png",
+        "biome":  "cursed",
+        "traits":  "Indigo mist, pale eyes, spectral cat",
+        "asset":  "Moonpurr",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "8F34F5F18B3309E04FE77474F17A46A5C11CBD03386BBA103709948D049AEAD1",
+        "path":  "cursed/11_reference.png",
+        "biome":  "cursed",
+        "traits":  "Black kitten in crimson horned hood",
+        "asset":  "",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "F9D4CEF79885C2238E662F08662C9B3332ACA338425C800A27A24E0CC22D1FBA",
+        "path":  "cursed/14_reference.png",
+        "biome":  "cursed",
+        "traits":  "Mint glowing equine ribs and smoky hooves",
+        "asset":  "",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "297932698B5B23E5D5098F2C47CEA2ACE7FAC09BC6712A7958F29B976C36C12A",
+        "path":  "cursed/15_reference.png",
+        "biome":  "cursed",
+        "traits":  "Black mane and pale skull silhouette",
+        "asset":  "",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "B5E0DF0ABCB2D7ADE9F20C5873919BC1B196F02A99477BAB4D68660897D87762",
+        "path":  "cursed/2026-12-16-5b4a46cf.png",
+        "biome":  "cursed",
+        "traits":  "Pale edge accents and opened wing silhouette",
+        "asset":  "Wickwing, Bonekeeper",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "452BDD18C68364E07B77463925E4F4415D78412079536AB585D204AF4CB3F353",
+        "path":  "cursed/2026-12-16-934aae32.png",
+        "biome":  "cursed",
+        "traits":  "Deep violet with restrained jewel glow",
+        "asset":  "Veilwhisp, BrineHex",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "4470A948FE0F1362E8FFFC6F2A77B7DE5EA6985747B43C0F12F5803FD2090527",
+        "path":  "factory/01_reference.png",
+        "biome":  "factory",
+        "traits":  "Abandoned workshop, overhead pipes, glowing conveyor and dangling toys",
+        "asset":  "",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "B74DB9BF7C5656F09C79FE6714A924F44013B588AB47DB904C4A78CFEE7B2A2E",
+        "path":  "factory/06_reference.png",
+        "biome":  "factory",
+        "traits":  "Oversized shoulders, long swinging arms and miniature face",
+        "asset":  "",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "0AFE4D999A3774F48D011321E501AF5DAF847CBD1F1CEEF54A0D3EA2D1590D4F",
+        "path":  "factory/2026-12-16-062155.png",
+        "biome":  "factory",
+        "traits":  "Warm accents along a charcoal silhouette",
+        "asset":  "RivetRover",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "310F133E8E87D7640D5222DFA00E40E4A2F84879120E3DA92E7893EE8EFC8CF8",
+        "path":  "factory/2026-12-16-2531e520.png",
+        "biome":  "factory",
+        "traits":  "Hot core framed with dark armoured shapes",
+        "asset":  "Kilnheart",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "5E30040E92035D4E2B582D652B9DB3FAABD22E04BA09D4A840A1853FE9EB00F2",
+        "path":  "frost/2026-12-16-061715.png",
+        "biome":  "frost",
+        "traits":  "Cool shadow shapes, pale eye contrast and restrained flakes",
+        "asset":  "Bergkin",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "37687DDC42F16C48EB8D7DE3DD214D8ADABC48BD3420AD22BEF325ED2CEF16EE",
+        "path":  "frost/2026-12-16-9c4a0a39.png",
+        "biome":  "frost",
+        "traits":  "Steel blue glazing and angular frost crest",
+        "asset":  "Rimehound",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "A333E6C1AB8C918D4999F159945EDDCF6DFB2196BE5F4B842EF9D330EFC76091",
+        "path":  "frost/2026-12-16-e02475d6.png",
+        "biome":  "frost",
+        "traits":  "Pale chest against an icy silhouette",
+        "asset":  "GlacierPenguin",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "7DE6B6770D5FB1890042646E48CFE3CF97AB9EC7C67B21FAB5D7223B5D93A26A",
+        "path":  "jungle/16_reference.png",
+        "biome":  "jungle",
+        "traits":  "Teal infant reptile, citrus belly, coral spines",
+        "asset":  "Dewdrop",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "C9D337074A95847A28C185F81A43327933F54AFD66BB75631A3AB6D9B0699840",
+        "path":  "jungle/17_reference.png",
+        "biome":  "jungle",
+        "traits":  "Coiled tail, shiny eyes, tiny aqua scales",
+        "asset":  "Dewdrop",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "09D6E72583AE9ECFCCEC523A37ABE4F0129306280C70C5560A79491323FABFEC",
+        "path":  "jungle/18_reference.png",
+        "biome":  "jungle",
+        "traits":  "Chunky crimson theropod, cream jaw and spotted back",
+        "asset":  "Emberjaw",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "76843BA7883D1D54249533C61DCC28E62A30C6A34E462445A959EE8425CA718D",
+        "path":  "jungle/2026-12-16-061540.png",
+        "biome":  "jungle",
+        "traits":  "Forward muzzle, warm layered plates and leg separation",
+        "asset":  "Sunscale",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "89FE96D719427B248C3A1576D434687BAB668B3E34710EE8F13FA5A6BA829636",
+        "path":  "jungle/2026-12-16-4fa6ccbc.png",
+        "biome":  "jungle",
+        "traits":  "Scarlet and amber on a compact wing silhouette",
+        "asset":  "Sunscale",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "773C0299907D83F19BE3046F815D1001B499606D03817F750F8C4D175B703354",
+        "path":  "jungle/2026-12-16-8dfa75ae.png",
+        "biome":  "jungle",
+        "traits":  "Tiered green plates with gold accents",
+        "asset":  "CanopyMask",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "5ADD209F03C74B65DF1AA5E14B026B17A3FA6F0DD04C87E50E5D4617E4172E4C",
+        "path":  "jungle/2026-12-16-9b02eb0b.png",
+        "biome":  "jungle",
+        "traits":  "Leaf fan and sunny botanical palette",
+        "asset":  "CanopyMask, Sproutback",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "6F4739C56270A4728E36B38662AE0F820C028C3639D026091667FDDAB614C648",
+        "path":  "marble/2026-12-16-51fc5874.png",
+        "biome":  "marble",
+        "traits":  "Stone panels with deliberate metal trim",
+        "asset":  "AtriumWarden",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "126EF7318DF8EB0C49AD2DB831898758113AB95E8AC5DFC3F54B8C3665170E61",
+        "path":  "neon/2026-12-16-061942.png",
+        "biome":  "neon",
+        "traits":  "High contrast eyes and widely spaced neon details",
+        "asset":  "PixelBoar, PulseRelay",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "F0D94FB5E677AA7E7F4CE5E103279E6AD0DABAEB8639BCDA0E6D5B49115C204E",
+        "path":  "neon/2026-12-16-062233.png",
+        "biome":  "neon",
+        "traits":  "Branded capture reserved for local review",
+        "asset":  "",
+        "status":  "reserved",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "97F8ACC82EBD2C11257E67D1A31DD9C329D69345D90B9A31C55447BA5A0CB75C",
+        "path":  "plush/03_reference.png",
+        "biome":  "plush",
+        "traits":  "Candy streets, soft ears, pastel felt scenery",
+        "asset":  "",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "7420C5ED8916F1B1C9B4873734EDE350D639094EE2F4AB2D2281CF59DA0FB469",
+        "path":  "plush/13_reference.png",
+        "biome":  "plush",
+        "traits":  "Soft blush fleece, large stitched eyes and pale star accents",
+        "asset":  "Pillowbun",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "B3CC0F1AD33EAFFBF52B220C237087D264D80ED760ED491D13AC84220FFDEF66",
+        "path":  "plush/2026-12-16-061814.png",
+        "biome":  "plush",
+        "traits":  "Warm plush palette and clear face frame",
+        "asset":  "Starstitch",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "71940E79C26B1ECBBF044DC373BC43041B2E46A26F289A705E27A34908D3809E",
+        "path":  "plush/2026-12-16-062355.png",
+        "biome":  "plush",
+        "traits":  "Pastel padding and playful stitched detail",
+        "asset":  "Thimblewool, ButtonSnout",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "05D17A180BEC5F7D231F51040DD9EC6B6E49D210EFEFC80BDD5F8E6DD661DF19",
+        "path":  "reserve/10_reference.png",
+        "biome":  "reserve",
+        "traits":  "Multieyed cat, unusually aggressive mouth, hold for later",
+        "asset":  "",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "AD07AC8A4C5EAA8F081B9C550B8AF01C7EB09496B9EA044472350ABDBFC96F9E",
+        "path":  "reserve/12_reference.png",
+        "biome":  "reserve",
+        "traits":  "Extreme scale contrast, dark spires, avoid direct character use",
+        "asset":  "",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "268E13EDF0FEE486AFDEA4DC10163C575B17152656D71A630C3B59A769116E4F",
+        "path":  "savanna/2026-12-16-061723.png",
+        "biome":  "savanna",
+        "traits":  "Readable quadruped silhouettes from ranch camera",
+        "asset":  "Sunback, SandglassFox",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "6CB72909F32253F78FFA97D44524EA57AEDE0A3E4062C78453E251A2BFADA1BA",
+        "path":  "valley/02_reference.png",
+        "biome":  "valley",
+        "traits":  "Oversized magenta mushroom forest, contrasting candy colors",
+        "asset":  "",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "285A5F148759D3A02FABB85C96B243E39836F3C0F29DF6A8D17722BD90D65AF1",
+        "path":  "valley/04_reference.png",
+        "biome":  "valley",
+        "traits":  "Powder blue shaggy fur, triangular ears, horizontal eye",
+        "asset":  "Grumble",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "D09A199247DE71E4145BA5D1B5DDA4787A45BDA16A2DF97C32BD5F8B9C4701D8",
+        "path":  "valley/05_reference.png",
+        "biome":  "valley",
+        "traits":  "Long shag silhouette and two round eyes",
+        "asset":  "",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "5E6C41A4BDAC5C51AA6F131807F4273F77BFDB5183E4E7530E61C9B3D23DDD17",
+        "path":  "valley/07_reference.png",
+        "biome":  "valley",
+        "traits":  "Pear silhouette, gradient fur and sleepy brow",
+        "asset":  "Grumble",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "D90FBD92D3CC68C797DE6161D62F8823265E8E66FE42378155E4204DD99B7A06",
+        "path":  "valley/2026-12-16-061605.png",
+        "biome":  "valley",
+        "traits":  "Oversized patterned cap and face readability",
+        "asset":  "Bellcap",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
+        "sha256":  "7D30756DA5F10FC25015F5DF5B08B4E399B982E1CE5AA24C69F08369EEE81944",
+        "path":  "vault/2026-12-16-3b20f71a.png",
+        "biome":  "vault",
+        "traits":  "Antique gold against dark trim",
+        "asset":  "Mintminder, TopazImp",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    }
 ]

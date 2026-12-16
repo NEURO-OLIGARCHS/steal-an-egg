@@ -1201,7 +1201,7 @@ end
 function F.pet(player,m)
     local pose=poses[m]
     if not pose then return end
-    pose.happy=os.clock()+1.4
+    pose.petted=os.clock()
     burst(m:GetPivot().Position,"ff88c8",14)
     if player==p then F.sound("tap",.061,.92) end
     local a=actors[player]
@@ -1387,15 +1387,20 @@ function F.step(dt)
         local age=now-pose.start
         local id=m:GetAttribute("Animal")
         local profile=C.Animals[id][5]
-        local happy=age<1.38 or (pose.happy or 0)>now
+        local petAge=pose.petted and now-pose.petted or math.huge
+        local petting=petAge<.7
+        local happyAge=petAge>=.7 and petAge<1.5 and petAge-.7 or age
+        local happy=not petting and happyAge<1.38
         local pace=happy and 10 or 3
-        local hop=happy and math.abs(math.sin(age*8))*.72 or 0
+        local hop=happy and math.abs(math.sin(happyAge*8))*.53 or 0
         local roll=.048*math.cos(t*2)
         local turn=math.sin(t*1.52)*.26
         local nod=.052*math.sin(t*pace)
-        if profile=="float" or profile=="flutter" or profile=="flap" then
+        local flying=profile=="flutter" or profile=="flap"
+        local flap=t*(profile=="flap" and 8 or 12)
+        if profile=="float" or flying then
             hop+=.84+.35*math.sin(t*2.7)
-            roll=.14*math.sin(t*(profile=="flap" and 7 or 2))
+            roll=.075*math.sin(t*2)
         elseif profile=="spring" or profile=="hop" then
             hop+=math.max(0,math.sin(t*4))^5*(profile=="spring" and .85 or .45)
         elseif profile=="clock" then
@@ -1416,6 +1421,7 @@ function F.step(dt)
             m:ScaleTo(pose.scale*growth)
         elseif not pose.finished then m:ScaleTo(pose.scale) pose.finished=true end
         local center=pose.base
+        local step=0
         if m:GetAttribute("Home") then
             local clock=workspace:GetServerTimeNow()
             local at,speed=Style.sample(m,clock)
@@ -1428,8 +1434,11 @@ function F.step(dt)
             end
             center=CF(at)*A(0,pose.angle or math.pi,0)
             local beat=t*(profile=="stomp" and 6 or profile=="hop" and 12 or 9)
-            roll+=math.sin(beat)*.1*speed
-            hop+=math.abs(math.sin(beat))*.19*speed
+            if not flying and profile~="float" then
+                step=math.sin(beat)*.39*speed
+                roll+=math.sin(beat)*.1*speed
+                hop+=math.abs(math.sin(beat))*.19*speed
+            end
             turn=turn*(1-.82*speed)+.38*math.sin(t*.73)*(1-speed)
             local greeting=clock-(m:GetAttribute("Greet") or 0)
             if greeting<1.6 then
@@ -1439,16 +1448,18 @@ function F.step(dt)
                 roll+=.17*math.sin(t*13)
             end
         end
+        if petting then
+            local lean=math.sin(math.pi*petAge/.7)
+            nod+=.15*lean
+            roll-=.13*lean
+            hop-=.12*lean
+        end
         m:PivotTo(center*CF(0,.1+math.sin(3*t)*.1+hop,0)*A(nod,turn,roll))
-        local gui=m:FindFirstChild("Marker") and m.Marker:FindFirstChild("Info")
-        local expires=m:GetAttribute("Expires")
+        Models.posePet(m,flying and math.sin(flap)*(petting and .10 or happy and .45 or .30) or 0,step)
         if not F.reduced and m:GetAttribute("Mutation")==5 and m:FindFirstChildOfClass("Highlight") then
             local glow=m:FindFirstChildOfClass("Highlight")
             glow.FillColor=Color3.fromHSV(now*.32%1,.78,1)
             glow.OutlineColor=glow.FillColor
-        end
-        if gui and expires and gui:FindFirstChild("Time") then
-            gui.Time.Text=math.max(0,math.ceil(expires-workspace:GetServerTimeNow())).."s"
         end
     end
     for _,m in W.Guardians:GetChildren() do
