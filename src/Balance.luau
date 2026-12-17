@@ -137,24 +137,35 @@ C.CostFactors={Drill=100,Mill=54,Ranch=72,Trail=46}
 C.RanchSlots={3,4,5,6,8,10,12}
 C.RanchLevels={1,2,3,5,7,9,11}
 C.Economy={}
-local income,damage,hp,gain,seconds="3","5","35","2","900"
+-- Keep the centisecond target exact even when slots * target exceeds
+-- Amount.scale's bounded multiplier. Round only after the full product.
+function C.economyLevel(level,phase,previous)
+    local income,damage,hp,gain,seconds="3","5","35","2","900"
+    if previous then
+        income=N.scale(previous.income,phase.income,10000)
+        damage=N.scale(previous.damage,phase.damage,10000)
+        hp=N.scale(previous.hp,phase.hp,10000)
+        gain=N.scale(previous.gain,phase.gain,10000)
+        seconds=N.scale(previous.centiseconds,phase.time,10000)
+    end
+    local slots=math.min(10,level)
+    local rate=N.scale(income,slots)
+    local product="0"
+    for i=1,#seconds do
+        product=N.add(N.scale(product,10),N.scale(rate,seconds:byte(i)-48))
+    end
+    return {income=income,hp=hp,gain=gain,damage=damage,price=N.scale(product,1,100),
+        slots=slots,centiseconds=seconds,seconds=tonumber(seconds)/100}
+end
 local drillNames={"Bumble","Surge","Vortex","Solar","Pulsar","Fang","Blizzard","Nova","Tempest","Meteor","Quasar","Eclipse",
     "Mirage","Rime","Halo","Voltage","Midas"}
 C.Drills={}
 for level,name in drillNames do
     local phase
     for _,v in C.Phases do if level<=v.through then phase=v break end end
-    if level>1 then
-        income=N.scale(income,phase.income,10000)
-        damage=N.scale(damage,phase.damage,10000)
-        hp=N.scale(hp,phase.hp,10000)
-        gain=N.scale(gain,phase.gain,10000)
-        seconds=N.scale(seconds,phase.time,10000)
-    end
-    local slots=math.min(10,level)
-    local price=N.scale(income,slots*tonumber(seconds),100)
-    C.Economy[level]={income=income,hp=hp,gain=gain,damage=damage,price=price,slots=slots,seconds=tonumber(seconds)/100}
-    C.Drills[level]={name,damage,level==1 and "0" or N.scale(C.Economy[level-1].price,C.CostFactors.Drill,100),
+    local row=C.economyLevel(level,phase,C.Economy[level-1])
+    C.Economy[level]=row
+    C.Drills[level]={name,row.damage,level==1 and "0" or N.scale(C.Economy[level-1].price,C.CostFactors.Drill,100),
         ({"ffb420","15cfff","bc66ff","ff5546","ff4dab","61e55e","32c5fe","9b69f7","ffd05b","ff8146","fa57af","a1fff1",
         "ff9a3c","8ce9ff","fff0c2","39f7ff","ffcf3a"})[level]}
 end

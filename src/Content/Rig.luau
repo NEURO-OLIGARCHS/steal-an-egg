@@ -98,6 +98,19 @@ local function compileClips(data)
     return out
 end
 
+local function discard(key,entry)
+    cache[key]=nil
+    for _,item in entry.parts do
+        item.part:Destroy()
+        item.mesh:Destroy()
+    end
+end
+local function expire(key,entry)
+    task.delay(4,function()
+        if cache[key]==entry and entry.users==0 then discard(key,entry) end
+    end)
+end
+
 -- Yields while baking. Returns true when the rig can be built.
 function Rig.warm(key)
     local entry=cache[key]
@@ -105,7 +118,7 @@ function Rig.warm(key)
         while entry.loading do task.wait() end
         return entry.ready
     end
-    entry={loading=true,ready=false,parts={}}
+    entry={loading=true,ready=false,parts={},users=0}
     cache[key]=entry
     while busy do task.wait() end
     busy=true
@@ -125,14 +138,20 @@ function Rig.warm(key)
                 if g.id==item.id then group=g break end
             end
             assert(group,"Missing geometry "..item.id)
-            entry.parts[item.id]={part=Rig.bakeMesh(group),center=V(unpack(item.center)),bone=item.bone,material=item.material,id=item.id}
+            local part,mesh=Rig.bakeMesh(group)
+            entry.parts[item.id]={part=part,mesh=mesh,center=V(unpack(item.center)),bone=item.bone,material=item.material,id=item.id}
         end
         entry.clips=compileClips(require(folder.Clips))
     end)
     busy=false
     entry.ready=ok
     entry.loading=false
-    if not ok then warn("Unable to build rig "..key..". Check Mesh / Image APIs and mesh memory.",err) end
+    if ok then
+        expire(key,entry)
+    else
+        discard(key,entry)
+        warn("Unable to build rig "..key..". Check Mesh / Image APIs and mesh memory.",err)
+    end
     return ok
 end
 
@@ -162,7 +181,7 @@ local function emitter(parent,props)
 end
 
 -- Builds the visible rig inside m (a model made by Content.Models for a rigged creature) at m.Bounds.
-function Rig.attach(m)
+function Rig.attach(m,streamed)
     local key=m:GetAttribute("Sculpture")
     if not key or m:GetAttribute("RigBuilt") then return end
     m:SetAttribute("RigBuilt",true)
@@ -170,7 +189,8 @@ function Rig.attach(m)
     local entry=cache[key]
     local data=entry.data
     local bounds=m:FindFirstChild("Bounds")
-    if not bounds then return end
+    if not bounds or streamed and not m.Parent then m:SetAttribute("RigBuilt",nil) return end
+    local pieces={}
     local s=bounds.Size.Y/data.height
     local primary,partOf,extra={},{},{}
     for _,item in data.parts do
@@ -194,6 +214,7 @@ function Rig.attach(m)
         part.Size=info.part.Size*s
         part.CFrame=frame*CF(info.center*s)
         part.Parent=m
+        table.insert(pieces,part)
         return part
     end
     local motors={}
@@ -272,8 +293,28 @@ function Rig.attach(m)
         s=s,motors=motors,fx=fx,anchors=anchors,light=light,ambient=ambient,lightLevels=lightStyle.levels,ringRoar=roar.ring or roar.color,ringImpact=impact.ring or impact.color,clips=entry.clips,data=data,bones=data.joints,
         idleT=0,phase=0,speed=0,last=nil,prevState="Idle",over=nil,overW=0,overT=0,time=0,
     }
-    m.Destroying:Once(function() live[m]=nil end)
+    entry.users+=1
+    local state=live[m]
+    state.pieces=pieces
+    state.release=function()
+        if live[m]~=state then return end
+        live[m]=nil
+        entry.users-=1
+        if entry.users==0 then expire(key,entry) end
+    end
+    state.connection=m.Destroying:Once(state.release)
     m:SetAttribute("RigReady",true)
+end
+
+-- Stream-out can unparent a guardian without firing Destroying.
+function Rig.detach(m)
+    local state=live[m]
+    if not state then return end
+    state.connection:Disconnect()
+    state.release()
+    for _,part in state.pieces do part:Destroy() end
+    m:SetAttribute("RigBuilt",nil)
+    m:SetAttribute("RigReady",nil)
 end
 
 local function sample(L,clip,bone,t)

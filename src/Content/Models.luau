@@ -13,6 +13,7 @@ local petJoints=setmetatable({},{__mode="k"})
 local idlePetLimit=1
 local function releasePet(key,entry)
     petCache[key]=nil
+    entry.ready=false
     for _,item in entry.parts do
         item.part:Destroy()
         item.mesh:Destroy()
@@ -52,31 +53,44 @@ local function resolvePet(key,module)
     busy=false
     entry.ready=ok
     entry.loading=false
-    if ok then return entry end
+    if ok then
+        -- A scrolled-away preview may no longer need its freshly baked parts.
+        task.defer(trimPets)
+        return entry
+    end
     releasePet(key,entry)
     warn("Unable to bake pet "..key,message)
+end
+local function expire(key,entry)
+    task.delay(4,function()
+        if cache[key]~=entry or entry.users>0 then return end
+        cache[key]=nil
+        entry.part:Destroy()
+        entry.source:Destroy()
+    end)
 end
 local function resolve(key)
     local cached=cache[key]
     if cached then
         while cached.loading do task.wait() end
-        return cached.part
+        return cached.part and cached
     end
-    cached={loading=true}
+    cached={loading=true,users=0}
     cache[key]=cached
     while busy do task.wait() end
     busy=true
-    local ok,part,source=pcall(paint,require(content.Sculptures[key]))
+    local ok,part,source=pcall(function() return paint(require(content.Sculptures[key])) end)
     busy=false
     if ok then
         cached.part=part
         cached.source=source
+        expire(key,cached)
     else
         cache[key]=nil
         warn("Unable to build "..key..". Check Mesh / Image APIs and mesh memory.",part)
     end
     cached.loading=false
-    return cached.part
+    return cached.part and cached
 end
 function Models.clone(key,portrait)
     local module=content.Sculptures:FindFirstChild(key)
@@ -171,11 +185,11 @@ function Models.aura(core,variant,rate)
     e.Parent=core
     return e
 end
-function Models.attach(m)
+function Models.attach(m,streamed)
     local key=m:GetAttribute("Sculpture")
     if not key or m:FindFirstChild("Sculpt") then return end
     if m:GetAttribute("Rigged") then
-        require(content.Rig).attach(m)
+        require(content.Rig).attach(m,streamed)
         return
     end
     local pet=petMeshes and petMeshes:FindFirstChild(key)
@@ -208,24 +222,25 @@ function Models.attach(m)
         model.Parent=m
         if #joints>0 then
             petJoints[m]=joints
-            m.Destroying:Once(function() petJoints[m]=nil end)
+            model.Destroying:Once(function() if petJoints[m]==joints then petJoints[m]=nil end end)
         end
         return
     end
     if not guardian and (petArt.has(key) or pet) then
         local entry=resolvePet(key,pet)
         local bounds=m:FindFirstChild("Bounds")
-        if not entry or not bounds or m:FindFirstChild("Sculpt") then return end
+        if not entry or not bounds or streamed and not m.Parent or m:FindFirstChild("Sculpt") then return end
         entry.users+=1
         entry.used=os.clock()
-        m.Destroying:Once(function()
-            petJoints[m]=nil
+        local joints={}
+        local pieces={}
+        local function release()
+            if petJoints[m]==joints then petJoints[m]=nil end
             entry.users-=1
             entry.used=os.clock()
             task.defer(trimPets)
-        end)
+        end
         local scale=bounds.Size.Y/entry.height
-        local joints={}
         for _,item in entry.parts do
             local part=item.part:Clone()
             part.Name=item.part.Name=="Body" and "Sculpt" or item.part.Name
@@ -233,6 +248,7 @@ function Models.attach(m)
             part.CFrame=bounds.CFrame*CFrame.new(item.center*scale)
             Models.finish(part,m:GetAttribute("Mutation"))
             part.Parent=m
+            table.insert(pieces,part)
             local pivot=entry.pivots[item.section]
             if pivot then
                 local side=item.section:sub(-1)=="L" and 1 or -1
@@ -242,18 +258,33 @@ function Models.attach(m)
                     center=item.center/entry.height,side=side,wing=wing})
             end
         end
-        if #joints>0 then
-            petJoints[m]=joints
-        end
+        local body=m:FindFirstChild("Sculpt") or pieces[1]
+        body.Destroying:Once(function()
+            for _,piece in pieces do if piece.Parent then piece:Destroy() end end
+            release()
+        end)
+        if #joints>0 then petJoints[m]=joints end
         return
     end
-    local source=resolve(key)
-    if not source or not m:FindFirstChild("Bounds") or m:FindFirstChild("Sculpt") then return end
+    local entry=resolve(key)
+    if not entry or streamed and not m.Parent or not m:FindFirstChild("Bounds") or m:FindFirstChild("Sculpt") then return end
+    local source=entry.part
     local part=source:Clone()
     part.Size=source.Size*(m.Bounds.Size.Y/source.Size.Y)
     part.CFrame=m.Bounds.CFrame
     Models.finish(part,m:GetAttribute("Mutation"))
+    entry.users+=1
+    part.Destroying:Once(function()
+        entry.users-=1
+        if entry.users==0 then expire(key,entry) end
+    end)
     part.Parent=m
+end
+function Models.detach(m)
+    if m:GetAttribute("Rigged") then require(content.Rig).detach(m) end
+    local sculpt=m:FindFirstChild("Sculpt")
+    if sculpt then sculpt:Destroy() end
+    petJoints[m]=nil
 end
 function Models.posePet(m,flap,step)
     local joints=petJoints[m]

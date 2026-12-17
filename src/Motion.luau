@@ -781,8 +781,14 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     end
     if hp~="0" then return end
     -- The hatch uses the baked voxel egg when it is ready, otherwise the part egg.
-    local egg=require(R.EggMesh).build(id) or require(R.EggArt).egg(id)
-    if egg.Name=="EggMesh" then egg.Name="Egg" end
+    local meshes=require(R.EggMesh)
+    local egg=meshes.build(id) or require(R.EggArt).egg(id)
+    if egg.Name=="EggMesh" then
+        -- A long hatch can outlive the last deposit's release delay.
+        meshes.acquire(id)
+        egg.Destroying:Once(function() meshes.release(id) end)
+        egg.Name="Egg"
+    end
     local base=pos-V(0,2,0)
     local scale=k
     local sizeRank=C.sizeRank(size)
@@ -1298,26 +1304,18 @@ function F.upgrade(player,kind,slot)
     if not root or not pen then return end
     local ranch=kind=="Ranch"
     local mill=kind=="Mill"
-    local center=ranch and pen.Gate.Position or mill and pen.Mill.Belt.Position or root.Position
-    if (center-workspace.CurrentCamera.CFrame.Position).Magnitude>115 then return end
-    -- Ranch upgrades apply instantly without camera moves or rising decor.
+    -- Ranch upgrades apply instantly. Other pens can be partially streamed.
     if ranch then return end
+    local treadmill=mill and pen:FindFirstChild("Mill")
+    local belt=treadmill and treadmill:FindFirstChild("Belt")
+    if mill and not belt then return end
+    local center=mill and belt.Position or root.Position
+    if (center-workspace.CurrentCamera.CFrame.Position).Magnitude>115 then return end
     burst(center+V(0,2,0),"ffda35",33)
     if F.reduced or not mill then return end
     local cam=workspace.CurrentCamera
     local saved=cam.FieldOfView-(F.runFov or 0)
     if player==p then
-        if ranch and (root.Position-center).Magnitude<33 and cam.CameraType==Enum.CameraType.Custom then
-            local old=cam.CFrame
-            local target=pen.Lawn.Position
-            cam.CameraType=Enum.CameraType.Scriptable
-            tween(cam,.34,{CFrame=CF(target+V(8,19,-33),target)})
-            task.delay(1.13,function()
-                if cam.CameraType~=Enum.CameraType.Scriptable then return end
-                tween(cam,.27,{CFrame=old}).Completed:Wait()
-                cam.CameraType=Enum.CameraType.Custom
-            end)
-        end
         F.zooming=true
         tween(cam,.22,{FieldOfView=saved-6})
         task.delay(.24,function()
@@ -1353,10 +1351,25 @@ local function clean(player)
     actors[player]=nil
 end
 Players.PlayerRemoving:Connect(clean)
+local equipping={}
 local function actor(player,root,h)
     local tier=player:GetAttribute("Tier") or 1
     local id=player:GetAttribute("Carry")
-    local model=id and Models.clone(C.Animals[id][1]) or cutter(tier)
+    -- A cold pet bake can yield across frames or a character stream-out.
+    local model
+    if id then
+        equipping[player]=true
+        local ok,result=pcall(Models.clone,C.Animals[id][1])
+        equipping[player]=nil
+        if not ok then error(result) end
+        model=result
+    else
+        model=cutter(tier)
+    end
+    if not player.Parent or not root.Parent or root.Parent~=player.Character or id~=player:GetAttribute("Carry") then
+        model:Destroy()
+        return
+    end
     local sizeId=player:GetAttribute("CarrySize") or 2
     local height=2.85*C.carryScale(sizeId)
     if id then
@@ -1445,14 +1458,25 @@ local function actor(player,root,h)
     return a
 end
 local function updateActor(player,now,dt)
+    if equipping[player] then return end
     local char=player.Character
     local root=char and char:FindFirstChild("HumanoidRootPart")
     local h=char and char:FindFirstChildOfClass("Humanoid")
     if not root or not h or h.Health<=0 then clean(player) return end
     local a=actors[player]
+    if player~=p and a and a.root==root and (root.Position-workspace.CurrentCamera.CFrame.Position).Magnitude>180 then
+        local _,visible=workspace.CurrentCamera:WorldToViewportPoint(root.Position)
+        if not visible and now<(a.nextFar or 0) then
+            a.skipped=(a.skipped or 0)+dt
+            return
+        end
+        a.nextFar=now+.1
+    end
+    if a and a.skipped then dt+=a.skipped a.skipped=nil end
     if not a or a.root~=root or a.trail~=(player:GetAttribute("Trail") or 0) or a.variant~=player:GetAttribute("Variant") or a.sizeId~=(player:GetAttribute("CarrySize") or 2) or a.id~=player:GetAttribute("Carry") or a.tier~=(player:GetAttribute("Tier") or 1) then
         clean(player)
         a=actor(player,root,h)
+        if not a then return end
     end
     local training=(player==p and F.localTraining or player~=p and player:GetAttribute("Training")==true) and not a.id
     if a.stowed~=training then
@@ -1555,7 +1579,7 @@ local function updateActor(player,now,dt)
 end
 local function register(m)
     if not m:IsA("Model") then return end
-    Models.attach(m)
+    Models.attach(m,true)
     if not m.Parent then return end
     local initial=m:GetPivot()
     poses[m]={base=initial,offset=rand:NextNumber(0,6),start=os.clock(),scale=m:GetScale()}
@@ -1585,7 +1609,6 @@ local function register(m)
             task.delay(.32,function() burst(initial.Position+V(0,1,0),"ffda62",29) end)
         end
     end
-    m.Destroying:Once(function() poses[m]=nil end)
 end
 function F.pet(player,m)
     local pose=poses[m]
@@ -1633,7 +1656,18 @@ local function sampleGuardian(m,cf,moving,now,dt)
     g.phase+=dt*(2.4+g.weight*8.6)
     return g.draw,g.phase,g.weight
 end
+local function retireGuardian(m)
+    pursuit[m]=nil
+    Models.detach(m)
+    m:SetAttribute("Rendering",nil)
+end
+W.Guardians.ChildRemoved:Connect(function(m)
+    retireGuardian(m)
+    local danger=m:FindFirstChild("Danger")
+    if danger then danger:Destroy() end
+end)
 local function guardian(m)
+    if m:FindFirstChild("Danger") then return end
     local outline=Instance.new("Highlight",m)
     outline.Name="Danger"
     outline.DepthMode=Enum.HighlightDepthMode.Occluded
@@ -1646,7 +1680,10 @@ for _,m in W.Guardians:GetChildren() do task.spawn(guardian,m) end
 for _,name in {"Hatchlings","Residents"} do
     local f=W:WaitForChild(name)
     f.ChildAdded:Connect(register)
-    f.ChildRemoved:Connect(function(m) poses[m]=nil end)
+    f.ChildRemoved:Connect(function(m)
+        poses[m]=nil
+        if m:GetAttribute("Sculpture") then Models.detach(m) end
+    end)
     for _,m in f:GetChildren() do task.spawn(register,m) end
 end
 -- Project a connected fracture network onto the two authored rock meshes.
@@ -1724,6 +1761,7 @@ end
 -- spinning ground ring, theme particles and a white outline on the closest few.
 -- Far eggs keep only their static glow; every animated piece pauses beyond 95 studs.
 local eggFx={}
+local deposits={}
 local EggArt=require(R.EggArt)
 local EggMesh=require(R.EggMesh)
 local PARTICLE="rbxasset://textures/particles/"
@@ -1811,9 +1849,7 @@ local function emitter(parent,spec,accent,k)
     e.Parent=parent
     return e
 end
-local function dressEgg(m)
-    local egg=m:WaitForChild("Egg",4)
-    if not egg or eggFx[m] then return end
+local function dressEgg(m,egg)
     local kind=m:GetAttribute("Kind")
     local pal=EggArt.palette(kind)
     local theme=EggArt.theme(kind)
@@ -1827,7 +1863,6 @@ local function dressEgg(m)
     local accent=hex(pal[4])
     local fx={egg=egg,k=k,rings={},beams={},emitters={},orbs={},on=true,seed=rand:NextNumber(0,6),accent=accent,glow={},rainbow=theme=="jackpot"}
     eggFx[m]=fx
-    m.Destroying:Once(function() eggFx[m]=nil end)
     local ground,beams=orbitRing(m,2.6*k,accent,(.3+tier*.04)*k)
     table.insert(fx.rings,{pivot=ground,tilt=0,speed=1.2,bob=0,ground=true})
     for _,b in beams do table.insert(fx.beams,b) end
@@ -1898,21 +1933,19 @@ local function dressEgg(m)
     flat("explosion01_shockwave_main.dds",.55,1.3,1.5,4.6,0)
     fx.kind=kind
     fx.m=m
-    m.Destroying:Once(function()
-        if fx.acquired then fx.acquired=false EggMesh.release(kind) end
-    end)
+    return fx
 end
 -- The baked voxel mesh only lives while the egg is near; far eggs fall back to the part egg.
 local function swapIn(fx)
-    if fx.loading or fx.mesh then return end
+    if fx.loading or fx.mesh or os.clock()<(fx.retry or 0) then return end
     fx.loading=true
     task.spawn(function()
         local ok=EggMesh.acquire(fx.kind)
         fx.loading=false
-        if not ok then return end
+        if not ok then fx.retry=os.clock()+1 return end
         fx.acquired=true
         local m,egg=fx.m,fx.egg
-        local model=m.Parent and egg.Parent and EggMesh.build(fx.kind)
+        local model=eggFx[m]==fx and m.Parent and egg.Parent and EggMesh.build(fx.kind)
         if not model then
             fx.acquired=false
             EggMesh.release(fx.kind)
@@ -1942,18 +1975,35 @@ local function swapOut(fx)
     end
     if fx.acquired then fx.acquired=false EggMesh.release(fx.kind) end
 end
+local function undress(m,fx)
+    eggFx[m]=nil
+    swapOut(fx)
+    for _,ring in fx.rings do ring.pivot:Destroy() end
+    for _,orb in fx.orbs do orb.part:Destroy() end
+    fx.core:Destroy()
+    fx.base:Destroy()
+end
+W.Fossils.ChildRemoved:Connect(function(m)
+    local deposit=deposits[m]
+    deposits[m]=nil
+    if deposit and deposit.connection then deposit.connection:Disconnect() end
+    if eggFx[m] then undress(m,eggFx[m]) end
+end)
 local outlines={}
 local white=hex("ffffff")
 local function updateEggs(now)
     local cam=workspace.CurrentCamera.CFrame.Position
     local near={}
-    for m,fx in eggFx do
-        if not m.Parent or not fx.egg.Parent then eggFx[m]=nil continue end
+    for m,deposit in deposits do
+        local fx=eggFx[m]
+        if not fx then
+            if (deposit.center-cam).Magnitude>=140 or not m.Parent or not deposit.egg.Parent then continue end
+            fx=dressEgg(m,deposit.egg)
+        end
         local center=fx.egg:GetPivot().Position
         local d=(center-cam).Magnitude
-        if fx.kind then
-            if d<140 then swapIn(fx) elseif d>210 then swapOut(fx) end
-        end
+        if d>210 then undress(m,fx) continue end
+        if d<140 then swapIn(fx) end
         local on=d<95 and not F.reduced
         if on~=fx.on then
             fx.on=on
@@ -2007,10 +2057,12 @@ local function updateEggs(now)
 end
 local function fossil(m)
     if not m:GetAttribute("Kind") then return end
-    task.spawn(dressEgg,m)
     local maximum=C.Rocks[m:GetAttribute("Kind")][3]
     local marker=m:WaitForChild("Marker",4)
-    if not marker then return end
+    local egg=m:WaitForChild("Egg",4)
+    if not marker or not egg or not m.Parent or deposits[m] then return end
+    local deposit={egg=egg,center=egg:GetPivot().Position}
+    deposits[m]=deposit
     local function crack()
         local hp=m:GetAttribute("HP")
         local ratio=N.ratio(hp,maximum)
@@ -2022,7 +2074,7 @@ local function fossil(m)
             veins(m,shell,stage)
         end
     end
-    m:GetAttributeChangedSignal("HP"):Connect(crack)
+    deposit.connection=m:GetAttributeChangedSignal("HP"):Connect(crack)
     crack()
     if m:GetAttribute("Born") and workspace:GetServerTimeNow()-m:GetAttribute("Born")<1 then
         local cf=m:GetPivot()
@@ -2147,12 +2199,23 @@ function F.step(dt)
         -- A distant BasePose can belong to a model still drawn next to us.
         -- Finish active returns at any distance, then retire the visual cache.
         local state=m:GetAttribute("State")
-        local distant=(workspace.CurrentCamera.CFrame.Position-cf.Position).Magnitude>180
-        if distant and state=="Idle" and not pursuit[m] and m:GetPivot()==cf then continue end
-        if not distant and m:GetAttribute("Sculpture") and not m:GetAttribute("Rendering") then
-            m:SetAttribute("Rendering",true)
-            task.spawn(Models.attach,m)
+        local distance=(camera.CFrame.Position-cf.Position).Magnitude
+        local distant=distance>180
+        if distance>512 and m:GetAttribute("Rendering") and (m:FindFirstChild("Sculpt") or m:GetAttribute("RigReady")) then
+            retireGuardian(m)
+            m:PivotTo(cf)
         end
+        if distance<250 and m:GetAttribute("Sculpture") and not m:GetAttribute("Rendering") then
+            m:PivotTo(cf)
+            m:SetAttribute("Rendering",true)
+            task.spawn(function()
+                Models.attach(m,true)
+                if not m:FindFirstChild("Sculpt") and not m:GetAttribute("RigReady") then
+                    task.delay(3,function() m:SetAttribute("Rendering",nil) end)
+                end
+            end)
+        end
+        if distant and not pursuit[m] and (state=="Idle" or not m:GetAttribute("Rendering")) then continue end
         local alert=math.max(0,(guards[tonumber(m.Name)] or 0)-now)
         local moving=state=="Chase" or state=="Return" or state=="Recovery"
         local tag=m:FindFirstChild("Marker") and m.Marker:FindFirstChild("Info")

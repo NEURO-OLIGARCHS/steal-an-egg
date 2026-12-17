@@ -48,7 +48,7 @@ Guardian speeds include the training curve adjustment at each biome recommendati
 | Normal | 60% | 1 | ×1 |
 | Large | 15% | 1.5 | ×2.5 |
 
-Sizes (persistent IDs): Normal 1.0 (100% income), Big 1.6 (150%), Large 2.6 (200%), Huge 4.8 (300%), Giant 9.5 (450%), Titanic 12 (600%), Extra Giant 15 (800%). Footprints are capped at ×5; pickup reach grows with size and is measured on the ground. Ranch footprints grow by 42% of the extra scale so towering pets overlap the fence; carried pets cap at 2.2. Legacy Small (ID 1, 90%) is no longer rolled. Base size weights 84/12/3/0.8/0.2 are multiplied by luck^0, ^0.2, ^0.4, ^0.6, ^0.85. ×256 guarantees Large or better, ×1000 Huge or better.
+Sizes (persistent IDs): Normal 1.0 (100% income), Big 1.6 (150%), Large 2.6 (200%), Huge 4.8 (300%), Giant 9.5 (450%), Titanic 12 (600%), Extra Giant 15 (800%). Footprints are capped at ×5; pickup reach grows with size and is measured on the ground. Ranch footprints grow by 42% of the extra scale so towering pets overlap the fence; carried pets cap at 2.2. Legacy Small (ID 1, 90%) is no longer rolled. Base size weights 84/12/3/0.8/0.2/0.07/0.025 use exponents 0/0.2/0.4/0.6/0.85/0.95/1.05 on luck adjusted for shell size. Raw ×256 guarantees Large or better and ×1000 guarantees Giant or better.
 
 ### Economy tuning
 
@@ -67,7 +67,7 @@ Primal Jungle uses 76% rank HP and 135% income. Freak Valley uses 115% HP and 14
 
 The server selects the creature before the timed reveal. One luck tier per egg drives species, size and mutation. Tiers are geometric: ×1, 2, 4, 8, 16, 32, 64, 128, 256, 512 and 1000, with base weights 25.2%, 26%, 20%, 13%, 7.5%, 4.5%, 2.2%, 1%, 0.4%, 0.15% and 0.05% in the first biome. Each later biome multiplies tier n by (1 + 0.06 × (biome − 1))^(n − 1) and renormalizes, so every biome raises all luck. Each entry at the highest rarity in its deposit receives weight k^1.5. Other entries keep weight one until ×64, when their weight becomes zero. Preserve duplicate entries.
 
-Mutation chance uses kp/(1−p+kp) with p = 6% plus eight points per Prism stack. A Common at ×8 or higher always mutates, and every egg at ×64 or higher mutates. Mutations (persistent IDs, income): Golden ×2, Frozen ×2.5, Crystal ×3, Infernal ×3.5, Sakura ×4, Shadow ×5, Rainbow ×6, Celestial ×8, with base weights 500, 300, 170, 110, 65, 35, 15 and 5 tilted by luck^0 … luck^0.84 in that order. ×128 guarantees Crystal or better, ×512 Sakura or better, ×1000 Rainbow or Celestial. Simulated average income versus a plain pet is about ×1.6 in the first biome and ×2.2 in the last.
+Mutation chance uses kp/(1−p+kp) with p = 6% plus eight points per Prism stack. A Common at ×8 or higher always mutates, and every egg at ×64 or higher mutates. Mutations (persistent IDs, income): Golden ×2, Frozen ×2.5, Crystal ×3, Infernal ×3.5, Sakura ×4, Shadow ×5, Rainbow ×6, Celestial ×8, with base weights 500, 300, 170, 110, 65, 35, 15 and 5 tilted by luck^0 … luck^0.84 in that order. ×128 guarantees Crystal or better, ×512 Sakura or better, ×1000 Rainbow or Celestial. See the conditional income estimates below.
 
 The counter floats above the egg (slid down when the top leaves the screen) and climbs tier by tier. From ×8 the egg rattles and the camera shakes through Humanoid.CameraOffset; from ×64 the shell strobes rainbow and the screen strobes; every step fires a shockwave ring, and high rolls end in chained explosions. From ×128 the hatch uses the full jackpot treatment (boosted shake, strobe and blasts, jackpot slot and coin sounds); ×1000 adds a grand finale with a light pillar, particle fountain, twelve fireworks, gold rain and a JACKPOT banner. Hatch audio layers licensed slot-machine ticks, an ascending run, a riser before big breaks, a double crack and a win fanfare. It also triggers with flashes, confetti, FOV kicks and rising cues; ×8, ×32, ×128, ×512 and ×1000 show LUCKY, SUPER LUCKY, MEGA LUCK, ULTRA LUCK and JACKPOT banners. A hatch lasts 4 s plus 0.42 s per step above ×8. After the break, notable sizes and mutations show their own banners. Intermediate numbers have no effect on loot. Gilded Vault holds one Jackpot Egg (fossil 24, large shell, 400% HP) that always rolls ×1000 and hatches an Extra Giant Celestial of the top rarity; it respawns as a Jackpot Egg.
 
@@ -92,18 +92,35 @@ Run `src/BalanceCheck.luau` in Studio Edit against the current modules. The firs
 | 12 | 93,662,682 | 262 | 402 | 109 | 16 |
 | Total seconds | | 932 | 1,448 | 391 | |
 
-Drills 13–17 cost 372M, 1.52B, 6.23B, 25.5B and 104B. Their standard same-rank paybacks are 358, 473, 624, 824 and 1,087 seconds. The sequential route now reaches drill 17 in about 7,631 simulated seconds. BalanceCheck looks up the first regular deposit of each rank instead of assuming fossil ID equals rank.
+Drills 13–17 cost 372M, 1.52B, 6.23B, 25.5B and 104B. Their standard same-rank paybacks are 358, 473, 624, 824 and 1,087 seconds. The sequential route now reaches drill 17 in about 7,826 simulated seconds. BalanceCheck looks up the first regular deposit of each rank instead of assuming fossil ID equals rank.
 
 BalanceCheck assumes sequential upgrades, 89 studs of safe travel per leg, four-second hatches and Index speed awards. It carries cash forward, replaces weaker residents, claims available rewards, expands ranch capacity, upgrades the treadmill between drill ranks and equips two trails. It includes a round trip to a representative depth, ideal drill cadence, hatching, two seconds of handling and training to biome recommendations. It assumes successful escapes and specific attainable drops. It excludes contention, unlucky rolls, menu delays and failed trips.
 
 | Route | Drill 2 | Drill 7 | Drill 12 | Trips |
 | --- | --- | --- | --- | --- |
-| Same-rank excavation | 25 s | 499 s | 2,341 s | 37 |
-| Two ranks ahead with ×2.4 income | 31 s | 241 s | 646 s | 11 |
+| Same-rank excavation | 25 s | 557 s | 2,429 s | 38 |
+| Two ranks ahead with ×2.4 income | 31 s | 300 s | 758 s | 11 |
 
 From the previous milestone, levels 1, 3, 5, 7 and 9 train to 30, 400, 3,000, 24,000 and 216,000 in 15, 47, 65, 94 and 137 seconds without trails or claims. SpeedAwards tracks celebrations by stable biome ID. Profiles credit existing milestones silently on load.
 
 These are deterministic tuning scenarios. Measure live median and upper-quartile time between purchases before changing the phase coefficients. The check asserts increasing baseline savings targets and a last drill beyond 300 seconds in the accelerated scenarios.
+
+### Expansion stress test through biome 50
+
+BalanceCheck projects one rank per new biome, the final economy phase, ×8 recommended training points and +4.6 raw guardian speed per biome. No future content ships. Round trips use the biome midpoint and 89 safe studs each way at recommended speed. Lead is player speed minus guardian top speed. A negative lead does not predict every catch.
+
+| Biome | Round trip | Lead | Regular ×1000 | Mutated | Giant or larger | Mutation income | Size income | Combined income |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 19.2 s | +1.50 | 0.05% | 23.6% | 1.8% | ×1.53 | ×1.24 | ×2.06 |
+| 11 | 39.4 s | +1.13 | 1.51% | 51.7% | 8.8% | ×2.51 | ×1.66 | ×5.21 |
+| 25 | 84.1 s | −0.05 | 11.11% | 83.5% | 29.9% | ×4.12 | ×2.78 | ×13.65 |
+| 50 | 168.1 s | −2.17 | 33.91% | 97.6% | 58.6% | ×5.47 | ×4.15 | ×24.42 |
+
+Luck probabilities are exact before rounding. Trait estimates use 4,096 seeded draws per luck tier and shell size, weighted by spawn share, for a non-Common pet without Prism or a guaranteed jackpot. Combined income accounts for shared luck before averaging and excludes integer rounding. The maximum is ×64. At biome 50, 94.5% of rolls reach ×64 or higher, excluding lower rarities in mixed pools.
+
+The 100 stud/s cap binds at biome 12, or 11 with full Tailwind. Raising the target from 49 to 50 at the previous mill rate would take about 3.94 × 10¹⁹ seconds without bonuses, with no speed gain. Rank 56 takes 815 baseline hits. Its next price would require 20,078 hours at ten plain resident rates or about 822 hours at the mean combined rate. These are isolated savings times without claims, purchases or selection of the best pets. The old bounded price multiplier overflowed at rank 41. Digit arithmetic preserves every current price.
+
+**Proposals for review only.** For biomes 12 onward, test a minimum one stud/s escape lead and training goals tied to attainable mill gains. Test shorter outbound trips from checkpoints, with the full escape intact. Set new drill prices from measured earning rates and target upgrade intervals. Flatten HP growth relative to damage and taper the luck boost to keep rare rolls distinct. Keep existing IDs and biome 1–11 tuning.
 
 ## Authority and saves
 

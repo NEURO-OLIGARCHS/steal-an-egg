@@ -184,6 +184,42 @@ local function petView(parent,id)
     local pet=C.Animals[id]
     return portrait(parent,require(R.Content.Models).clone(pet[1],true),false)
 end
+-- Keep one card of overscan. A mesh bake can yield past a scroll or menu close.
+local function previewWindow(f,horizontal)
+    local cards={}
+    local function refreshViews()
+        local start=(horizontal and f.CanvasPosition.X or f.CanvasPosition.Y)/sizing.Scale
+        local finish=start+(horizontal and f.AbsoluteSize.X or f.AbsoluteSize.Y)/sizing.Scale
+        for card,item in cards do
+            local visible=item.at+2*item.span>=start and item.at-item.span<=finish
+            item.visible=visible
+            if not visible and item.view then
+                item.view:Destroy()
+                item.view=nil
+            elseif visible and not item.view and not item.loading then
+                item.loading=true
+                task.defer(function()
+                    if item.visible and card.Parent then
+                        local model=horizontal and cutter(item.id) or require(R.Content.Models).clone(C.Animals[item.id][1],true)
+                        if card.Parent and item.visible then
+                            local view=portrait(card,model,horizontal)
+                            view.Position=horizontal and scale(.01,.22) or scale(.025,.146)
+                            view.Size=horizontal and scale(.98,.39) or scale(.95,.30)
+                            item.view=view
+                        else
+                            model:Destroy()
+                        end
+                    end
+                    item.loading=false
+                end)
+            end
+        end
+    end
+    f:GetPropertyChangedSignal("CanvasPosition"):Connect(refreshViews)
+    f:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshViews)
+    task.defer(refreshViews)
+    return cards
+end
 local function hotbar()
     dock:ClearAllChildren()
     local bag=read("Bag")
@@ -338,19 +374,19 @@ local function shop(f,w,h,trail)
     local width=math.floor((w-18)/math.clamp(math.floor(w/200),3,4))
     f.CanvasSize=offset(#list*width+18,0)
     f.ScrollingDirection=Enum.ScrollingDirection.X
+    local ownedDrills=not trail and read("DrillSet")
+    local previews=not trail and previewWindow(f,true)
     for i,item in list do
         -- Drills pair into rarity tiers; every drill past the sixth tier stays Mythic.
         local rarity=trail and item[4] or math.min(#C.Tiers,math.ceil(i/2))
         local locked=trail and i>unlocked+1
-        local owned=(trail and i<=unlocked) or (not trail and read("DrillSet")[tostring(i)])
+        local owned=(trail and i<=unlocked) or (not trail and ownedDrills[tostring(i)])
         local card=tile(f,C.Colors[rarity],11+(i-1)*width,12,width-14,h-33)
         label(card,item[1],.035,.02,.93,.12)
         label(card,C.Tiers[rarity],.08,.15,.84,.075,C.Colors[rarity])
         if trail then icon(card,item[2],.06,.22,.88,.38)
         else
-            local view=portrait(card,cutter(i),true)
-            view.Position=scale(.01,.22)
-            view.Size=scale(.98,.39)
+            previews[card]={id=i,at=11+(i-1)*width,span=width}
         end
         if locked then icon(card,"LockClosed",.69,.39,.26,.22) end
         icon(card,trail and "Speed" or "Power",.065,.61,.21,.14)
@@ -413,7 +449,9 @@ local function index(f,w)
             if known then count+=1 end
             local card=tile(f,known and C.Colors[spec[4]] or "655781",10+(i-1)%section.columns*width,y+66+170*math.floor((i-1)/section.columns),width-10,161)
             if not f.Parent then return end
-            local pet=petView(card,id)
+            local model=require(R.Content.Models).clone(spec[1],true)
+            if not card.Parent then model:Destroy() return end
+            local pet=portrait(card,model,false)
             if not known then pet.ImageColor3=hex("221635") label(card,"?",.34,.27,.32,.32,"ffffff") end
             label(card,known and spec[2] or "???",.02,.01,.96,.16)
             label(card,C.Tiers[spec[4]],.02,.685,.96,.14,C.Colors[spec[4]])
@@ -523,8 +561,10 @@ local function mount(face)
     end
     local conn=face:GetAttributeChangedSignal("Level"):Connect(refreshBoard)
     refreshBoard()
-    face.AncestryChanged:Connect(function()
+    local ancestry
+    ancestry=face.AncestryChanged:Connect(function()
         if face:IsDescendantOf(workspace) then return end
+        ancestry:Disconnect()
         conn:Disconnect()
         for _,row in record do row[1]:Destroy() end
         boards[face]=nil
@@ -602,14 +642,13 @@ local function roster(f,w,placed)
         icon(empty,placed and "House" or "Inventory",.39,.06,.22,.52)
         label(empty,placed and "Place a pet from your pack or choose Equip Best" or filter and "No matches" or "Bring a creature across the red line",.04,.64,.92,.19)
     end
+    local previews=previewWindow(f,false)
     for n,item in list do
         local a,i=item.a,item.index
         local pet=C.Animals[a[1]]
         local card=tile(f,C.Colors[pet[4]],10+(n-1)%3*stride,98+math.floor((n-1)/3)*252,stride-12,238)
         label(card,pet[2],.03,.015,.94,.13)
-        local view=petView(card,a[1])
-        view.Size=scale(.95,.30)
-        view.Position=scale(.025,.146)
+        previews[card]={id=a[1],at=98+math.floor((n-1)/3)*252,span=252}
         local mutation=a[2]==1 and "Normal" or C.Mutations[a[2]][1]
         label(card,C.Tiers[pet[4]].." • "..mutation,.02,.45,.96,.095,C.Mutations[a[2]][3])
         label(card,C.Sizes[a[3]][1].."  $"..N.fmt(item.rate).."/s",.02,.546,.96,.103,"9dff55")

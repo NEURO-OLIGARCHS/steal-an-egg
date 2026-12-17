@@ -15,7 +15,8 @@ local base=0
 for _,tier in C.Luck do base+=tier[2] end
 assert(base==100000 and roll.odds(.075,1)==.075,"Luck base weights must sum to 100000")
 local previous
-for zone=1,#C.Zones do
+local horizon=math.max(50,#C.Zones)
+for zone=1,horizon do
     local sum=0
     for i,row in C.luckWeights(zone) do
         sum+=row[2]
@@ -178,4 +179,111 @@ test.Cash=big
 test.Claims.r1=true
 local saved=P.migrate(game.HttpService:JSONDecode(game.HttpService:JSONEncode(test)))
 assert(saved.Claims.r1 and saved.Cash==big and N.less(N.sub(big,"1"),saved.Cash))
-return game.HttpService:JSONEncode({drills=result,baseline=standard,mixed=mixed,boosted=boosted,normal=normal,fast=fast})
+-- Project the latest cadence in local tables only. No synthetic IDs enter the registry.
+-- Sample conditional on luck so rare tiers are represented even in the first biome.
+local samples=4096
+local dice=Random.new(3547)
+local traits={}
+for _,tier in C.Luck do
+    local luck=tier[1]
+    local row={mutated=0,mutation=0,size=0,giant=0}
+    for i=1,samples do
+        local mutation=roll.mutation(dice,luck,0,false)
+        if mutation>1 then row.mutated+=1/samples end
+        row.mutation+=C.Mutations[mutation][2]/100/samples
+        for egg,config in C.EggSizes do
+            local size=roll.size(dice,luck,egg)
+            local w=config[2]/100/samples
+            row.size+=w*C.Sizes[size][3]/100
+            if C.sizeRank(size)>=C.sizeRank(4) then row.giant+=w end
+            assert(size~=1 and (luck<1000 or C.sizeRank(size)>=5))
+        end
+    end
+    traits[luck]=row
+end
+local projection={zones={},players=6,sites=horizon*C.Nodes,residents=0}
+-- Six independent full profiles. Exercise real drops, income and migration
+-- without opening a store, adding instances or mutating any player state.
+for player=1,projection.players do
+    local d=game.HttpService:JSONDecode(game.HttpService:JSONEncode(saved))
+    d.Ranch=#C.RanchSlots
+    d.Animals,d.Bag={},{}
+    local function fill(list,count)
+        for n=1,count do
+            local z=C.Zones[(n+player-2)%#C.Zones+1]
+            local pet=roll.draw(dice,z.nodes[1],0,C.eggSize(dice:NextInteger(1,100)))
+            list[n]=pet
+            d.Found[tostring(pet[1])]=true
+        end
+    end
+    fill(d.Animals,C.RanchSlots[d.Ranch])
+    fill(d.Bag,C.BagLimit)
+    local restored=P.migrate(game.HttpService:JSONDecode(game.HttpService:JSONEncode(d)))
+    assert(#restored.Bag==C.BagLimit and #restored.Animals==#d.Animals and restored.Cash==d.Cash)
+    for i,pet in restored.Animals do
+        assert(pet[1]==d.Animals[i][1] and C.rate(pet)==C.rate(d.Animals[i]))
+        projection.residents+=1
+    end
+end
+local function round(x) return math.round(x*10000)/10000 end
+local last=C.Zones[#C.Zones]
+local previousLevel=C.Economy[#C.Economy]
+local target=last.recommended
+local function rawWalk(value) return 18+5*math.log10((tonumber(value)+3)/3) end
+local baseGuardian=last.speed-C.walk(target,0)+rawWalk(target)
+for i=1,horizon do
+    local z=C.Zones[i]
+    local rank,level,guardian,trainingSeconds
+    if z then
+        target=z.recommended
+        rank=z.fossils[1][4]
+        level=C.Economy[rank]
+        guardian=z.speed
+    else
+        -- One rank per biome, x8 training target and +4.6 raw chase speed.
+        rank=#C.Economy+i-#C.Zones
+        level=C.economyLevel(rank,C.Phases[#C.Phases],previousLevel)
+        assert(N.less(previousLevel.price,level.price))
+        local nextTarget=N.scale(target,8)
+        trainingSeconds=N.ratio(N.sub(nextTarget,target),previousLevel.gain)*C.TrainSeconds
+        previousLevel=level
+        target=nextTarget
+        baseGuardian+=4.6
+        guardian=baseGuardian+C.walk(target,0)-rawWalk(target)
+    end
+    local walk=C.walk(target,0)
+    local margin=walk-guardian
+    if walk==C.SpeedCap then projection.cap=projection.cap or i end
+    if C.walk(target,C.Runes[3][6])==C.SpeedCap then projection.tailwindCap=projection.tailwindCap or i end
+    if margin<=0 then projection.noLead=projection.noLead or i end
+    local mutation,size,income,giant,mutated,high,jackpot,hatch=0,0,0,0,0,0,0,0
+    for _,pair in C.luckWeights(i) do
+        local luck,w=pair[1],pair[2]
+        local t=traits[luck]
+        -- Size and mutation are independent only after conditioning on luck.
+        mutation+=w*t.mutation
+        size+=w*t.size
+        income+=w*t.mutation*t.size
+        giant+=w*t.giant
+        mutated+=w*t.mutated
+        if luck>=64 then high+=w end
+        if luck==1000 then jackpot+=w end
+        hatch+=w*C.reveal(a,luck)
+    end
+    assert(walk<=C.SpeedCap and income>=1 and income<=64 and giant<=1+1e-9)
+    local rate=N.scale(level.income,level.slots)
+    if tonumber(level.centiseconds)*level.slots<=1e9 then
+        assert(level.price==N.scale(level.income,tonumber(level.centiseconds)*level.slots,100))
+    end
+    local seconds=N.ratio(level.price,rate)
+    assert(math.abs(seconds-level.seconds)<=1/tonumber(rate)+1e-8*level.seconds)
+    local distance=89+(i-1)*C.Depth+C.Depth/2
+    if i==1 or i==#C.Zones or i==projection.cap or i==projection.noLead or i%5==0 or i==horizon then
+        table.insert(projection.zones,{zone=i,rank=rank,walk=round(walk),lead=round(margin),roundTrip=round(2*distance/walk),
+            baseHours=round(seconds/3600),traitHours=round(seconds/income/3600),price=level.price,trainingSeconds=trainingSeconds,
+            hits=math.ceil(N.ratio(z and C.Rocks[z.nodes[1]][3] or level.hp,level.damage)-1e-5),
+            x1000=round(jackpot),x64Plus=round(high),mutation=round(mutation),mutated=round(mutated),
+            size=round(size),giant=round(giant),combined=round(income),hatch=round(hatch)})
+    end
+end
+return game.HttpService:JSONEncode({drills=result,baseline=standard,mixed=mixed,boosted=boosted,normal=normal,fast=fast,projection=projection})

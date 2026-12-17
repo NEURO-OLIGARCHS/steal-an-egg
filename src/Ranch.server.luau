@@ -249,8 +249,8 @@ local function occupiedSites(zone)
     end
     return points
 end
-local function valid(pos,zone)
-    if not S.clear(pos,zone,occupiedSites(zone)) then return false end
+local function valid(pos,zone,points)
+    if not S.clear(pos,zone,points or occupiedSites(zone)) then return false end
     for _,info in loose do if (info.pos-pos).Magnitude<10 then return false end end
     return true
 end
@@ -259,7 +259,7 @@ local function restore(starter,zone,kind)
     for i=1,6 do
         local pos=S.scatter(random,zone,points,starter)
         if not pos then break end
-        if not valid(pos,zone) then continue end
+        if not valid(pos,zone,points) then continue end
         local pool=C.Zones[zone].nodes
         local m=S.fossil(kind or (starter and pool[1]) or choose(pool),pos,zone)
         m:SetAttribute("Born",clock())
@@ -268,6 +268,16 @@ local function restore(starter,zone,kind)
         return
     end
     task.delay(2,restore,starter,zone,kind)
+end
+-- Motion ignores hits beyond 100 studs from the camera. Allow full zoom and
+-- another second of travel at the speed cap for replication latency.
+local function sendHit(miner,pos,...)
+    for _,viewer in Players:GetPlayers() do
+        local root=viewer.Character and viewer.Character:FindFirstChild("HumanoidRootPart")
+        if viewer==miner or not root or (root.Position-pos).Magnitude<=100+viewer.CameraMaxZoomDistance+C.SpeedCap then
+            signal:FireClient(viewer,"Hit",miner,pos,...)
+        end
+    end
 end
 local function mine(p,s,root,m)
     if typeof(m)~="Instance" or m.Parent~=W.Fossils or s.carry or s.selected>0 or clock()<s.nextHit then return end
@@ -289,7 +299,7 @@ local function mine(p,s,root,m)
     m:SetAttribute("HP",hp)
     local id,zone=m:GetAttribute("Kind"),m:GetAttribute("Zone")
     if hp~="0" then
-        signal:FireAllClients("Hit",p,pos+V(0,2,0),id,hp,damage,crit,1,0,0,nil,echo,nil,nil,nil,nil,m:GetAttribute("EggSize"))
+        sendHit(p,pos+V(0,2,0),id,hp,damage,crit,1,0,0,nil,echo,nil,nil,nil,nil,m:GetAttribute("EggSize"))
         return
     end
     local eggSize=m:GetAttribute("EggSize")
@@ -298,7 +308,7 @@ local function mine(p,s,root,m)
     local a,luck=Roll.draw(random,id,d.Runes[6],eggSize)
     local duration,power,tint=C.reveal(a,luck)
     local deadlineAt=clock()+duration
-    signal:FireAllClients("Hit",p,pos+V(0,2,0),id,hp,damage,crit,luck,duration,power,tint,echo,deadlineAt,a[3],a[2],C.Animals[a[1]][4],eggSize)
+    sendHit(p,pos+V(0,2,0),id,hp,damage,crit,luck,duration,power,tint,echo,deadlineAt,a[3],a[2],C.Animals[a[1]][4],eggSize)
     task.delay(duration,function()
         spawnAnimal(a,pos,zone,nil,p)
     end)

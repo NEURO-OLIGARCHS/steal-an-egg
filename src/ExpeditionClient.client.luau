@@ -6,11 +6,10 @@ local mouse=p:GetMouse()
 local W=workspace:WaitForChild("Expedition")
 local signal=R:WaitForChild("ExpeditionSignal")
 local C=require(R:WaitForChild("Balance"))
--- Bake the Blender-authored guardian rigs in the background so they appear fully formed.
+-- Only prewarm the starting guardian. Motion prepares later rigs on approach.
 local Rig=require(R:WaitForChild("Content"):WaitForChild("Rig"))
-for _,zone in C.Zones do
-    if R.Content.Rigs:FindFirstChild(zone.guardian) then task.spawn(Rig.warm,zone.guardian) end
-end
+local first=C.Zones[1].guardian
+if R.Content.Rigs:FindFirstChild(first) then task.spawn(Rig.warm,first) end
 -- Bake the Blender drills before the HUD and the held tool ask for them.
 local ToolMesh=require(R:WaitForChild("Content"):WaitForChild("ToolMesh"))
 for _,key in {"Bumble","Surge"} do ToolMesh.warm(key) end
@@ -313,8 +312,8 @@ local function nearest(folder,pos,limit)
     for _,m in folder:GetChildren() do
         if m:GetAttribute("Reserved") and m:GetAttribute("Reserved")~=p.UserId and m:GetAttribute("Release")>workspace:GetServerTimeNow() then continue end
         -- Hatchlings measure on the ground and subtract their size reach (big pets pivot high up).
-        local d=(m:GetPivot().Position-pos).Magnitude
-        if folder==W.Hatchlings then d=((m:GetPivot().Position-pos)*V(1,0,1)).Magnitude-C.reach(m:GetAttribute("SizeId")) end
+        local delta=m:GetPivot().Position-pos
+        local d=folder==W.Hatchlings and (delta*V(1,0,1)).Magnitude-C.reach(m:GetAttribute("SizeId")) or delta.Magnitude
         if d<limit then result=m limit=d end
     end
     return result
@@ -510,9 +509,10 @@ local function layoutLabels()
     for gui in tags do
         if gui.Name~="Info" or not gui.Parent then continue end
         local marker=gui.Parent
-        local point,inside=camera:WorldToViewportPoint(marker.Position)
         local distance=(camera.CFrame.Position-marker.Position).Magnitude
-        if inside and distance<=gui.MaxDistance then
+        if distance>gui.MaxDistance then gui.Enabled=false continue end
+        local point,inside=camera:WorldToViewportPoint(marker.Position)
+        if inside then
             local priority=marker.Parent==subject and -1 or distance
             table.insert(visible,{gui=gui,point=point,priority=priority})
         else
@@ -751,6 +751,7 @@ Input.TouchTapInWorld:Connect(function(position,processed)
     if not pen or not pen:FindFirstChild("Lawn") or attr("Danger") then return end
     tapSpot=lawnSpot(pen,position.X,position.Y,false)
 end)
+local ownedJson,owned,gatePosition
 local function frame(dt)
     preview.Transparency=1
     placeSpot=nil
@@ -774,6 +775,8 @@ local function frame(dt)
     U.pulse.Visible=pos.Z<0 and not attr("Carry")
     local carry=attr("Carry")
     local home=W.Pens:FindFirstChild(tostring(attr("Pen")))
+    -- Keep guidance available when the ranch streams out.
+    if not gatePosition and home and home:FindFirstChild("Gate") then gatePosition=home.Gate.Position end
     local mill=home and home:FindFirstChild("Mill")
     local onBelt=training(h,root,mill and mill:FindFirstChild("Belt"),carry,dt)
     movement(root,h,onBelt,dt)
@@ -800,15 +803,19 @@ local function frame(dt)
             U.hint.TextColor3=hex("ff604f")
             guide(root,V(pos.X,2,6))
         else
-            local pen=W.Pens:FindFirstChild(tostring(attr("Pen")))
-            local gate=pen and pen:FindFirstChild("Gate")
+            local pen=home
             hint=pos.Z<0 and "Select the drill to excavate" or "Bring "..C.Animals[carry][2].." to your ranch"
-            if gate then
-                guide(root,gate.Position)
-                if pen:FindFirstChild("Lawn") and (pos-pen.Lawn.Position).Magnitude<42 then
+            if gatePosition then
+                guide(root,gatePosition)
+                if pen and pen:FindFirstChild("Lawn") and (pos-pen.Lawn.Position).Magnitude<42 then
                     arrow.Visible=false
                     local animal={carry,1,attr("CarrySize") or 2}
-                    local list=game.HttpService:JSONDecode(attr("Owned") or "[]")
+                    local json=attr("Owned") or "[]"
+                    if json~=ownedJson then
+                        owned=game.HttpService:JSONDecode(json)
+                        ownedJson=json
+                    end
+                    local list=owned
                     local mode=Input.PreferredInput
                     local spot
                     if mode==Enum.PreferredInput.KeyboardAndMouse then

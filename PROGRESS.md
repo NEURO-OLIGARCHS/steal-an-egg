@@ -9,6 +9,8 @@
 
 ## Implemented
 
+- 2026-12-17 performance pass. Local streaming target 512 studs, minimum 64. Active guardians stay replicated through return. Clients release streamed visuals and idle meshes, build egg effects near the camera, skip some distant offscreen tool updates and window shop and pack previews. Hit effects use a conservative audience radius. Exact drill price arithmetic now handles projected rank 41 and beyond. No tuning or save format changes.
+
 - Egg update 4 (2026-12-17): Titanic ×12 and Extra Giant ×15 sizes, ground-based pickup reach for big pets (fixes unpickable giants), egg aura spheres removed, x128+ jackpot hatch tier and x1000 grand finale, new licensed hatch sounds, stray generated deer model removed from Workspace. EggMesh now bakes only themes near the player and releases them, fixing invisible guardians 7–11 and sculpt pets caused by the EditableMesh memory budget.
 
 - Egg update 3 (2026-12-17): sizes up to ×9.5 (Giant), higher luck weights with a 6% per-biome boost, luck counter above the egg, shaking/strobing hatch with chained blasts, and a single Jackpot Egg in Gilded Vault (always ×1000, Giant Celestial).
@@ -27,6 +29,10 @@
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- Studio Play, one client. At spawn with 72 synthetic residents, Expedition descendants fell from 39,093 to 25,874 and median render callback time from 0.97 to 0.90 ms. Frame median stayed near 16.7 ms. Opening a full pack took 234 → 45 ms in sampled runs, with 48 → 9 previews. All 66 species rendered across 72 residents. Scene Analysis counted 71 unparented instances held by Models with that roster and 4 after removal.
+- Toured all 11 zones and revisited the endpoints with camera and replication focus. Nearby eggs had meshes and rings, with no duplicate rings. Tested mining, pickup, pursuit, safe return and pin release. Temporary copies of Vault deposits and guards brought Play to 450 deposits and 50 guards. At zone 50 the client held 36 deposits and all 9 nearby eggs were dressed. This excludes future scenery and new art.
+- Separate synthetic tests covered 50 registered biomes, 56 economy ranks, 2,700 rolls, migration, six simultaneous guardian targets and six hit recipients. Six colocated miners produced 36 deliveries per volley, six spaced 500 studs apart produced 6. These are simulated delivery counts. BalanceCheck passed after reopening the local file. All earlier route and cost results matched. See GAME_DESIGN.md for projections awaiting review.
 
 - Egg update 4: full Studio Play tour of all 11 zones showed every guardian rendered and no mesh-budget warnings; an Extra Giant was picked up; all eight new sounds loaded; the x1000 finale ran without errors. BalanceCheck passed.
 
@@ -61,7 +67,8 @@
 - Add direct selection among loose creatures. Pickup currently selects the nearest eligible one.
 - Expand species only at comparable quality and add missing rig families as needed. Cube remains paused after the reactivation test rejection.
 - Measure real upgrade intervals, travel and late escapes. Improve late drill silhouettes and menu exit transitions. The balance simulation assumes successful trips and first-listed drops.
-- Remove Starfall's fixed board fallback, version content separately from profiles, decouple positional upgrade IDs, bound mesh cache growth and test 50+ biomes. Scene changes require an Edit rebuild.
+- Remove Starfall's fixed board fallback, version content separately from profiles and decouple positional upgrade IDs. Scene changes require an Edit rebuild.
+- Verify six real clients under latency, mobile mesh budgets and streaming with distinct expansion art. Review the projected balance before adding ranks.
 - Dedicated bat slot and extension interfaces for global encounters, fusion and Rebirth remain future scope. Bounce uses its own HUD action.
 - Verify all eight spawn routes, mixed inputs, mobile graphics and memory, touch signs, avatar proportions, hatch latency, stacked runes, dense roaming and multiplayer pickup, extraction, pursuit, Bounce, claims and stale sales.
 - Verify published Mesh and Image APIs, FBX import, streaming return trips, petting, giant variants and full-duration Starfall at normal HP.
