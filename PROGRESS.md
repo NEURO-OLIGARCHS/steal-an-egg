@@ -9,6 +9,8 @@
 
 ## Implemented
 
+- 2026-12-17 balance pass. Matched the eleven observed Speed recommendations in zone order. Retuned rank income, drills, HP, training, purchases and the existing three Index awards per biome. Regular luck uses a bounded tilt. Vault Jackpot guarantees, Starfall scheduling, server authority, v3 format and the performance pass remain intact. Updated the existing zone signs and all 99 saved HP values. No additional content shipped. See GAME_DESIGN.md for evidence and assumptions, DOCUMENTATION.md for prices.
+
 - 2026-12-17 performance pass. Local streaming target 512 studs, minimum 64. Active guardians stay replicated through return. Clients release streamed visuals and idle meshes, build egg effects near the camera, skip some distant offscreen tool updates and window shop and pack previews. Hit effects use a conservative audience radius. Exact drill price arithmetic now handles projected rank 41 and beyond. No tuning or save format changes.
 
 - Egg update 4 (2026-12-17): Titanic ×12 and Extra Giant ×15 sizes, ground-based pickup reach for big pets (fixes unpickable giants), egg aura spheres removed, x128+ jackpot hatch tier and x1000 grand finale, new licensed hatch sounds, stray generated deer model removed from Workspace. EggMesh now bakes only themes near the player and releases them, fixing invisible guardians 7–11 and sculpt pets caused by the EditableMesh memory budget.
@@ -29,6 +31,9 @@
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- BalanceCheck passed in reopened Studio Edit. Six full test profiles round-tripped. A separate compatibility check retained all 34 claim keys, old cash, Speed, level 17 ownership and legacy sizes. Exact joint odds were checked against 2,048 actual draws per regular pool. Sixteen seeded runs reached Midas and Vault Speed in a median 11.48 h active, 29.75 h with online waiting after up to six trips per rank, or 6.56 h with favorable Harvest and Prism picks.
+- A detached 50-zone, 56-rank fixture with one six-species pool per synthetic zone completed the same checks. Median active time was 132.84 h total. The straight midpoint escape test succeeded at recommended Speed in all 50 simulated zones. Deeper starting points can require a lateral detour. Play verified five starter hits, a four-second hatch, chase, extraction, single-use $100 and 10 Speed award, a $100 Surge purchase, +2/s training and the ×1000 Extra Giant Celestial override.
 
 - Studio Play, one client. At spawn with 72 synthetic residents, Expedition descendants fell from 39,093 to 25,874 and median render callback time from 0.97 to 0.90 ms. Frame median stayed near 16.7 ms. Opening a full pack took 234 → 45 ms in sampled runs, with 48 → 9 previews. All 66 species rendered across 72 residents. Scene Analysis counted 71 unparented instances held by Models with that roster and 4 after removal.
 - Toured all 11 zones and revisited the endpoints with camera and replication focus. Nearby eggs had meshes and rings, with no duplicate rings. Tested mining, pickup, pursuit, safe return and pin release. Temporary copies of Vault deposits and guards brought Play to 450 deposits and 50 guards. At zone 50 the client held 36 deposits and all 9 nearby eggs were dressed. This excludes future scenery and new art.
@@ -66,7 +71,7 @@
 
 - Add direct selection among loose creatures. Pickup currently selects the nearest eligible one.
 - Expand species only at comparable quality and add missing rig families as needed. Cube remains paused after the reactivation test rejection.
-- Measure real upgrade intervals, travel and late escapes. Improve late drill silhouettes and menu exit transitions. The balance simulation assumes successful trips and first-listed drops.
+- Measure live purchase intervals, skipped drills, recovery after failed escapes, large-pet placement and repeat Vault Jackpot farming. The balance simulation assumes successful trips and excludes guaranteed jackpots. Improve late drill silhouettes and menu exit transitions.
 - Remove Starfall's fixed board fallback, version content separately from profiles and decouple positional upgrade IDs. Scene changes require an Edit rebuild.
 - Verify six real clients under latency, mobile mesh budgets and streaming with distinct expansion art. Review the projected balance before adding ranks.
 - Dedicated bat slot and extension interfaces for global encounters, fusion and Rebirth remain future scope. Bounce uses its own HUD action.

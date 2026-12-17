@@ -23,18 +23,22 @@ end
 local function weight(id,best,top,other)
     return C.Animals[id][4]==best and top or other
 end
+function Roll.speciesAtLuck(pool,species,luck,best)
+    best=best or highestRarity(pool)
+    local top,other=weights(luck)
+    local match,total=0,0
+    for _,id in pool do
+        local w=weight(id,best,top,other)
+        total+=w
+        if id==species then match+=w end
+    end
+    return match/total
+end
 function Roll.speciesChance(pool,species,zone,jackpot)
     local best=highestRarity(pool)
     local chance=0
     for _,pair in (jackpot and {{C.Luck[#C.Luck][1],1}} or C.luckWeights(zone)) do
-        local top,other=weights(pair[1])
-        local match,total=0,0
-        for _,id in pool do
-            local w=weight(id,best,top,other)
-            total+=w
-            if id==species then match+=w end
-        end
-        chance+=pair[2]*match/total
+        chance+=pair[2]*Roll.speciesAtLuck(pool,species,pair[1],best)
     end
     return math.min(1,chance)
 end
@@ -60,6 +64,14 @@ local function tilted(rng,rows,luck,rankOf,minimum)
     for _,row in rows do
         if rankOf(row[1])>=minimum then total+=row[2]*luck^row[3] end
     end
+    -- BalanceCheck passes nil to enumerate the same conditional weights.
+    if not rng then
+        local probabilities={}
+        for _,row in rows do
+            if rankOf(row[1])>=minimum then probabilities[row[1]]=row[2]*luck^row[3]/total end
+        end
+        return probabilities
+    end
     local cursor=rng:NextNumber()*total
     local last
     for _,row in rows do
@@ -84,6 +96,14 @@ function Roll.mutation(rng,luck,prism,common)
     local chance=Roll.odds(math.min(.95,(C.BaseOdds+8*prism)/100),luck)
     local minimum=floorFor(C.MutationFloor,luck)
     local sure=luck>=C.MutationSure or minimum>0 or (common and luck>=8)
+    if not rng then
+        local odds=tilted(nil,mutationRows,luck,mutationRank,math.max(1,minimum))
+        if not sure then
+            for id,p in odds do odds[id]=p*chance end
+            odds[1]=1-chance
+        end
+        return odds
+    end
     if not sure and rng:NextNumber()>=chance then return 1 end
     return tilted(rng,mutationRows,luck,mutationRank,math.max(1,minimum))
 end
@@ -95,7 +115,7 @@ function Roll.draw(rng,id,prism,eggSize)
     local variant=Roll.mutation(rng,luck,prism,C.Animals[species][4]==1)
     local size=Roll.size(rng,luck,eggSize)
     if rock.jackpot then
-        -- Maximum everything: Giant Celestial of the top rarity.
+        -- Guaranteed Extra Giant Celestial of the top rarity.
         variant,size=9,8
     end
     -- Save the pre-hatch species chance for this egg. Older specimens have no provenance.

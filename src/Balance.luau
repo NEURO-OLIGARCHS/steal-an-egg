@@ -52,7 +52,7 @@ C.FirstDepth=50
 C.SignRange=16
 C.StartSpeed=18
 C.SpeedSlope=7.5
-C.SpeedCap=100
+C.SpeedCap=132
 C.ChaseMusic={asset=9041995870,volume=.19,playback=1.09,duck=.23,fade=.32}
 C.TrainSeconds=1
 C.Grace=1.35
@@ -63,17 +63,16 @@ C.Refill=32
 C.Range=15
 C.Tick=.16
 C.Hatch=4
--- Geometric luck tiers with base weights (sum 100000). Every later biome tilts
--- the weights toward higher tiers by LuckBoost per tier step.
-C.Luck={{1,25200},{2,26000},{4,20000},{8,13000},{16,7500},{32,4500},{64,2200},{128,1000},{256,400},{512,150},{1000,50}}
-C.LuckBoost=.06
+-- Regular eggs only. Parts per million at spawn, with a saturating tier tilt.
+C.Luck={{1,570000},{2,270000},{4,110000},{8,36000},{16,10500},{32,2600},{64,620},{128,180},{256,65},{512,28},{1000,7}}
+C.LuckBoost=.28
 C.LuckNames={[8]="LUCKY!",[32]="SUPER LUCKY!",[128]="MEGA LUCK!",[512]="ULTRA LUCK!",[1000]="JACKPOT!"}
-C.RarityExponent=1.5
+C.RarityExponent=.95
 local luckTables={}
 function C.luckWeights(zone)
     zone=math.max(1,zone or 1)
     if luckTables[zone] then return luckTables[zone] end
-    local g=1+C.LuckBoost*(zone-1)
+    local g=1+C.LuckBoost*(zone-1)/(zone+10)
     local list,total={},0
     for i,pair in C.Luck do
         local w=pair[2]*g^(i-1)
@@ -123,30 +122,56 @@ C.Runes = {
 }
 C.Echo={hits=4,bonus=35}
 -- Base mutation chance in percent before luck and Prism.
-C.BaseOdds=6
+C.BaseOdds=4
 C.Milestones = {1,3,6,10,15,21,28,36}
 
--- Rates in basis points. A level uses its own phase for the transition into it.
-C.Phases={
-    {through=3,income=20000,damage=22500,hp=24000,gain=20000,time=14500},
-    {through=6,income=24700,damage=24500,hp=26000,gain=22500,time=14200},
-    {through=12,income=29000,damage=26000,hp=28200,gain=25000,time=13700},
-    {through=17,income=31000,damage=27000,hp=29500,gain=31000,time=13200},
+-- Rank anchors in current drill order. Income, damage, HP, treadmill gain,
+-- target seconds for the next drill and cost to buy this treadmill level.
+local ranks={
+    {3,5,25,2,33.34,0},
+    {6,12,75,30,50,600},
+    {15,25,180,600,65,200000},
+    {24,55,400,36000,75,60000000},
+    {75,130,1000,600000,95,14000000000},
+    {220,320,2500,9000000,120,300000000000},
+    {600,600,6000,120000000,165,3000000000000},
+    {2500,1300,14000,3000000000,240,25000000000000},
+    {6000,5000,50000,30000000000,480,200000000000000},
+    {500000,60600,1000000,100000000000,1400,900000000000000},
+    {3000000,450000,10000000,140000000000,2400,1600000000000000},
+    {12000000,1250000,20000000,180000000000,3500,2400000000000000},
+    {55000000,10000000,250000000,210000000000,5500,3200000000000000},
+    {300000000,100000000,3000000000,240000000000,8900,4100000000000000},
+    {1600000000,1400000000,42000000000,270000000000,13800,5200000000000000},
+    {8000000000,25000000000,800000000000,300000000000,22000,6400000000000000},
+    {45000000000,700000000000,24000000000000,340000000000,27000,7800000000000000},
 }
-C.CostFactors={Drill=100,Mill=54,Ranch=72,Trail=46}
+-- After the authored ranks, scale HP with damage and Speed goals with
+-- training gains. Bound the time component independently of currency.
+C.Expansion={income=26000,damage=28000,gain=16000,time=10300,maxSeconds=36000}
 C.RanchSlots={3,4,5,6,8,10,12}
-C.RanchLevels={1,2,3,5,7,9,11}
+local ranchCosts={"0","1500","60000","2000000","120000000","14000000000","3000000000000"}
+local trailCosts={"250","25000","2500000","500000000","80000000000","4000000000000"}
 C.Economy={}
--- Keep the centisecond target exact even when slots * target exceeds
--- Amount.scale's bounded multiplier. Round only after the full product.
-function C.economyLevel(level,phase,previous)
-    local income,damage,hp,gain,seconds="3","5","35","2","900"
-    if previous then
+function C.nextRecommendation(previous)
+    return N.scale(previous,C.Expansion.gain,10000)
+end
+function C.economyLevel(level,previous)
+    local income,damage,hp,gain,seconds,mill
+    local anchor=ranks[level]
+    if anchor then
+        income,damage,hp=N.read(anchor[1]),N.read(anchor[2]),N.read(anchor[3])
+        gain,seconds,mill=N.read(anchor[4]),N.read(math.round(anchor[5]*100)),N.read(anchor[6])
+    else
+        local phase=C.Expansion
         income=N.scale(previous.income,phase.income,10000)
         damage=N.scale(previous.damage,phase.damage,10000)
-        hp=N.scale(previous.hp,phase.hp,10000)
+        hp=N.scale(previous.hp,phase.damage,10000)
         gain=N.scale(previous.gain,phase.gain,10000)
         seconds=N.scale(previous.centiseconds,phase.time,10000)
+        local limit=N.read(phase.maxSeconds*100)
+        if N.less(limit,seconds) then seconds=limit end
+        mill=N.scale(previous.mill,phase.income,10000)
     end
     local slots=math.min(10,level)
     local rate=N.scale(income,slots)
@@ -154,31 +179,35 @@ function C.economyLevel(level,phase,previous)
     for i=1,#seconds do
         product=N.add(N.scale(product,10),N.scale(rate,seconds:byte(i)-48))
     end
-    return {income=income,hp=hp,gain=gain,damage=damage,price=N.scale(product,1,100),
+    return {income=income,hp=hp,gain=gain,damage=damage,mill=mill,price=N.scale(product,1,100),
         slots=slots,centiseconds=seconds,seconds=tonumber(seconds)/100}
 end
 local drillNames={"Bumble","Surge","Vortex","Solar","Pulsar","Fang","Blizzard","Nova","Tempest","Meteor","Quasar","Eclipse",
     "Mirage","Rime","Halo","Voltage","Midas"}
 C.Drills={}
 for level,name in drillNames do
-    local phase
-    for _,v in C.Phases do if level<=v.through then phase=v break end end
-    local row=C.economyLevel(level,phase,C.Economy[level-1])
+    local row=C.economyLevel(level,C.Economy[level-1])
     C.Economy[level]=row
-    C.Drills[level]={name,row.damage,level==1 and "0" or N.scale(C.Economy[level-1].price,C.CostFactors.Drill,100),
+    C.Drills[level]={name,row.damage,level==1 and "0" or C.Economy[level-1].price,
         ({"ffb420","15cfff","bc66ff","ff5546","ff4dab","61e55e","32c5fe","9b69f7","ffd05b","ff8146","fa57af","a1fff1",
         "ff9a3c","8ce9ff","fff0c2","39f7ff","ffcf3a"})[level]}
 end
 function C.cost(kind,level)
     if kind=="Drill" then return C.Drills[level][3] end
-    local rank=level-1
-    if kind=="Ranch" then rank=C.RanchLevels[level] end
-    if kind=="Trail" then rank=level*2-1 end
-    return N.scale(C.Economy[rank].price,C.CostFactors[kind],100)
+    if kind=="Mill" then return C.Economy[level].mill end
+    if kind=="Ranch" then return ranchCosts[level] end
+    if kind=="Trail" then return trailCosts[level] end
+    error("Unknown upgrade "..kind)
 end
 function C.walk(speed,runes)
     local early=4*(1-6/tonumber(N.add(speed,"6")))
-    return math.min(C.SpeedCap,C.StartSpeed+early+C.SpeedSlope*(N.log(N.add(speed,"2"))-math.log10(2))+3*runes)
+    local decades=N.log(N.add(speed,"2"))-math.log10(2)
+    return math.min(C.SpeedCap,C.StartSpeed+early+C.SpeedSlope*math.min(7,decades)+3*math.max(0,decades-7)+3*runes)
+end
+function C.guardSpeed(zone,target)
+    -- Starter trips must also work before the first treadmill visit.
+    if zone==1 then return C.StartSpeed-1.5 end
+    return C.walk(target,0)-math.max(1.5,3.5-.15*(zone-2))
 end
 function C.target(speed)
     for _,zone in C.Zones do
@@ -209,17 +238,20 @@ C.Rewards={}
 for zone,z in C.Zones do
     assert(#z.animals>0 and #z.fossils>0,"Empty biome "..z.id)
     assert(zone==1 or C.Zones[zone-1].order~=z.order,"Duplicate biome order "..tostring(z.order))
-    -- Retain the original escape margin at the recommended training level.
-    local previous=18+5*math.log10((tonumber(z.recommended)+3)/3)
-    local chaseBonus=C.walk(z.recommended,0)-previous
-    z.accel*=(z.speed+chaseBonus)/z.speed
-    z.speed+=chaseBonus
+    if not z.recommended then z.recommended=C.nextRecommendation(C.Zones[zone-1].recommended) end
+    local chase=C.guardSpeed(zone,z.recommended)
+    z.accel*=chase/z.speed
+    z.speed=chase
     z.nodes={}
     for _,id in z.animals do
         assert(not registered[id],"Species "..id.." already belongs to "..tostring(registered[id]))
         registered[id]=z.id
         local a=assert(C.Animals[id],"Missing animal in "..z.id)
         a[3]=N.scale(a[3],z.incomePercent,100)
+        -- Same-rank higher rarities should still improve a ranch.
+        if zone>=4 and a[4]>C.Animals[z.animals[1]][4] then
+            a[3]=N.scale(a[3],zone==4 and 400 or 150,100)
+        end
     end
     for _,f in z.fossils do
         assert(not C.Rocks[f[1]],"Duplicate fossil "..f[1])
@@ -240,25 +272,19 @@ for zone,z in C.Zones do
         z.jackpotId=j[1]
     end
     local last=z.animals[#z.animals]
-    local goal=(C.Zones[zone+1] or z).recommended
-    local firstRank=z.fossils[1][4]
-    local lastRank=z.fossils[#z.fossils][4]
-    local function reward(key,name,ids,mult,any)
-        local speed=N.scale(goal,key=="first" and 10 or key=="complete" and 25 or 15,100)
-        if speed=="0" then speed="1" end
-        local amount=N.scale(C.Animals[key=="complete" and last or ids[1]][3],mult)
-        -- Tie milestones to the next useful purchase, including the last biome.
-        if zone>1 or key~="first" then
-            local rank=key=="first" and math.min(firstRank+1,lastRank) or key=="complete" and lastRank+1 or lastRank
-            local pct=zone==1 and 100 or key=="first" and 30 or key=="complete" and 42 or 36
-            local budget=N.scale(C.cost("Drill",math.min(rank,#C.Drills)),pct,100)
-            if N.less(amount,budget) then amount=budget end
+    local function reward(key,name,ids,tier,any)
+        local values=z.index and z.index[tier]
+        if not values then
+            local level=C.Economy[z.fossils[1][4]]
+            local pct=({1,3,6})[tier]
+            values={N.scale(level.price,pct,100),N.scale(z.recommended,pct,100)}
         end
-        table.insert(C.Rewards,{key=z.id.."_"..key,zone=zone,ids=ids,name=name,cash=amount,speed=speed,any=any})
+        table.insert(C.Rewards,{key=z.id.."_"..key,zone=zone,ids=ids,name=name,
+            cash=N.read(values[1]),speed=N.read(values[2]),any=any})
     end
-    reward("first","First find",z.animals,5,true)
-    reward("find"..last,C.Animals[last][2],{last},5)
-    reward("complete","Complete set",z.animals,18)
+    reward("first","First find",z.animals,1,true)
+    reward("find"..last,C.Animals[last][2],{last},2)
+    reward("complete","Complete set",z.animals,3)
 end
 local eventIds={}
 for _,event in C.Events do
