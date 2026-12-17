@@ -522,14 +522,19 @@ local function limited(f,w,y)
     f.CanvasSize=offset(0,y)
 end
 -- Client SurfaceGuis keep the button clickable and follow streamed boards.
+local function upgradeInfo(kind)
+    if kind=="Ranch" then return "Upgrade Ranch",#C.RanchSlots end
+    return "Upgrade Treadmill",#C.Economy
+end
+local function upgradePrice(kind,level,limit)
+    return level>=limit and "MAX" or "$"..N.fmt(C.cost(kind,level+1))
+end
 local boards={}
 local function mount(face)
     if not (face.Name=="MillBoard" or face.Name=="RanchBoard") or boards[face] then return end
     local kind=face:GetAttribute("Kind")
     if not kind then return end
-    local ranch=kind=="Ranch"
-    local title=ranch and "Upgrade Ranch" or "Upgrade Treadmill"
-    local limit=ranch and #C.RanchSlots or #C.Economy
+    local title,limit=upgradeInfo(kind)
     local record={}
     boards[face]=record
     for _,side in {Enum.NormalId.Front,Enum.NormalId.Back} do
@@ -556,7 +561,7 @@ local function mount(face)
         for _,row in record do
             row[2].Text="Level "..level..(max and "" or "  →  Level "..(level+1))
             row[3].BackgroundColor3=hex(max and "ffcf44" or "82ff23")
-            row[4].Text=max and "MAX" or "$"..N.fmt(C.cost(kind,level+1))
+            row[4].Text=upgradePrice(kind,level,limit)
         end
     end
     local conn=face:GetAttributeChangedSignal("Level"):Connect(refreshBoard)
@@ -615,16 +620,31 @@ local function roster(f,w,placed)
         return b
     end
     local mode=placed and "Ranch" or "Pack"
-    local header=placed and "Residents earn even while you explore. Remove to reposition." or "Quick sell keeps equipped, locked, Epic+, large, event and mutated pets."
+    local header=placed and "Remove a pet to reposition it." or "Quick sell keeps equipped, locked, Epic+, large, event and mutated pets."
     local info=label(f,header,0,0,1,1,"ffe590")
     info.Position=offset(11,60)
     info.Size=offset(w-35,25)
     tool(1,sortIncome and "Income ↓" or "By slot","28bcff",function() sortIncome=not sortIncome U.open(mode) end)
+    local top=98
     if placed then
         local rate=label(f,"+$"..N.fmt(attr("Income")).."/sec",0,0,1,1,"aeff6d")
         rate.Position=offset(10+stride,10)
         rate.Size=offset(stride-12,40)
         tool(3,"Equip Best","7af044",function() signal:FireServer("Best",0,version) end)
+        local width=math.floor((w-26)/2)
+        for i,kind in {"Ranch","Mill"} do
+            local title,limit=upgradeInfo(kind)
+            local level=attr(kind)
+            local max=level>=limit
+            local buy=button(f,kind.."Purchase",max and "7564ac" or "82ed45",
+                offset(10+(i-1)*width,94),offset(width-8,43),function()
+                    if not max then signal:FireServer(kind,level+1) end
+                end)
+            buy.Interactable=not max
+            buy.Selectable=not max
+            label(buy,title.."  "..upgradePrice(kind,level,limit),.03,.08,.94,.84)
+        end
+        top=149
     else
         tool(2,filter and "Rare / locked" or "All pets","b569ff",function() filter=not filter U.open(mode) end)
         local bulk
@@ -638,7 +658,7 @@ local function roster(f,w,placed)
         end)
     end
     if #list==0 then
-        local empty=tile(f,"534478",12,99,w-40,198)
+        local empty=tile(f,"534478",12,top,w-40,198)
         icon(empty,placed and "House" or "Inventory",.39,.06,.22,.52)
         label(empty,placed and "Place a pet from your pack or choose Equip Best" or filter and "No matches" or "Bring a creature across the red line",.04,.64,.92,.19)
     end
@@ -646,11 +666,12 @@ local function roster(f,w,placed)
     for n,item in list do
         local a,i=item.a,item.index
         local pet=C.Animals[a[1]]
-        local card=tile(f,C.Colors[pet[4]],10+(n-1)%3*stride,98+math.floor((n-1)/3)*252,stride-12,238)
+        local y=top+math.floor((n-1)/3)*252
+        local card=tile(f,C.Colors[pet[4]],10+(n-1)%3*stride,y,stride-12,238)
         label(card,pet[2],.03,.015,.94,.13)
-        previews[card]={id=a[1],at=98+math.floor((n-1)/3)*252,span=252}
+        previews[card]={id=a[1],at=y,span=252}
         local mutation=a[2]==1 and "Normal" or C.Mutations[a[2]][1]
-        label(card,C.Tiers[pet[4]].." • "..mutation,.02,.45,.96,.095,C.Mutations[a[2]][3])
+        label(card,C.Tiers[pet[4]].." • "..mutation,.02,.45,.96,.095,C.Colors[pet[4]])
         label(card,C.Sizes[a[3]][1].."  $"..N.fmt(item.rate).."/s",.02,.546,.96,.103,"9dff55")
         local lock=button(card,"Lock","36adff",scale(.04,.67),scale(.35,.15),function()
             if placed then
@@ -670,12 +691,12 @@ local function roster(f,w,placed)
             if placed then signal:FireServer("Remove",i,version) return end
             signal:FireServer("Select",i)
             U.close()
-            U.message("Face a clear spot in your ranch, then place")
+            U.message("Choose a spot on your lawn")
         end)
         equip.Position=scale(.05,.846)
         equip.Size=scale(.9,.13)
     end
-    f.CanvasSize=offset(0,104+math.max(1,math.ceil(#list/3))*252)
+    f.CanvasSize=offset(0,top+6+math.max(1,math.ceil(#list/3))*252)
 end
 function U.discover(id)
     local toast=tile(canvas,"ffb824",math.floor(canvas.Size.X.Offset/2)-144,102,288,76)

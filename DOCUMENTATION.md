@@ -47,7 +47,7 @@ Steal an Egg is a multiplayer collect-and-escape game. Players leave a safe plaz
 | Reduce effects | HUD FX Full / FX Reduced | HUD | HUD |
 | Open menus | HUD Index, Ranch and Premium (preview only) | HUD | HUD |
 
-The camera stays free throughout drilling and hatching. The drill shop and trail shop are physical stalls beside the red line. The Ranch and Treadmill upgrade signs are physical boards on each player's ranch, usable within 16 studs.
+The camera stays free throughout drilling and hatching. The drill shop and trail shop are physical stalls beside the red line. Ranch and Treadmill upgrades are available from the Ranch menu anywhere and from the owner's world signs.
 
 ---
 
@@ -253,9 +253,9 @@ HatchRoll selects the result on the server when HP reaches zero. The same luck t
 
 | Luck | ×1 | ×2 | ×4 | ×8 | ×16 | ×32 | ×64 | ×128 | ×256 | ×512 | ×1000 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Weight | 570000 | 270000 | 110000 | 36000 | 10500 | 2600 | 620 | 180 | 65 | 28 | 7 |
+| Weight | 568025 | 270000 | 110000 | 36000 | 10500 | 2600 | 1050 | 700 | 475 | 350 | 300 |
 
-Apply the biome tilt in GAME_DESIGN.md and normalize. Each highest-rarity pool entry weighs luck^0.95. Other entries weigh one below ×64 and zero thereafter. Mutation starts at 4% plus eight percentage points per Prism before the luck adjustment and rank floors. Size uses shell-adjusted luck and raw tier floors. The Jackpot Egg guarantees ×1000, Extra Giant and Celestial while preserving top-rarity species selection.
+Apply the biome tilt in GAME_DESIGN.md and normalize. Each extra rarity rank multiplies the relative species weight by luck^0.58. Mutation starts at 4% plus eight percentage points per Prism before the luck adjustment and rank floors. Size uses shell-adjusted luck and raw tier floors. Every ×1000 roll gives an Extra Giant Celestial pet from the egg's top rarity, worth 64 times that species' base income. The Vault Jackpot Egg always rolls ×1000.
 
 ### The four-second hatch
 
@@ -264,7 +264,7 @@ Base timing is four seconds through ×8. Higher tiers add 0.42 s per step up to 
 | Time (s) | Beat |
 | --- | --- |
 | 0.08, 0.785, 1.34 | Three spring hops with squash and stretch. Zigzag fissures open on the second and third hop |
-| 0–3.2 | The luck counter climbs from ×1 to the server result with color changes and spaced taps |
+| 0–2.4 | The clover counter starts at 1x, shows 1.01x on improving rolls, then scrolls to the server result |
 | 1.82–3.14 | Build: the shell swells, orbiting stars appear, the egg light brightens |
 | 1.85–3.01 | Eight accelerating pops. Splits extend the crack network, and sparks rise on high-intensity rolls |
 | 2.25–3.05 | Charge: the shell and the glowing seams shift toward the reveal tint (cycling hue for Rainbow) |
@@ -522,11 +522,11 @@ A single RemoteEvent, `ReplicatedStorage.ExpeditionSignal`, carries all traffic.
 | Select | Pack index | 0 selects the drill |
 | Pet | Resident index | Plaza only, within 10 studs, 2 s cooldown |
 | Lock, Sell, Bulk, Trade | Pack index + revision | Stale revisions are rejected |
-| Place | Pack index | Plaza only, valid aim |
+| Place | Pack index, optional lawn-relative Vector2 | Selected pet, ranch capacity and own lawn bounds. Facing-based placement requires a nearby character |
 | Remove, SellResident, Swap, Best | Resident index + revision | 0.35 s cooldown |
 | Claim | Reward index | Eligibility and one-time check |
 | Drill, Trail | Level | Plaza only |
-| Mill, Ranch | Level | Within 16 studs of the owner's sign |
+| Mill, Ranch | Level | Next level for the caller's ranch and sufficient cash |
 | Rune | Rune index | Must be in the current offer |
 
 **Server → client:** `Hit`, `Alert`, `Caught`, `Bounce`, `Discovery`, `Milestone`, `Gain`, `Upgrade`, `Pet`, `Message`.

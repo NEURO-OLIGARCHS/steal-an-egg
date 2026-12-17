@@ -33,9 +33,9 @@ do
     for _,tier in C.Luck do
         for _=1,40 do
             local size=roll.size(check,tier[1],2)
-            local mutation=roll.mutation(check,tier[1],0,false)
+            local mutation=roll.mutation(check,tier[1],0)
             assert(C.Sizes[size] and size~=1 and C.Mutations[mutation])
-            if tier[1]>=1000 then assert(C.sizeRank(size)>=4 and C.Mutations[mutation][6]>=7) end
+            if tier[1]>=1000 then assert(size==8 and mutation==9) end
             if tier[1]>=C.MutationSure then assert(mutation>1) end
         end
     end
@@ -83,6 +83,11 @@ assert(roundtrip[6]==false and roundtrip[7]==false and roundtrip[8]==hatch[8])
 assert(math.abs(hatch[8]-roll.speciesChance(C.Rocks[C.Zones[1].nodes[2]][5],hatch[1],1))<1e-10)
 assert(not style.fits({a},1,1,nil,a) and style.fits({a},8,0,nil,a))
 assert(not style.fits({},C.RanchBounds.X,0,nil,a))
+local lawn={Position=Vector3.zero,Size=Vector3.new(66,.4,56)}
+assert(style.point(lawn,33,28) and not style.point(lawn,33.01,28))
+assert(not style.point(lawn,0/0,0) and not style.point(lawn,0,math.huge))
+local overlapping={table.clone(a),table.clone(a)}
+assert(style.position({Lawn=lawn},overlapping,1)==style.position({Lawn=lawn},overlapping,2))
 -- Fossil IDs are persistent and no longer match drill ranks after the event fossil (13).
 -- Use each rank's first regular deposit for the route.
 local byRank={}
@@ -239,7 +244,7 @@ local function odds(pool,featured,zone,prism)
             if seen[id] then continue end
             seen[id]=true
             local species=roll.speciesAtLuck(pool,id,luck)
-            local mutations=roll.mutation(nil,luck,prism,C.Animals[id][4]==1)
+            local mutations=roll.mutation(nil,luck,prism)
             for mutation,pm in mutations do
                 for size,ps in sizes do
                     local p=species*pm*ps
@@ -284,6 +289,12 @@ for _,z in C.Zones do
         local pet,luck=roll.draw(dice,z.jackpotId,0,3)
         assert(luck==1000 and pet[2]==9 and pet[3]==8 and pet[8]>0)
     end
+    local regular=z.nodes[#z.nodes]
+    local forced={NextNumber=function() return .999999999 end}
+    local pet,luck=roll.draw(forced,regular,0,1)
+    local pool=C.Rocks[regular][5]
+    for _,id in pool do assert(C.Animals[pet[1]][4]>=C.Animals[id][4]) end
+    assert(luck==1000 and pet[2]==9 and pet[3]==8 and C.rate(pet)==N.scale(C.rate({pet[1],1,2}),64))
     task.wait()
 end
 local projection={zones={},players=6,sites=horizon*C.Nodes,residents=0}
@@ -344,14 +355,14 @@ for i=1,horizon do
     assert(walk>lastWalk and walk>guardian and C.walk(target,C.Runes[3][6])<C.SpeedCap)
     lastWalk=walk
     local chance=odds(rock[5],roster.animals[#roster.animals],i,0)
-    assert(chance.top<.00005 and chance.high<.01 and chance.combined>=1 and chance.combined<=64)
+    assert(chance.top>=.00025 and chance.top<.0025 and chance.high<.02 and chance.combined>=1 and chance.combined<=64)
     local rate=N.scale(level.income,level.slots)
     local seconds=N.ratio(level.price,rate)
     assert(math.abs(seconds-level.seconds)<=1/tonumber(rate)+1e-8*level.seconds)
     local travel=2*(89+(i-.5)*C.Depth)/walk
     local hits=math.ceil(N.ratio(hp,level.damage)-1e-5)
     local perHour=3600/(travel+(hits-1)*C.Tick+chance.hatch+6)
-    assert(hits<=60 and perHour*chance.top<.01)
+    assert(hits<=60 and perHour*chance.top>=.025 and perHour*chance.top<.085)
     if z or i==12 or i==25 or i==horizon then
         table.insert(projection.zones,{zone=i,rank=rank,walk=round(walk),lead=round(walk-guardian),roundTrip=round(travel),
             baseHours=round(seconds/3600),traitHours=round(seconds/chance.combined/3600),trainingSeconds=trainingSeconds,

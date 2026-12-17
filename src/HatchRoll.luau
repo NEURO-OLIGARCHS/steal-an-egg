@@ -17,18 +17,16 @@ local function highestRarity(pool)
     for _,id in pool do best=math.max(best,C.Animals[id][4]) end
     return best
 end
-local function weights(luck)
-    return luck^C.RarityExponent,luck>=64 and 0 or 1
-end
-local function weight(id,best,top,other)
-    return C.Animals[id][4]==best and top or other
+local function weight(id,best,luck)
+    local gap=best-C.Animals[id][4]
+    if luck>=1000 then return gap==0 and 1 or 0 end
+    return luck^(-gap*C.RarityExponent)
 end
 function Roll.speciesAtLuck(pool,species,luck,best)
     best=best or highestRarity(pool)
-    local top,other=weights(luck)
     local match,total=0,0
     for _,id in pool do
-        local w=weight(id,best,top,other)
+        local w=weight(id,best,luck)
         total+=w
         if id==species then match+=w end
     end
@@ -44,12 +42,11 @@ function Roll.speciesChance(pool,species,zone,jackpot)
 end
 function Roll.species(rng,pool,luck)
     local best=highestRarity(pool)
-    local top,other=weights(luck)
     local total=0
-    for _,id in pool do total+=weight(id,best,top,other) end
+    for _,id in pool do total+=weight(id,best,luck) end
     local cursor=rng:NextNumber()*total
     for _,id in pool do
-        cursor-=weight(id,best,top,other)
+        cursor-=weight(id,best,luck)
         if cursor<0 then return id end
     end
     for _,id in pool do if C.Animals[id][4]==best then return id end end
@@ -92,10 +89,10 @@ for id=2,#C.Mutations do
     table.insert(mutationRows,{id,m[4],m[5]})
 end
 local function mutationRank(id) return C.Mutations[id][6] end
-function Roll.mutation(rng,luck,prism,common)
+function Roll.mutation(rng,luck,prism)
     local chance=Roll.odds(math.min(.95,(C.BaseOdds+8*prism)/100),luck)
     local minimum=floorFor(C.MutationFloor,luck)
-    local sure=luck>=C.MutationSure or minimum>0 or (common and luck>=8)
+    local sure=luck>=C.MutationSure
     if not rng then
         local odds=tilted(nil,mutationRows,luck,mutationRank,math.max(1,minimum))
         if not sure then
@@ -112,12 +109,8 @@ function Roll.draw(rng,id,prism,eggSize)
     local zone=rock[7] or 1
     local luck=rock.jackpot and C.Luck[#C.Luck][1] or Roll.tier(rng:NextNumber(),zone)
     local species=Roll.species(rng,rock[5],luck)
-    local variant=Roll.mutation(rng,luck,prism,C.Animals[species][4]==1)
+    local variant=Roll.mutation(rng,luck,prism)
     local size=Roll.size(rng,luck,eggSize)
-    if rock.jackpot then
-        -- Guaranteed Extra Giant Celestial of the top rarity.
-        variant,size=9,8
-    end
     -- Save the pre-hatch species chance for this egg. Older specimens have no provenance.
     return {species,variant,size,false,rock.event or "",false,false,Roll.speciesChance(rock[5],species,zone,rock.jackpot)},luck
 end

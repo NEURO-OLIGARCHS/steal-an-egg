@@ -18,8 +18,8 @@ function Style.fits(list,x,z,skip,a)
     end
     return true
 end
-function Style.find(list,a,skip)
-    if a[6] and a[7] and Style.fits(list,a[6],a[7],skip,a) then return a[6],a[7] end
+-- Only automatic placement searches for clearance. Chosen homes may overlap.
+local function find(list,a,skip)
     for _,step in {12,3} do
         for z=-18,18,step do
             for x=-24,24,step do
@@ -30,40 +30,24 @@ function Style.find(list,a,skip)
 end
 function Style.position(pen,list,i)
     local a=list[i]
-    a[6],a[7]=Style.find(list,a,i)
-    return pen.Lawn.Position+V(a[6],.29,a[7])
-end
-local function snap(list,x,z,a)
-    if Style.fits(list,x,z,nil,a) then return x,z,true end
-    for dist=1,3 do
-        for i=0,11 do
-            local angle=i*math.pi/6
-            local u,v=x+math.round(2*dist*math.cos(angle))/2,z+math.round(2*dist*math.sin(angle))/2
-            if Style.fits(list,u,v,nil,a) then return u,v,true end
-        end
+    local lawn=pen.Lawn
+    if not Style.point(lawn,a[6],a[7]) then
+        local x,z=find(list,a,i)
+        -- A full ranch of giant pets can exhaust the no-overlap search.
+        a[6],a[7]=x or ((i-1)%4-1.5)*12,z or (math.floor((i-1)/4)-1)*12
     end
-    return x,z,false
+    return lawn.Position+V(a[6],.29,a[7])
 end
-local function limit(n,b,r) return math.clamp(math.round(n*2)/2,-math.floor((b-r)*2)/2,math.floor((b-r)*2)/2) end
-function Style.aim(pen,root,list,a)
-    local d=root.Position-pen.Lawn.Position
+function Style.aim(lawn,root)
+    local d=root.Position-lawn.Position
     local offset=root.CFrame.LookVector*4.5
-    local r=Style.radius(a)
-    local x,z=limit(d.X+offset.X,C.RanchBounds.X,r),limit(d.Z+offset.Z,C.RanchBounds.Y,r)
+    local x=math.clamp(d.X+offset.X,-lawn.Size.X/2,lawn.Size.X/2)
+    local z=math.clamp(d.Z+offset.Z,-lawn.Size.Z/2,lawn.Size.Z/2)
     if math.abs(d.X)>32.5 or math.abs(d.Z)>26.5 or math.abs(d.Y)>11 then return x,z,false end
-    return snap(list,x,z,a)
+    return x,z,true
 end
--- Cursor placement: x and z are lawn offsets chosen by mouse or touch.
--- The player must stand near their own ranch; the spot must lie on the lawn.
-Style.CursorReach=58
-function Style.point(pen,root,list,a,px,pz)
-    if type(px)~="number" or type(pz)~="number" or px~=px or pz~=pz then return 0,0,false end
-    local r=Style.radius(a)
-    local inside=math.abs(px)<=C.RanchBounds.X+2 and math.abs(pz)<=C.RanchBounds.Y+2
-    local x,z=limit(px,C.RanchBounds.X,r),limit(pz,C.RanchBounds.Y,r)
-    local d=root.Position-pen.Lawn.Position
-    if not inside or (d*Vector3.new(1,0,1)).Magnitude>Style.CursorReach or math.abs(d.Y)>14 then return x,z,false end
-    return snap(list,x,z,a)
+function Style.point(lawn,x,z)
+    return type(x)=="number" and type(z)=="number" and math.abs(x)<=lawn.Size.X/2 and math.abs(z)<=lawn.Size.Z/2
 end
 function Style.sample(m,now)
     local dest=m:GetAttribute("To")

@@ -15,9 +15,9 @@ function C.reach(id) return (C.footprint(id)-1)*2.8+(C.Sizes[id or 2][2]-1)*.35 
 -- Carried pets stay readable above the player.
 function C.carryScale(id) return math.min(C.Sizes[id or 2][2],2.2) end
 -- Size ID, base weight, luck exponent. Luck tilts the roll toward larger sizes.
-C.SizeRoll={{2,84,0},{3,12,.2},{5,3,.4},{6,.8,.6},{4,.2,.85},{7,.07,.95},{8,.025,1.05}}
+C.SizeRoll={{2,84,0},{3,12,.38},{5,3,.65},{6,.8,.9},{4,.2,1.15},{7,.07,1.28},{8,.025,1.42}}
 -- Minimum size rank by luck.
-C.SizeFloor={{1000,5},{256,3}}
+C.SizeFloor={{1000,7},{512,4},{128,3},{32,2}}
 -- Egg name, spawn percent, physical scale, size-roll luck factor.
 C.EggSizes={
     {"Small",25,.7,.5},
@@ -49,7 +49,6 @@ C.Depth=168
 C.Nodes=9
 C.FossilSpacing=24
 C.FirstDepth=50
-C.SignRange=16
 C.StartSpeed=18
 C.SpeedSlope=7.5
 C.SpeedCap=132
@@ -57,17 +56,17 @@ C.ChaseMusic={asset=9041995870,volume=.19,playback=1.09,duck=.23,fade=.32}
 C.TrainSeconds=1
 C.Grace=1.35
 C.Reserve=4
-C.Lifetime=35
+C.Lifetime=45
 C.Respawn=15
 C.Refill=32
 C.Range=15
 C.Tick=.16
 C.Hatch=4
 -- Regular eggs only. Parts per million at spawn, with a saturating tier tilt.
-C.Luck={{1,570000},{2,270000},{4,110000},{8,36000},{16,10500},{32,2600},{64,620},{128,180},{256,65},{512,28},{1000,7}}
+C.Luck={{1,568025},{2,270000},{4,110000},{8,36000},{16,10500},{32,2600},{64,1050},{128,700},{256,475},{512,350},{1000,300}}
 C.LuckBoost=.28
 C.LuckNames={[8]="LUCKY!",[32]="SUPER LUCKY!",[128]="MEGA LUCK!",[512]="ULTRA LUCK!",[1000]="JACKPOT!"}
-C.RarityExponent=.95
+C.RarityExponent=.58
 local luckTables={}
 function C.luckWeights(zone)
     zone=math.max(1,zone or 1)
@@ -100,11 +99,11 @@ C.Plaza={width=392,depth=280}
 C.RanchBounds=Vector2.new(31.5,25)
 C.BagLimit=48
 -- Mutation IDs are persistent: name, income percent, tint, base weight, luck exponent, rank.
-C.Mutations={{"",100,"ffffff",0,0,0},{"Golden",200,"ffcc24",500,0,1},{"Crystal",300,"54faff",170,.24,3},
-    {"Sakura",400,"ff85b4",65,.48,5},{"Rainbow",600,"ce6cff",15,.72,7},{"Frozen",250,"9fe8ff",300,.12,2},
-    {"Infernal",350,"ff6a1f",110,.36,4},{"Shadow",500,"8a4dff",35,.6,6},{"Celestial",800,"fff0a0",5,.84,8}}
+C.Mutations={{"",100,"ffffff",0,0,0},{"Golden",200,"ffcc24",500,0,1},{"Crystal",300,"54faff",170,.34,3},
+    {"Sakura",400,"ff85b4",65,.68,5},{"Rainbow",600,"ce6cff",15,1.02,7},{"Frozen",250,"9fe8ff",300,.17,2},
+    {"Infernal",350,"ff6a1f",110,.51,4},{"Shadow",500,"8a4dff",35,.85,6},{"Celestial",800,"fff0a0",5,1.19,8}}
 -- Minimum mutation rank by luck. Luck at or above MutationSure always mutates.
-C.MutationFloor={{1000,7},{512,5},{128,3}}
+C.MutationFloor={{1000,8},{512,5},{128,3}}
 C.MutationSure=64
 C.Sounds={impact=9119319842,tap=9120917813,air=9113070119,wood=85627339784091,pluck=98343299757051,
     alert=9120040597,breakRock=102760501381978,whoosh=132163823091536,crack=9113959343,

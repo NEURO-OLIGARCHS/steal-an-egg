@@ -21,9 +21,8 @@ local lastShot=0
 local revealing=0
 local nearPet
 local function pickupText(model)
-    local expires=model and model:GetAttribute("Expires")
-    if not expires then return "Pick up" end
-    return "Pick up ("..math.max(0,math.ceil(expires-workspace:GetServerTimeNow())).."s)"
+    local pet=model and C.Animals[model:GetAttribute("Animal")]
+    return pet and "Pick up "..pet[2] or "Pick up"
 end
 U.secondary=function()
     if not U.menu and nearPet then signal:FireServer("Pick",nearPet) end
@@ -362,7 +361,6 @@ signal.OnClientEvent:Connect(function(event,a,b,...)
         if b=="secured" or b=="upgrade" then F.chime(b) else F.sound(b) end
     elseif event=="Milestone" then U.milestone(C.Biomes[a],F.chime)
     elseif event=="Upgrade" then
-        if a==p and (b=="Ranch" or b=="Mill") then U.close() end
         F.upgrade(a,b,...)
     elseif event=="Gain" then F.gain(a,b)
     elseif event=="Alert" or event=="Caught" then
@@ -505,15 +503,23 @@ local function layoutLabels()
     if os.clock()<nextLayout then return end
     nextLayout=os.clock()+.12
     local camera=workspace.CurrentCamera
+    local now=workspace:GetServerTimeNow()
     local visible={}
     for gui in tags do
         if gui.Name~="Info" or not gui.Parent then continue end
         local marker=gui.Parent
+        local model=marker.Parent
         local distance=(camera.CFrame.Position-marker.Position).Magnitude
         if distance>gui.MaxDistance then gui.Enabled=false continue end
         local point,inside=camera:WorldToViewportPoint(marker.Position)
-        if inside then
-            local priority=marker.Parent==subject and -1 or distance
+        if inside and model then
+            local countdown=gui:FindFirstChild("Countdown")
+            local expires=countdown and model:GetAttribute("Expires")
+            if expires then
+                local caption="⏳ "..math.max(0,math.ceil(expires-now)).."s"
+                if countdown.Text~=caption then countdown.Text=caption end
+            end
+            local priority=(model==subject or model==nearPet) and -1000 or expires and distance-100 or distance
             table.insert(visible,{gui=gui,point=point,priority=priority})
         else
             gui.Enabled=false
@@ -521,11 +527,8 @@ local function layoutLabels()
     end
     table.sort(visible,function(a,b) return a.priority<b.priority end)
     local taken={}
-    for text in F.hatchLabels do
-        if text.Visible then
-            local pos=text.Position
-            table.insert(taken,{point=Vector3.new(pos.X.Offset,pos.Y.Offset,0),gui=text})
-        end
+    for label,point in F.hatchLabels do
+        table.insert(taken,{point=point,gui=label.Parent})
     end
     for _,item in visible do
         local free=true
@@ -741,14 +744,14 @@ local function lawnSpot(pen,x,y,viewport)
     local t=(height-ray.Origin.Y)/ray.Direction.Y
     if t<=0 or t>400 then return end
     local hit=ray.Origin+ray.Direction*t-lawn.Position
-    if math.abs(hit.X)>C.RanchBounds.X+2 or math.abs(hit.Z)>C.RanchBounds.Y+2 then return end
+    if not style.point(lawn,hit.X,hit.Z) then return end
     return Vector2.new(hit.X,hit.Z)
 end
 local tapSpot
 Input.TouchTapInWorld:Connect(function(position,processed)
     if processed or U.menu then return end
     local pen=W.Pens:FindFirstChild(tostring(attr("Pen")))
-    if not pen or not pen:FindFirstChild("Lawn") or attr("Danger") then return end
+    if not pen or not pen:FindFirstChild("Lawn") or not attr("Carry") or attr("Danger") then return end
     tapSpot=lawnSpot(pen,position.X,position.Y,false)
 end)
 local ownedJson,owned,gatePosition
@@ -805,9 +808,20 @@ local function frame(dt)
         else
             local pen=home
             hint=pos.Z<0 and "Select the drill to excavate" or "Bring "..C.Animals[carry][2].." to your ranch"
-            if gatePosition then
-                guide(root,gatePosition)
-                if pen and pen:FindFirstChild("Lawn") and (pos-pen.Lawn.Position).Magnitude<42 then
+            if gatePosition then guide(root,gatePosition) end
+            local lawn=pen and pen:FindFirstChild("Lawn")
+            if lawn then
+                local mode=Input.PreferredInput
+                local spot
+                if mode==Enum.PreferredInput.KeyboardAndMouse then
+                    local m=Input:GetMouseLocation()
+                    spot=lawnSpot(pen,m.X,m.Y,true)
+                elseif mode==Enum.PreferredInput.Touch then
+                    spot=tapSpot
+                end
+                local tapped=spot and spot==tapSpot
+                tapSpot=nil
+                if spot or (pos-lawn.Position).Magnitude<42 then
                     arrow.Visible=false
                     local animal={carry,1,attr("CarrySize") or 2}
                     local json=attr("Owned") or "[]"
@@ -815,38 +829,26 @@ local function frame(dt)
                         owned=game.HttpService:JSONDecode(json)
                         ownedJson=json
                     end
-                    local list=owned
-                    local mode=Input.PreferredInput
-                    local spot
-                    if mode==Enum.PreferredInput.KeyboardAndMouse then
-                        local m=Input:GetMouseLocation()
-                        spot=lawnSpot(pen,m.X,m.Y,true)
-                    elseif mode==Enum.PreferredInput.Touch then
-                        spot=tapSpot
-                    end
                     local x,z,valid
                     if spot then
-                        x,z,valid=style.point(pen,root,list,animal,spot.X,spot.Y)
+                        x,z,valid=spot.X,spot.Y,true
                     else
-                        x,z,valid=style.aim(pen,root,list,animal)
+                        x,z,valid=style.aim(lawn,root)
                     end
                     placeSpot=spot and Vector2.new(x,z) or nil
-                    local diameter=style.radius(animal)*2
+                    local diameter=math.clamp(style.radius(animal),2.5,6)
                     preview.Size=V(.07,diameter,diameter)
-                    local full=#list>=C.RanchSlots[attr("Ranch")]
+                    local full=#owned>=C.RanchSlots[attr("Ranch")]
                     valid=valid and not full
                     preview.CFrame=CFrame.new(pen.Lawn.Position+V(x,.34,z))*CFrame.Angles(0,0,math.pi/2)
                     preview.Transparency=.52
                     preview.Color=hex(valid and "58ff88" or "ff515a")
                     local pointer=mode==Enum.PreferredInput.KeyboardAndMouse and "Click" or mode==Enum.PreferredInput.Touch and "Tap" or nil
-                    hint=full and "Ranch full • Upgrade at the sign or swap" or valid and (pointer and pointer.." to place here" or "Face an open spot to place")
-                        or (pointer and pointer.." an open spot on your lawn" or "Choose a clear spot inside your ranch")
+                    hint=full and "Ranch full • Upgrade or swap" or valid and (pointer and pointer.." to place here" or "Press the action button to place")
+                        or (pointer and pointer.." a spot on your lawn" or "Stand on your lawn to place")
                     if valid then
                         active="Place" subject=attr("Selected")
-                        if spot and spot==tapSpot then
-                            tapSpot=nil
-                            interact()
-                        end
+                        if tapped then interact() end
                     end
                 end
             end

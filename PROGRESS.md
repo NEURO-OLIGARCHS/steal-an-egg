@@ -9,6 +9,8 @@
 
 ## Implemented
 
+- 2026-12-17 ranch and hatch pass. The Ranch menu and owned signs buy both upgrades without a proximity check. Owners can place pets at any point on their lawn, including shared spots, subject to ranch capacity. Loose pets use compact rarity and income tags with a 45-second despawn countdown. The clover counter animates through decimal values to the server roll. Ordinary ×1000 odds are 300–956 per million across the current biomes and guarantee an Extra Giant Celestial pet from the egg's top rarity. The v3 profile, content IDs and guaranteed Vault Jackpot remain compatible.
+
 - 2026-12-17 balance pass. Matched the eleven observed Speed recommendations in zone order. Retuned rank income, drills, HP, training, purchases and the existing three Index awards per biome. Regular luck uses a bounded tilt. Vault Jackpot guarantees, Starfall scheduling, server authority, v3 format and the performance pass remain intact. Updated the existing zone signs and all 99 saved HP values. No additional content shipped. See GAME_DESIGN.md for evidence and assumptions, DOCUMENTATION.md for prices.
 
 - 2026-12-17 performance pass. Local streaming target 512 studs, minimum 64. Active guardians stay replicated through return. Clients release streamed visuals and idle meshes, build egg effects near the camera, skip some distant offscreen tool updates and window shop and pack previews. Hit effects use a conservative audience radius. Exact drill price arithmetic now handles projected rank 41 and beyond. No tuning or save format changes.
@@ -31,6 +33,8 @@
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- Ranch and hatch pass. Studio Play verified both purchases from the field, cash debits and board updates. Mouse placement saved the previewed coordinates. A remote placement check rejected off-lawn coordinates and kept a fifth pet in the pack after four residents shared an edge location. Two Rare Mini Rex sizes showed the countdown and separate $15/s and $22/s rates. BalanceCheck passed across 11 live pools and the 50-zone projection. The new presentation and tuning await developer approval.
 
 - BalanceCheck passed in reopened Studio Edit. Six full test profiles round-tripped. A separate compatibility check retained all 34 claim keys, old cash, Speed, level 17 ownership and legacy sizes. Exact joint odds were checked against 2,048 actual draws per regular pool. Sixteen seeded runs reached Midas and Vault Speed in a median 11.48 h active, 29.75 h with online waiting after up to six trips per rank, or 6.56 h with favorable Harvest and Prism picks.
 - A detached 50-zone, 56-rank fixture with one six-species pool per synthetic zone completed the same checks. Median active time was 132.84 h total. The straight midpoint escape test succeeded at recommended Speed in all 50 simulated zones. Deeper starting points can require a lateral detour. Play verified five starter hits, a four-second hatch, chase, extraction, single-use $100 and 10 Speed award, a $100 Surge purchase, +2/s training and the ×1000 Extra Giant Celestial override.

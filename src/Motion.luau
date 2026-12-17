@@ -509,7 +509,7 @@ local function shatter(egg,cf,stretch,floor,hue,power,scale)
     end)
 end
 -- Casino-style luck celebration on the finder's screen. Purely cosmetic.
-local LUCK_COLORS={"fff4c2","b6ff8a","5dff7a","3df2ff","4d9bff","b07bff","e45cff","ff4fa8","ff7a3d","ffd23a","ffffff"}
+local LUCK_COLORS={"87eaa5","ffcf62","ffb962","65dcff","609fff","ba8aff","e775ff","ff69b0","ff9e59","ffd23a","ffffff"}
 local function rainbowSequence(shift)
     local seq={}
     for i=0,6 do table.insert(seq,ColorSequenceKeypoint.new(i/6,Color3.fromHSV((i/6+shift)%1,.8,1))) end
@@ -798,18 +798,15 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     -- One label counts up to the preselected server result. Intermediate
     -- numbers are animation frames and never trigger additional draws.
     local palette=LUCK_COLORS
-    local stage,shown,lastTick,lastSound=1,1,-1,-1
+    local stage,lastTick,lastSound=1,-1,-1
     local exceptional=luck>=64
     -- From x128 the hatch plays the full jackpot treatment; x1000 adds the grand finale.
     local mega=luck>=128
     local boost=mega and 3 or 0
     local nextFlare,risen=0,false
     if exceptional then peak=math.max(peak,math.min(2.85,(luck>=1000 and 2.45 or 2.14)/scale)) end
-    -- Tier steps climb geometrically (x1, x2, x4 ...). Later steps hang a little longer.
     local steps=C.luckStep(luck)-1
-    local climbFrom,climbTo=.62,math.max(1.4,duration-1.05)
-    local stepTimes={}
-    for k=1,steps do stepTimes[k]=climbFrom+(climbTo-climbFrom)*(k/steps)^1.2 end
+    local climbTime=math.min(2.15,1.05+.11*steps)
     local fortune=hex(palette[1])
     local lastChange=-1
     local away=V()
@@ -823,9 +820,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     for _,v in egg:GetChildren() do table.insert(ref,{v,v.Size,v.Position,v.CFrame.Rotation,v.Color}) end
     local dot=part(pos,tint)
     dot.Transparency=1
-    local gui=Instance.new("BillboardGui",dot)
-    gui.AlwaysOnTop=true
-    local screen
+    local screen,gui
     if player==p then
         screen=Instance.new("ScreenGui")
         screen.IgnoreGuiInset=true
@@ -833,37 +828,48 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         screen.DisplayOrder=3
         screen.ResetOnSpawn=false
         screen.Parent=p.PlayerGui
+        gui=Instance.new("Frame",screen)
+        gui.AnchorPoint=Vector2.new(.5,.5)
+        gui.BackgroundTransparency=1
+        gui.Visible=false
+        gui.ZIndex=6
+    else
+        gui=Instance.new("BillboardGui",dot)
+        gui.AlwaysOnTop=true
+        gui.LightInfluence=0
+        gui.MaxDistance=140
     end
-    -- The luck counter floats above the egg for everyone; the finder's is larger.
-    gui.LightInfluence=0
-    gui.MaxDistance=140
+    gui.Name="HatchLuck"
+    -- Keep the rolling number close to the egg and reserve the second line for milestone calls.
     local text=Instance.new("TextLabel",gui)
-    text.Size=UDim2.fromScale(1,.64)
+    text.Name="Multiplier"
+    text.Size=UDim2.fromScale(1,.55)
     text.BackgroundTransparency=1
     text.Font=Enum.Font.FredokaOne
     text.TextScaled=true
-    text.Text="×1 LUCK"
+    text.Text="🍀 1x Luck"
+    text.ZIndex=6
     local textStroke=Instance.new("UIStroke",text)
-    textStroke.Thickness=screen and 4 or 2.4
+    textStroke.Thickness=screen and 1.8 or 1.5
     textStroke.Color=hex("1d1030")
     local tierText=Instance.new("TextLabel",gui)
     tierText.AnchorPoint=Vector2.new(.5,0)
-    tierText.Position=UDim2.fromScale(.5,.62)
-    tierText.Size=UDim2.fromScale(.9,.38)
+    tierText.Position=UDim2.fromScale(.5,.56)
+    tierText.Size=UDim2.fromScale(.9,.42)
     tierText.BackgroundTransparency=1
     tierText.Font=Enum.Font.FredokaOne
     tierText.TextScaled=true
     tierText.Text=""
     tierText.TextColor3=hex("ffffff")
+    tierText.ZIndex=6
     local tierStroke=Instance.new("UIStroke",tierText)
-    tierStroke.Thickness=screen and 3.5 or 2
+    tierStroke.Thickness=1.5
     tierStroke.Color=hex("1d1030")
     local tierGradient=Instance.new("UIGradient",tierText)
     tierGradient.Rotation=90
     local tierPop=Instance.new("UIScale",tierText)
     local textGradient=Instance.new("UIGradient",text)
     textGradient.Rotation=90
-    textGradient.Color=ColorSequence.new(hex("ffffff"),hex("fff1b0"))
     local light=Instance.new("PointLight",dot)
     light.Range=12
     light.Brightness=0
@@ -890,7 +896,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     local start=deadline-duration
     local pulse=Instance.new("UIScale",text)
     text.AnchorPoint=Vector2.new(.5,.5)
-    text.Position=UDim2.fromScale(.5,.32)
+    text.Position=UDim2.fromScale(.5,.275)
     -- Camera shake for the finder: strength follows the luck stage and spikes on each step.
     local shake,kick=0,0
     local shakeName="HatchShake"..tostring(dot)
@@ -985,6 +991,8 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
             end
         end
     end
+    local counterStart=workspace:GetServerTimeNow()
+    climbTime=math.clamp(deadline-counterStart-.7,.15,climbTime)
     while true do
         local now=workspace:GetServerTimeNow()
         if now>=deadline then break end
@@ -992,16 +1000,21 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         local elapsed=math.max(0,now-start)
         local sec=elapsed<2.45 and elapsed or 2.45+(elapsed-2.45)*1.55/(duration-2.45)
         local previous=stage
-        local u=steps>0 and math.clamp((stage-1)/steps,0,1) or 0
-        while stepTimes[stage] and elapsed>=stepTimes[stage] do stage+=1 end
+        local countElapsed=now-counterStart
+        local progress=math.clamp((countElapsed-.24)/climbTime,0,1)
+        local rolling=luck>1 and countElapsed>=.11
+        local shown=1
+        if rolling then shown=progress==1 and luck or 1.01*(luck/1.01)^progress end
+        while C.Luck[stage+1] and shown>=C.Luck[stage+1][1] do stage+=1 end
+        local number=not rolling and "1" or shown<10 and string.format("%.2f",math.floor(shown*100)/100)
+            or shown<100 and string.format("%.1f",math.floor(shown*10)/10) or tostring(math.floor(shown))
+        local caption="🍀 "..number.."x Luck"
+        if text.Text~=caption then text.Text=caption end
         if stage~=previous then
             local value=C.Luck[stage][1]
-            shown=value
             lastTick=sec
             lastChange=sec
             fortune=hex(palette[stage])
-            text.Text=string.format("×%d LUCK",value)
-            textGradient.Color=stage>=11 and rainbowSequence(0) or ColorSequence.new(hex("ffffff"),fortune)
             local k=stage-1
             if audible and player==p then
                 -- Slot-machine tick that climbs in pitch with every luck step.
@@ -1027,7 +1040,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
                         end
                     end)
                 end
-                if player==p and not F.reduced then
+                if not F.reduced and not F.zooming then
                     F.zooming=true
                     local cam=workspace.CurrentCamera
                     local base=cam.FieldOfView
@@ -1175,7 +1188,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         end
         if not egg.Parent and not breakAt then egg.Parent=workspace end
         -- Above the egg, but slid down its axis when the top would leave the screen.
-        local top=cf.Position+V(0,stretch.Y*2.15+1.09,0)
+        local top=cf.Position+V(0,stretch.Y*1.72+.65,0)
         if screen then
             local cam=workspace.CurrentCamera
             local limit=cam.ViewportSize.Y*.2
@@ -1195,9 +1208,15 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         light.Range=12+intensity*2
         light.Brightness=F.reduced and 0 or build*(.62+intensity*.26)+flash*(1.9+intensity*.38)+beat*.37
         if charged then light.Brightness=F.reduced and 0 or (2.6+intensity*.45)*math.exp(-(sec-charged)*5.5) end
-        local w=(screen and 260 or 160)+stage*(screen and 22 or 10)+build*30
-        gui.Size=UDim2.fromOffset(w,w*.42)
-        gui.StudsOffsetWorldSpace=screen and V() or V(0,1.2+stage*.12,0)
+        local cam=workspace.CurrentCamera
+        local labelScale=math.clamp(math.min(cam.ViewportSize.X,cam.ViewportSize.Y)/680,.62,1)
+        gui.Size=UDim2.fromOffset((screen and 156 or 128)*labelScale,(screen and 38 or 32)*labelScale)
+        local point,visible=cam:WorldToViewportPoint(top)
+        if screen then
+            gui.Position=UDim2.fromOffset(point.X,point.Y)
+            gui.Visible=visible
+        end
+        F.hatchLabels[text]=visible and text.Visible and point or nil
         if stage>=11 then tierGradient.Color=rainbowSequence(sec*.8) end
         text.TextColor3=fortune:Lerp(hex("ffffff"),beat*.68)
         if not charged and now>=deadline-.155 then
@@ -1224,8 +1243,8 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     end
     for _,star in orbit do star:Destroy() end
     for _,q in cracks do q[1]:Destroy() end
+    F.hatchLabels[text]=nil
     if screen then
-        F.hatchLabels[text]=nil
         screen:Destroy()
         F.result(size,mutation,rarity,luck)
     end

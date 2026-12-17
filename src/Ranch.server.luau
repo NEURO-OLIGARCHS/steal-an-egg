@@ -62,7 +62,7 @@ local function appearance(state)
     local d=state.profile.data
     Style.apply(state.pen,d.Ranch,d.Mill,d.Trail)
 end
-local function animal(a,pos,height)
+local function animal(a,pos,height,wild)
     local spec=C.Animals[a[1]]
     local size=C.Sizes[a[3] or 2]
     height*=size[2]
@@ -93,23 +93,36 @@ local function animal(a,pos,height)
         end
     end
     local traits=(C.sizeRank(a[3])>1 and size[1].." " or "")..(a[2]>1 and mut[1].." " or "")
-    local gui=S.label(m,pos+V(0,height+2.25,0),traits..spec[2],a[2]>1 and mut[3] or "fff7ec",58,194+#traits*4)
-    gui.Detail.Name="Odds"
+    local gui=S.label(m,pos+V(0,height+1.35,0),wild and "⏳ "..C.Lifetime.."s" or traits..spec[2],
+        wild and "55caff" or a[2]>1 and mut[3] or "fff7ec",64,wild and 106 or 168)
     local chance=a[8]
-    if type(chance)=="number" and chance>0 and chance<=1 then
-        local divisor=1/chance
-        local formatted=string.format("%.2f",divisor):gsub("%.?0+$","")
-        gui.Odds.Text="1 in "..formatted
-    end
-    gui.Odds.Position=UDim2.fromScale(0,.66)
-    gui.Odds.TextColor3=hex("ffdc87")
-    local value=gui.Title:Clone()
+    local hasOdds=not wild and type(chance)=="number" and chance>0 and chance<=1
+    gui.Size=UDim2.fromOffset(gui.Size.X.Offset,hasOdds and 66 or 54)
+    local rarity=gui.Detail
+    rarity.Name="Rarity"
+    rarity.Text=C.Tiers[spec[4]]
+    rarity.TextColor3=hex(C.Colors[spec[4]])
+    local title=gui.Title
+    if wild then title.Name="Countdown" end
+    local value=title:Clone()
     value.Name="Yield"
     value.Text="$"..N.fmt(C.rate(a)).."/s"
-    value.Position=UDim2.fromScale(0,.35)
-    value.Size=UDim2.fromScale(1,.29)
-    value.TextColor3=hex("7aff54")
+    value.TextColor3=hex("89f847")
     value.Parent=gui
+    for i,line in {title,rarity,value} do
+        line.Size=UDim2.fromScale(1,18/gui.Size.Y.Offset)
+        line.Position=UDim2.fromScale(0,(i-1)*18/gui.Size.Y.Offset)
+        line.UIStroke.Thickness=1.9
+    end
+    if hasOdds then
+        local odds=rarity:Clone()
+        odds.Name="Odds"
+        odds.Text="1 in "..string.format("%.2f",1/chance):gsub("%.?0+$","")
+        odds.TextColor3=hex("ffdc87")
+        odds.Position=UDim2.fromScale(0,54/66)
+        odds.Size=UDim2.fromScale(1,12/66)
+        odds.Parent=gui
+    end
     m:SetAttribute("Animal",a[1])
     m:SetAttribute("Mutation",a[2])
     return m
@@ -226,7 +239,7 @@ task.spawn(function()
 end)
 local function spawnAnimal(a,pos,zone,owner,finder)
     local height=3.4+C.Animals[a[1]][4]*.34
-    local m=animal(a,pos,height)
+    local m=animal(a,pos,height,true)
     local info={animal=a,zone=zone,untilTime=clock()+C.Lifetime,pos=pos,owner=owner or finder,release=clock()+(owner and C.Reserve or 1.15)}
     loose[m]=info
     m:SetAttribute("Expires",info.untilTime)
@@ -362,11 +375,12 @@ local function deposit(p,s,root,index,spot)
     if #d.Animals>=C.RanchSlots[d.Ranch] then notify(p,"Ranch full • Upgrade at the sign or swap","pop") return end
     local x,z,valid
     if typeof(spot)=="Vector2" then
-        x,z,valid=Style.point(s.pen,root,d.Animals,d.Bag[index],spot.X,spot.Y)
+        x,z=spot.X,spot.Y
+        valid=Style.point(s.pen.Lawn,x,z)
     else
-        x,z,valid=Style.aim(s.pen,root,d.Animals,d.Bag[index])
+        x,z,valid=Style.aim(s.pen.Lawn,root)
     end
-    if not valid then notify(p,"Choose an open spot on your ranch","pop") return end
+    if not valid then notify(p,"Choose a spot on your lawn","pop") return end
     local a=table.remove(d.Bag,index)
     roaming.makeRoom(s,x,z,a,clock())
     a[6],a[7]=x,z
@@ -400,15 +414,6 @@ local function manage(p,s,action,index)
         -- Preserve the positions of returning residents before filling vacant space.
         for _,a in residents do
             if not table.find(d.Animals,a) then a[6],a[7]=false,false end
-        end
-        for i,a in residents do
-            if not a[6] then
-                a[6],a[7]=Style.find(residents,a,i)
-                if not a[6] then
-                    for _,b in residents do b[6],b[7]=false,false end
-                    break
-                end
-            end
         end
         d.Animals,d.Bag=residents,bag
         message="Best earners placed • "..#bag.." in pack"
@@ -548,6 +553,11 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision)
     end
     if not s or s.profile.closing or clock()-s.lastRequest<.052 then return end
     s.lastRequest=clock()
+    -- These upgrades always use the caller's ranch and authoritative next level.
+    if action=="Mill" or action=="Ranch" then
+        if type(arg)=="number" and arg==s.profile.data[action]+1 then purchase(p,s,action,arg) end
+        return
+    end
     local root=character(p)
     if not root or not s.last or (root.Position-s.last).Magnitude>math.min(8,s.credit+2) then return end
     local d=s.profile.data
@@ -581,7 +591,7 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision)
     if action=="Slow" then s.slow=not s.slow stats(p,s) return end
     if s.carry or type(arg)~="number" or arg%1~=0 or arg<0 or arg>math.max(#C.Rewards,C.BagLimit,#C.Drills) then return end
     if action=="Select" and arg<=#d.Bag then selectSlot(p,s,arg) return end
-    if root.Position.Z<0 and (action=="Drill" or action=="Trail" or action=="Place" or action=="Pet") then return end
+    if root.Position.Z<0 and (action=="Drill" or action=="Trail" or action=="Pet") then return end
     if action=="Pet" then
         local m=s.models[arg]
         if m and (root.Position-Style.sample(m,clock())).Magnitude<10 and clock()>(s.nextPet or 0) then
@@ -629,13 +639,6 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision)
         stats(p,s)
         notify(p,"Released  +$"..N.fmt(payout),"coin")
     elseif limits[action] then
-        if action=="Mill" or action=="Ranch" then
-            local board=s.pen:FindFirstChild(action.."Board")
-            if not board or (root.Position-board.Position).Magnitude>C.SignRange then
-                notify(p,"Move closer to your upgrade sign","pop")
-                return
-            end
-        end
         purchase(p,s,action,arg)
     elseif action=="Rune" and s.offer and table.find(s.offer,arg) then
         d.Runes[arg]+=1
