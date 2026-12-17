@@ -43,8 +43,7 @@ function Style.aim(lawn,root)
     local offset=root.CFrame.LookVector*4.5
     local x=math.clamp(d.X+offset.X,-lawn.Size.X/2,lawn.Size.X/2)
     local z=math.clamp(d.Z+offset.Z,-lawn.Size.Z/2,lawn.Size.Z/2)
-    if math.abs(d.X)>32.5 or math.abs(d.Z)>26.5 or math.abs(d.Y)>11 then return x,z,false end
-    return x,z,true
+    return x,z,math.abs(d.Y)<=11 and Style.point(lawn,d.X,d.Z)
 end
 function Style.point(lawn,x,z)
     return type(x)=="number" and type(z)=="number" and math.abs(x)<=lawn.Size.X/2 and math.abs(z)<=lawn.Size.Z/2

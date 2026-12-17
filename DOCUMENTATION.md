@@ -47,7 +47,7 @@ Steal an Egg is a multiplayer collect-and-escape game. Players leave a safe plaz
 | Reduce effects | HUD FX Full / FX Reduced | HUD | HUD |
 | Open menus | HUD Index, Ranch and Premium (preview only) | HUD | HUD |
 
-The camera stays free throughout drilling and hatching. The drill shop and trail shop are physical stalls beside the red line. Ranch and Treadmill upgrades are available from the Ranch menu anywhere and from the owner's world signs.
+The camera stays free throughout drilling and hatching. The drill shop and trail shop are physical stalls beside the red line. Buy Ranch and Treadmill upgrades from the front of the corresponding sign at your ranch.
 
 ---
 
@@ -526,7 +526,7 @@ A single RemoteEvent, `ReplicatedStorage.ExpeditionSignal`, carries all traffic.
 | Remove, SellResident, Swap, Best | Resident index + revision | 0.35 s cooldown |
 | Claim | Reward index | Eligibility and one-time check |
 | Drill, Trail | Level | Plaza only |
-| Mill, Ranch | Level | Next level for the caller's ranch and sufficient cash |
+| Mill, Ranch | Board + level | Caller owns the board, level is next and cash is sufficient |
 | Rune | Rune index | Must be in the current offer |
 
 **Server → client:** `Hit`, `Alert`, `Caught`, `Bounce`, `Discovery`, `Milestone`, `Gain`, `Upgrade`, `Pet`, `Message`.

@@ -86,6 +86,12 @@ assert(not style.fits({},C.RanchBounds.X,0,nil,a))
 local lawn={Position=Vector3.zero,Size=Vector3.new(66,.4,56)}
 assert(style.point(lawn,33,28) and not style.point(lawn,33.01,28))
 assert(not style.point(lawn,0/0,0) and not style.point(lawn,0,math.huge))
+local edge=CFrame.lookAlong(Vector3.new(32.75,3,27.75),Vector3.new(1,0,1))
+local edgeX,edgeZ,edgeValid=style.aim(lawn,{Position=edge.Position,CFrame=edge})
+assert(edgeValid and edgeX==33 and edgeZ==28)
+local outside=edge+Vector3.new(1,0,0)
+local _,_,outsideValid=style.aim(lawn,{Position=outside.Position,CFrame=outside})
+assert(not outsideValid)
 local overlapping={table.clone(a),table.clone(a)}
 assert(style.position({Lawn=lawn},overlapping,1)==style.position({Lawn=lawn},overlapping,2))
 -- Fossil IDs are persistent and no longer match drill ranks after the event fossil (13).

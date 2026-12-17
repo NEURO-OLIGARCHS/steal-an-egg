@@ -9,6 +9,8 @@
 
 ## Implemented
 
+- 2026-12-17 sign purchase follow-up. Ranch and Treadmill upgrades use the front of the physical signs. The server validates the clicked board against the player's assigned ranch. The ranch menu manages pets.
+
 - 2026-12-17 ranch and hatch pass. The Ranch menu and owned signs buy both upgrades without a proximity check. Owners can place pets at any point on their lawn, including shared spots, subject to ranch capacity. Loose pets use compact rarity and income tags with a 45-second despawn countdown. The clover counter animates through decimal values to the server roll. Ordinary ×1000 odds are 300–956 per million across the current biomes and guarantee an Extra Giant Celestial pet from the egg's top rarity. The v3 profile, content IDs and guaranteed Vault Jackpot remain compatible.
 
 - 2026-12-17 balance pass. Matched the eleven observed Speed recommendations in zone order. Retuned rank income, drills, HP, training, purchases and the existing three Index awards per biome. Regular luck uses a bounded tilt. Vault Jackpot guarantees, Starfall scheduling, server authority, v3 format and the performance pass remain intact. Updated the existing zone signs and all 99 saved HP values. No additional content shipped. See GAME_DESIGN.md for evidence and assumptions, DOCUMENTATION.md for prices.
@@ -33,6 +35,10 @@
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- Sign purchase follow-up. Studio clicks bought both upgrades on the front faces, debited the displayed prices and updated both boards. Back clicks, a neighboring board request and a request without a board left levels unchanged. The Ranch menu still manages pets. BalanceCheck passed and the place was saved locally.
+
+- Ranch placement follow-up. Facing-based placement now uses the full lawn bounds. Studio checked the exact corner, overlapping placements up to capacity, a fourth pet retained in the pack, rejection of a neighboring lawn's coordinates and placement through simulated ButtonX input. BalanceCheck passed. Mirrors were verified and the local place was saved.
 
 - Ranch and hatch pass. Studio Play verified both purchases from the field, cash debits and board updates. Mouse placement saved the previewed coordinates. A remote placement check rejected off-lawn coordinates and kept a fifth pet in the pack after four residents shared an edge location. Two Rare Mini Rex sizes showed the countdown and separate $15/s and $22/s rates. BalanceCheck passed across 11 live pools and the 50-zone projection. The new presentation and tuning await developer approval.
 

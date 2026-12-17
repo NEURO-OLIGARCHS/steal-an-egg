@@ -553,9 +553,14 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision)
     end
     if not s or s.profile.closing or clock()-s.lastRequest<.052 then return end
     s.lastRequest=clock()
-    -- These upgrades always use the caller's ranch and authoritative next level.
     if action=="Mill" or action=="Ranch" then
-        if type(arg)=="number" and arg==s.profile.data[action]+1 then purchase(p,s,action,arg) end
+        if typeof(arg)~="Instance" then return end
+        -- Saved board slot attributes can predate the current ranch numbering.
+        if arg~=s.pen:FindFirstChild(action.."Board") then
+            notify(p,"Use the upgrade sign at your ranch","pop")
+            return
+        end
+        if revision==s.profile.data[action]+1 then purchase(p,s,action,revision) end
         return
     end
     local root=character(p)

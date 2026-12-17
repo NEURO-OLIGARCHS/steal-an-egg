@@ -844,7 +844,7 @@ local function frame(dt)
                     preview.Transparency=.52
                     preview.Color=hex(valid and "58ff88" or "ff515a")
                     local pointer=mode==Enum.PreferredInput.KeyboardAndMouse and "Click" or mode==Enum.PreferredInput.Touch and "Tap" or nil
-                    hint=full and "Ranch full • Upgrade or swap" or valid and (pointer and pointer.." to place here" or "Press the action button to place")
+                    hint=full and "Ranch full • Upgrade or swap" or valid and (spot and pointer.." to place here" or "Press the action button to place")
                         or (pointer and pointer.." a spot on your lawn" or "Stand on your lawn to place")
                     if valid then
                         active="Place" subject=attr("Selected")

@@ -522,47 +522,37 @@ local function limited(f,w,y)
     f.CanvasSize=offset(0,y)
 end
 -- Client SurfaceGuis keep the button clickable and follow streamed boards.
-local function upgradeInfo(kind)
-    if kind=="Ranch" then return "Upgrade Ranch",#C.RanchSlots end
-    return "Upgrade Treadmill",#C.Economy
-end
-local function upgradePrice(kind,level,limit)
-    return level>=limit and "MAX" or "$"..N.fmt(C.cost(kind,level+1))
-end
 local boards={}
 local function mount(face)
     if not (face.Name=="MillBoard" or face.Name=="RanchBoard") or boards[face] then return end
     local kind=face:GetAttribute("Kind")
     if not kind then return end
-    local title,limit=upgradeInfo(kind)
-    local record={}
-    boards[face]=record
-    for _,side in {Enum.NormalId.Front,Enum.NormalId.Back} do
-        local sign=create("SurfaceGui",p.PlayerGui,{Name=kind.."Upgrade",Adornee=face,Face=side,Active=true,
-            ResetOnSpawn=false,CanvasSize=Vector2.new(720,420),LightInfluence=0,MaxDistance=72})
-        local top=label(sign,title,.04,.034,.92,.257)
-        top.UIStroke.Thickness=9
-        local tier=label(sign,"",.05,.323,.9,.205,"94ff44")
-        tier.UIStroke.Thickness=7
-        local buy=button(sign,"Buy","82ff23",scale(.09,.595),scale(.82,.343),function()
-            if attr("Pen")~=face:GetAttribute("Slot") then U.message("Visit your own ranch to upgrade") return end
-            local level=face:GetAttribute("Level")
-            if level and level<limit then signal:FireServer(kind,level+1) end
-        end)
-        buy.UIStroke.Thickness=7
-        studs(buy)
-        local price=label(buy,"",.05,.035,.9,.93)
-        price.UIStroke.Thickness=9
-        table.insert(record,{sign,tier,buy,price})
-    end
+    local ranch=kind=="Ranch"
+    local title=ranch and "Upgrade Ranch" or "Upgrade Treadmill"
+    local limit=ranch and #C.RanchSlots or #C.Economy
+    local sign=create("SurfaceGui",p.PlayerGui,{Name=kind.."Upgrade",Adornee=face,Face=Enum.NormalId.Front,Active=true,
+        ResetOnSpawn=false,CanvasSize=Vector2.new(720,420),LightInfluence=0,MaxDistance=72})
+    boards[face]=sign
+    local top=label(sign,title,.04,.034,.92,.257)
+    top.UIStroke.Thickness=9
+    local tier=label(sign,"",.05,.323,.9,.205,"94ff44")
+    tier.UIStroke.Thickness=7
+    local buy=button(sign,"Buy","82ff23",scale(.09,.595),scale(.82,.343),function()
+        local level=face:GetAttribute("Level")
+        if level and level<limit then signal:FireServer(kind,face,level+1) end
+    end)
+    buy.UIStroke.Thickness=7
+    studs(buy)
+    local price=label(buy,"",.05,.035,.9,.93)
+    price.UIStroke.Thickness=9
     local function refreshBoard()
         local level=face:GetAttribute("Level") or 1
         local max=level>=limit
-        for _,row in record do
-            row[2].Text="Level "..level..(max and "" or "  →  Level "..(level+1))
-            row[3].BackgroundColor3=hex(max and "ffcf44" or "82ff23")
-            row[4].Text=upgradePrice(kind,level,limit)
-        end
+        tier.Text="Level "..level..(max and "" or "  →  Level "..(level+1))
+        buy.BackgroundColor3=hex(max and "ffcf44" or "82ff23")
+        buy.Interactable=not max
+        buy.Selectable=not max
+        price.Text=max and "MAX" or "$"..N.fmt(C.cost(kind,level+1))
     end
     local conn=face:GetAttributeChangedSignal("Level"):Connect(refreshBoard)
     refreshBoard()
@@ -571,7 +561,7 @@ local function mount(face)
         if face:IsDescendantOf(workspace) then return end
         ancestry:Disconnect()
         conn:Disconnect()
-        for _,row in record do row[1]:Destroy() end
+        sign:Destroy()
         boards[face]=nil
     end)
 end
@@ -631,20 +621,6 @@ local function roster(f,w,placed)
         rate.Position=offset(10+stride,10)
         rate.Size=offset(stride-12,40)
         tool(3,"Equip Best","7af044",function() signal:FireServer("Best",0,version) end)
-        local width=math.floor((w-26)/2)
-        for i,kind in {"Ranch","Mill"} do
-            local title,limit=upgradeInfo(kind)
-            local level=attr(kind)
-            local max=level>=limit
-            local buy=button(f,kind.."Purchase",max and "7564ac" or "82ed45",
-                offset(10+(i-1)*width,94),offset(width-8,43),function()
-                    if not max then signal:FireServer(kind,level+1) end
-                end)
-            buy.Interactable=not max
-            buy.Selectable=not max
-            label(buy,title.."  "..upgradePrice(kind,level,limit),.03,.08,.94,.84)
-        end
-        top=149
     else
         tool(2,filter and "Rare / locked" or "All pets","b569ff",function() filter=not filter U.open(mode) end)
         local bulk
