@@ -30,13 +30,31 @@ end
 assert(roll.tier(0,1)==1 and roll.tier(.999999999,1)==1000)
 do
     local check=Random.new(91)
+    assert(math.abs(roll.mutation(nil,1,0)[1]-.96)<1e-10)
+    assert(math.abs(roll.mutation(nil,1,3)[1]-.72)<1e-10)
+    assert(roll.mutation(nil,32,0)[1]>.40 and roll.mutation(nil,32,0)[1]<.65)
     for _,tier in C.Luck do
+        local luck=tier[1]
+        for egg in C.EggSizes do
+            local sizes=roll.size(nil,luck,egg)
+            for prism=0,C.Runes[6][6] do
+                local mutations=roll.mutation(nil,luck,prism)
+                if luck<C.MaxLuck then
+                    assert(sizes[2]>0 and mutations[1]>=1-C.MutationCap-1e-10)
+                    if luck==16 then assert(sizes[2]>.25) end
+                else
+                    assert(not sizes[2] and sizes[6]>.05 and sizes[8]>.05)
+                    assert(not mutations[1] and mutations[8]>.05 and mutations[9]>.05)
+                end
+            end
+        end
         for _=1,40 do
-            local size=roll.size(check,tier[1],2)
-            local mutation=roll.mutation(check,tier[1],0)
+            local size=roll.size(check,luck,2)
+            local mutation=roll.mutation(check,luck,0)
             assert(C.Sizes[size] and size~=1 and C.Mutations[mutation])
-            if tier[1]>=1000 then assert(size==8 and mutation==9) end
-            if tier[1]>=C.MutationSure then assert(mutation>1) end
+            if luck==C.MaxLuck then
+                assert(C.sizeRank(size)>=C.MaxLuckSizeRank and C.Mutations[mutation][6]>=C.MaxLuckMutationRank)
+            end
         end
     end
 end
@@ -55,7 +73,7 @@ for _,rock in C.Rocks do
     for _,id in rock[5] do
         if seen[id] then continue end
         local chance=roll.speciesChance(rock[5],id,rock[7],rock.jackpot)
-        assert(chance>0 and chance<=1)
+        assert(chance>=0 and chance<=1 and (rock.jackpot or chance>0))
         sum+=chance
         seen[id]=true
     end
@@ -71,10 +89,23 @@ for i,z in C.Zones do
         assert(available,"Unobtainable species "..id.." in "..z.id)
     end
     assert(C.walk(z.recommended,0)>z.speed)
-    local first=(i-1)*3+1
-    assert(N.less(C.Rewards[first].cash,C.Rewards[first+1].cash))
-    assert(N.less(C.Rewards[first+1].cash,C.Rewards[first+2].cash))
+    for _,id in z.animals do
+        local key=z.id.."_find"..id
+        local matches=0
+        for _,reward in C.Rewards do
+            if reward.key==key then
+                matches+=1
+                assert(C.eligible(reward,{[tostring(id)]=true}) and not C.eligible(reward,{}))
+            end
+        end
+        assert(matches==1,key)
+    end
 end
+for i=2,#C.Economy do
+    for _,kind in {"Drill","Mill"} do assert(N.less(C.cost(kind,i-1),C.cost(kind,i))) end
+    for trail=0,#C.Trails do assert(N.less(C.training(i-1,trail),C.training(i,trail))) end
+end
+for i=1,#C.Trails do assert(N.less(C.training(1,i-1),C.training(1,i))) end
 local style=require(R.RanchStyle)
 local a={C.Zones[1].animals[1],1,2,false,"",0,0}
 local hatch=roll.draw(rng,C.Zones[1].nodes[2],0,2)
@@ -101,12 +132,34 @@ for _,z in C.Zones do
     for _,f in z.fossils do byRank[f[4]]=byRank[f[4]] or C.Rocks[f[1]] end
 end
 for rank=1,#C.Drills do assert(byRank[rank],"No deposit for rank "..rank) end
+local liveRanks=#C.Drills
+local auditBiomes=15
+local longDepth=224
+local last=C.Zones[#C.Zones]
+local routeRanks={}
+for rank,rock in byRank do
+    local zone=rock[7]
+    local z=C.Zones[zone]
+    local sites={}
+    for _,f in z.fossils do
+        if f[4]==rank then table.insert(sites,f[1]) end
+    end
+    routeRanks[rank]={zone=zone,target=z.recommended,level=C.Economy[rank],sites=sites}
+end
+local endRank=liveRanks+math.max(0,auditBiomes-#C.Zones)
+for rank=liveRanks+1,endRank do
+    local previous=routeRanks[rank-1]
+    local level=C.economyLevel(rank,previous.level)
+    local fossil=last.fossils[#last.fossils]
+    routeRanks[rank]={zone=previous.zone+1,target=C.nextRecommendation(previous.target),level=level,
+        pool=C.Rocks[fossil[1]][5],hp=N.scale(level.hp,fossil[7] or 100,100)}
+end
 local result={}
 local standard,boosted,mixed=0,0,0
 for i=1,#C.Drills-1 do
     local level=C.Economy[i]
     local cost=C.cost("Drill",i+1)
-    local income=N.scale(level.income,level.slots)
+    local income=N.scale(level.income,math.min(10,i))
     local seconds=math.ceil(N.ratio(cost,income)-.00001)
     local blended=math.ceil(N.ratio(cost,N.scale(income,65,100))-.00001)
     local bonus=math.ceil(N.ratio(cost,N.scale(income,24,10))-.00001)
@@ -115,19 +168,29 @@ for i=1,#C.Drills-1 do
 end
 -- Successful returns with the actual drop and income functions. Buy the next
 -- drill plus the planned support upgrades before entering the next rank.
+-- Reference shopping route. Recommendations never restrict field access.
 local function purchases(level)
-    local zone=byRank[level][7]
-    local ranch,trail=1,0
-    for _,rank in {4,7,9,11,12,14} do if level>=rank then ranch+=1 end end
-    for _,rank in {3,6,9,11,13,15} do if level>=rank then trail+=1 end end
-    -- Catch up the last optional mills over several expansion zones.
-    local mill=zone>11 and math.min(level-1,10+2*(zone-11)) or math.max(1,zone-1)
+    local zone=routeRanks[level].zone
+    local mill=math.max(1,2*zone-5)
+    if zone==3 then mill=2 end
+    local ranch=math.min(#C.RanchSlots,zone)
+    local trail=math.clamp(zone-2,1,#C.Trails)
+    if zone==1 then trail=0 end
+    if zone>11 then mill=level-1 end
     return mill,ranch,trail
 end
-local function route(seed,limit,boostedRunes)
+local function trainingGain(mill,trail)
+    if mill<=liveRanks then return C.training(mill,trail) end
+    return N.scale(routeRanks[mill].level.gain,C.Trails[trail][3])
+end
+local function route(seed,limit,boostedRunes,projected)
     local dice=Random.new(seed)
+    local chase=Random.new(seed+8000)
+    local failed=0
+    local secondReady
     local cash,speed,income="0","0","0"
     local pets,history,claimed,found={},{},{},{}
+    local zoneTimes={}
     local elapsed,trips,waiting,training=0,0,0,0
     local harvest,prism=0,0
     local mill,ranch,trail=1,1,0
@@ -135,32 +198,48 @@ local function route(seed,limit,boostedRunes)
         elapsed+=seconds
         cash=N.add(cash,N.scale(N.scale(income,100+35*harvest,100),seconds))
     end
-    for level=1,#C.Drills-1 do
+    local finish=projected and endRank or liveRanks
+    local depth=projected and longDepth or C.Depth
+    for level=1,finish-1 do
         local start=elapsed
-        local rock=byRank[level]
-        local zone=rock[7]
-        local z=C.Zones[zone]
-        if N.less(speed,z.recommended) then
-            local gain=C.training(mill,trail)
-            local ticks=math.ceil(N.ratio(N.sub(z.recommended,speed),gain)-1e-8)
-            advance(ticks)
-            training+=ticks
+        local rank=routeRanks[level]
+        local zone=rank.zone
+        if zone>1 and N.less(speed,rank.target) then
+            local gain=trainingGain(mill,trail)
+            local ticks=math.ceil(N.ratio(N.sub(rank.target,speed),gain)-1e-8)
+            local seconds=ticks*C.TrainSeconds
+            advance(seconds)
+            training+=seconds
             speed=N.add(speed,N.scale(gain,ticks))
         end
-        local price=C.cost("Drill",level+1)
+        if zone==2 and not secondReady then secondReady=elapsed end
+        local price=rank.level.price
         local m,r,t=purchases(level+1)
-        for i=mill+1,m do price=N.add(price,C.cost("Mill",i)) end
+        for i=mill+1,m do price=N.add(price,routeRanks[i].level.mill) end
         for i=ranch+1,r do price=N.add(price,C.cost("Ranch",i)) end
         for i=trail+1,t do price=N.add(price,C.cost("Trail",i)) end
-        local sites={}
-        for _,f in z.fossils do if f[4]==level then table.insert(sites,f[1]) end end
         local outings=0
         repeat
-            local id=sites[1+outings%#sites]
-            local pet,luck=roll.draw(dice,id,prism,C.eggSize(dice:NextInteger(1,100)))
-            local hits=math.ceil(N.ratio(C.Rocks[id][3],C.Drills[level][2])-1e-5)
-            local travel=2*(89+(zone-1)*C.Depth+(level==1 and C.FirstDepth+6 or C.Depth/2))/C.walk(speed,0)
-            advance(math.ceil(travel+(hits-1)*C.Tick+C.reveal(pet,luck)+6))
+            local egg=C.eggSize(dice:NextInteger(1,100))
+            local pet,luck,hp
+            if rank.pool then
+                luck=roll.tier(dice:NextNumber(),zone)
+                pet={roll.species(dice,rank.pool,luck),roll.mutation(dice,luck,prism),roll.size(dice,luck,egg)}
+                hp=rank.hp
+            else
+                local id=rank.sites[1+outings%#rank.sites]
+                pet,luck=roll.draw(dice,id,prism,egg)
+                hp=C.Rocks[id][3]
+            end
+            local hits=math.ceil(N.ratio(hp,rank.level.damage)-1e-5)
+            local travel=2*(89+(zone-1)*depth+(level==1 and C.FirstDepth+6 or depth/2))/C.walk(speed,0)
+            local success=chase:NextNumber()<math.max(.70,.92-.02*zone)
+            advance(math.ceil(travel+(hits-1)/6+C.reveal(pet,luck)+6+(success and 0 or 3)))
+            if not success then
+                failed+=1
+                assert(failed<10000)
+                continue
+            end
             trips+=1
             if boostedRunes then
                 -- Favorable offers at the actual rescue milestones.
@@ -169,6 +248,7 @@ local function route(seed,limit,boostedRunes)
             end
             outings+=1
             local value=C.rate(pet)
+            for _=liveRanks+1,level do value=N.scale(value,C.Expansion.income,10000) end
             local sold
             if #pets<C.RanchSlots[ranch] or N.less(pets[1],value) then
                 if #pets==C.RanchSlots[ranch] then
@@ -191,7 +271,7 @@ local function route(seed,limit,boostedRunes)
                 end
             end
             assert(outings<5000,"Unreachable upgrade at rank "..level)
-        until outings>=limit or not N.less(cash,price)
+        until outings>0 and (outings>=limit or not N.less(cash,price))
         if N.less(cash,price) then
             local seconds=math.ceil(N.ratio(N.sub(price,cash),income))
             waiting+=seconds
@@ -200,33 +280,53 @@ local function route(seed,limit,boostedRunes)
         cash=N.sub(cash,price)
         mill,ranch,trail=m,r,t
         table.insert(history,{level+1,elapsed,elapsed-start,trips})
+        zoneTimes[zone]=(zoneTimes[zone] or 0)+elapsed-start
     end
-    local target=C.Zones[#C.Zones].recommended
+    local target=routeRanks[finish].target
     if N.less(speed,target) then
-        local ticks=math.ceil(N.ratio(N.sub(target,speed),C.training(mill,trail)))
-        training+=ticks
-        advance(ticks)
+        local ticks=math.ceil(N.ratio(N.sub(target,speed),trainingGain(mill,trail)))
+        local seconds=ticks*C.TrainSeconds
+        training+=seconds
+        advance(seconds)
+        local zone=routeRanks[finish].zone
+        zoneTimes[zone]=(zoneTimes[zone] or 0)+seconds
     end
-    return {history=history,seconds=elapsed,waiting=waiting,training=training,trips=trips}
+    return {ready=secondReady,history=history,seconds=elapsed,waiting=waiting,training=training,trips=trips,failed=failed,zoneTimes=zoneTimes}
 end
 local active,passive=route(3547,math.huge),route(3547,6)
 local function median(values)
     table.sort(values)
     return (values[8]+values[9])/2
 end
-local full,idle,runes={},{},{}
+local ready,firstDrill,trainingTimes={},{},{}
+local full,idle,runes,projectedActive,projectedIdle,projectedWait,projectedTraining,projectedTrips={},{},{},{},{},{},{},{}
+local zoneActive,zoneIdle={},{}
+for zone=1,auditBiomes do zoneActive[zone],zoneIdle[zone]={},{} end
 for i=1,16 do
-    full[i]=route(3546+i,math.huge).seconds
-    idle[i]=route(3546+i,6).seconds
-    runes[i]=route(3546+i,math.huge,true).seconds
+    local seed=3546+i
+    local live=route(seed,math.huge)
+    trainingTimes[i]=live.training
+    full[i]=live.seconds
+    firstDrill[i]=live.history[1][2]
+    ready[i]=live.ready
+    idle[i]=route(seed,6).seconds
+    runes[i]=route(seed,math.huge,true).seconds
+    local projected=route(seed,math.huge,false,true)
+    local capped=route(seed,6,false,true)
+    projectedActive[i],projectedTrips[i],projectedTraining[i]=projected.seconds,projected.trips,projected.training
+    projectedIdle[i],projectedWait[i]=capped.seconds,capped.waiting
+    for zone=1,auditBiomes do
+        zoneActive[zone][i]=projected.zoneTimes[zone] or 0
+        zoneIdle[zone][i]=capped.zoneTimes[zone] or 0
+    end
     task.wait()
 end
-local medians={active=median(full),passive=median(idle),favorable=median(runes)}
+local medians={training=median(trainingTimes),ready=median(ready),firstDrill=median(firstDrill),active=median(full),passive=median(idle),favorable=median(runes)}
+assert(medians.ready>=120 and medians.ready<=180 and medians.firstDrill<=60,"Opening pacing")
+local projectedMedians={active=median(projectedActive),passive=median(projectedIdle),waiting=median(projectedWait),
+    training=median(projectedTraining),trips=median(projectedTrips)}
 assert(medians.active<medians.passive and medians.favorable<medians.active)
-for i=2,#result do
-    local expected=math.min(C.Expansion.maxSeconds,result[i-1][3]+1)
-    assert(result[i][3]>=expected,"Savings target decreased or stalled before the cap")
-end
+assert(projectedMedians.active<projectedMedians.passive and projectedMedians.waiting>0)
 assert(active.seconds>300 and boosted>300,"Optimistic progression too fast")
 local test=P.migrate(game.HttpService:JSONDecode(game.HttpService:JSONEncode(legacy)))
 test.Cash=big
@@ -236,7 +336,8 @@ assert(saved.Claims.r1 and saved.Cash==big and N.less(N.sub(big,"1"),saved.Cash)
 -- Enumerate species, mutation and size conditional on the SAME luck draw.
 -- Average the three shell sizes by their production spawn weights.
 local function odds(pool,featured,zone,prism)
-    local result={mutated=0,giant=0,combined=0,featured=0,combo=0,extreme=0,high=0,top=0,hatch=0}
+    local result={mutated=0,giant=0,combined=0,featured=0,combo=0,extreme=0,high=0,top=0,hatch=0,rate=0}
+    local previousRate=0
     for _,pair in C.luckWeights(zone) do
         local luck,w=pair[1],pair[2]
         local sizes={}
@@ -245,7 +346,7 @@ local function odds(pool,featured,zone,prism)
                 sizes[id]=(sizes[id] or 0)+p*config[2]/100
             end
         end
-        local seen,total={},0
+        local seen,total,tierRate={},0,0
         for _,id in pool do
             if seen[id] then continue end
             seen[id]=true
@@ -255,6 +356,7 @@ local function odds(pool,featured,zone,prism)
                 for size,ps in sizes do
                     local p=species*pm*ps
                     total+=p
+                    tierRate+=p*tonumber(C.rate({id,mutation,size}))
                     p*=w
                     result.combined+=p*C.Mutations[mutation][2]*C.Sizes[size][3]/10000
                     if mutation~=1 then result.mutated+=p end
@@ -268,6 +370,9 @@ local function odds(pool,featured,zone,prism)
             end
         end
         assert(math.abs(total-1)<1e-10)
+        assert(tierRate>=previousRate,"Expected pet value decreased with luck")
+        previousRate=tierRate
+        result.rate+=w*tierRate
         if luck>=64 then result.high+=w end
         if luck==1000 then result.top=w end
         result.hatch+=w*C.reveal(a,luck)
@@ -298,12 +403,13 @@ for _,z in C.Zones do
     local regular=z.nodes[#z.nodes]
     local forced={NextNumber=function() return .999999999 end}
     local pet,luck=roll.draw(forced,regular,0,1)
-    local pool=C.Rocks[regular][5]
-    for _,id in pool do assert(C.Animals[pet[1]][4]>=C.Animals[id][4]) end
-    assert(luck==1000 and pet[2]==9 and pet[3]==8 and C.rate(pet)==N.scale(C.rate({pet[1],1,2}),64))
+    assert(luck==C.MaxLuck and C.Mutations[pet[2]][6]>=C.MaxLuckMutationRank
+        and C.sizeRank(pet[3])>=C.MaxLuckSizeRank)
+    local baseRate=C.rate({pet[1],1,2})
+    assert(not N.less(C.rate(pet),N.scale(baseRate,81,10)) and not N.less(N.scale(baseRate,1656,100),C.rate(pet)))
     task.wait()
 end
-local projection={zones={},players=6,sites=horizon*C.Nodes,residents=0}
+local projection={zones={},players=6,sites=horizon*C.Nodes,residents=0,medians=projectedMedians}
 -- Six independent full profiles. Exercise real drops, income and migration
 -- without opening a store, adding instances or mutating any player state.
 for player=1,projection.players do
@@ -328,10 +434,37 @@ for player=1,projection.players do
     end
 end
 local function round(x) return math.round(x*10000)/10000 end
-local last=C.Zones[#C.Zones]
+local tiers={}
+for _,row in C.Luck do
+    local luck=row[1]
+    local sizes=roll.size(nil,luck,2)
+    local giant=0
+    for id,p in sizes do if C.sizeRank(id)>=5 then giant+=p end end
+    table.insert(tiers,{luck=luck,mutated=round(1-(roll.mutation(nil,luck,0)[1] or 0)),
+        prism3=round(1-(roll.mutation(nil,luck,3)[1] or 0)),big=round(1-(sizes[2] or 0)),giant=round(giant)})
+end
 local previousLevel=C.Economy[#C.Economy]
 local target=last.recommended
 local lastWalk=C.StartSpeed
+local specimens=require(R.Specimens)
+-- Longer-route scenario only. Future zones inherit the last guardian's movement profile.
+local function escapes(zone,profile,walk,chase,fraction)
+    local depth=longDepth*fraction
+    local player=Vector3.new(0,0,-depth)
+    local guard=specimens.guardPost(zone,longDepth)+Vector3.zAxis*((zone-1)*longDepth)
+    local speed=0
+    local dt=.05
+    for tick=1,math.ceil(((zone-1)*longDepth+depth)/(walk*dt)) do
+        player+=Vector3.zAxis*walk*dt
+        if tick*dt<=.4 then continue end
+        local delta=player-guard
+        if tick*dt>=C.Grace and delta.Magnitude<=profile.reach then return false end
+        speed=math.min(chase,speed+dt*profile.accel*chase/profile.speed)
+        if delta.Magnitude>.15 then guard+=delta.Unit*math.min(delta.Magnitude,speed*dt) end
+    end
+    return true
+end
+projection.longRoutes={}
 for i=1,horizon do
     local z=C.Zones[i]
     -- For the expansion only, reuse the final regular pool and toughness.
@@ -350,8 +483,8 @@ for i=1,horizon do
         level=C.economyLevel(rank,previousLevel)
         assert(N.less(previousLevel.price,level.price) and N.less(previousLevel.mill,level.mill))
         local nextTarget=C.nextRecommendation(target)
-        trainingSeconds=N.ratio(N.sub(nextTarget,target),previousLevel.gain)*C.TrainSeconds
-        assert(trainingSeconds>0 and trainingSeconds<3600 and level.seconds<=C.Expansion.maxSeconds)
+        trainingSeconds=N.ratio(N.sub(nextTarget,target),N.scale(previousLevel.gain,C.Trails[#C.Trails][3]))*C.TrainSeconds
+        assert(trainingSeconds>0 and trainingSeconds<3600)
         previousLevel=level
         target=nextTarget
         guardian=C.guardSpeed(i,target)
@@ -362,14 +495,29 @@ for i=1,horizon do
     lastWalk=walk
     local chance=odds(rock[5],roster.animals[#roster.animals],i,0)
     assert(chance.top>=.00025 and chance.top<.0025 and chance.high<.02 and chance.combined>=1 and chance.combined<=64)
-    local rate=N.scale(level.income,level.slots)
+    local rate=N.scale(level.income,math.min(10,rank))
     local seconds=N.ratio(level.price,rate)
-    assert(math.abs(seconds-level.seconds)<=1/tonumber(rate)+1e-8*level.seconds)
     local travel=2*(89+(i-.5)*C.Depth)/walk
     local hits=math.ceil(N.ratio(hp,level.damage)-1e-5)
     local perHour=3600/(travel+(hits-1)*C.Tick+chance.hatch+6)
+    if i<=15 then
+        local longTravel=2*(89+(i-.5)*longDepth)/walk
+        local cycle=longTravel+(hits-1)*C.Tick+chance.hatch+6
+        assert(escapes(i,roster,walk,guardian,.5),"Midpoint escape failed in zone "..i)
+        local expectedRate=chance.rate*(C.Expansion.income/10000)^math.max(0,i-#C.Zones)
+        local mill,ranch,trail=purchases(rank)
+        local fullRanchRate=expectedRate*C.RanchSlots[ranch]
+        table.insert(projection.longRoutes,{zone=i,rank=rank,walk=round(walk),guardian=round(guardian),
+            hits=hits,cycle=round(cycle),expectedRate=round(expectedRate),slots=C.RanchSlots[ranch],
+            idleDrillHours=round(tonumber(level.price)/fullRanchRate/3600),nextDrill=level.price,
+            mill=mill,millCost=routeRanks[mill].level.mill,ranchCost=C.cost("Ranch",ranch),
+            trailCost=trail>0 and C.cost("Trail",trail) or "0",
+            activeSeconds=median(zoneActive[i]),idleRouteSeconds=median(zoneIdle[i]),
+            training=trainingSeconds,
+            deep=escapes(i,roster,walk,guardian,.85)})
+    end
     assert(hits<=60 and perHour*chance.top>=.025 and perHour*chance.top<.085)
-    if z or i==12 or i==25 or i==horizon then
+    if z or i<=15 or i==25 or i==horizon then
         table.insert(projection.zones,{zone=i,rank=rank,walk=round(walk),lead=round(walk-guardian),roundTrip=round(travel),
             baseHours=round(seconds/3600),traitHours=round(seconds/chance.combined/3600),trainingSeconds=trainingSeconds,
             hits=hits,hatches=round(perHour),x1000ppm=round(chance.top*1e6),x64Plus=round(chance.high),
@@ -377,4 +525,5 @@ for i=1,horizon do
             featured=round(chance.featured),combo=chance.combo,comboPerHour=round(chance.combo*perHour),extreme=chance.extreme})
     end
 end
-return game.HttpService:JSONEncode({drills=result,baseline=standard,mixed=mixed,boosted=boosted,active=active,passive=passive,medians=medians,projection=projection})
+return game.HttpService:JSONEncode({drills=result,baseline=standard,mixed=mixed,boosted=boosted,
+    active=active,passive=passive,medians=medians,tiers=tiers,projection=projection})

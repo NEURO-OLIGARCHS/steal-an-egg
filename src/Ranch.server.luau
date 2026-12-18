@@ -671,11 +671,7 @@ local function train(p,s,dt,h)
     s.training+=dt
     if s.training<C.TrainSeconds then return end
     s.training-=C.TrainSeconds
-    local multiplier=100+(d.Trail>0 and C.Trails[d.Trail][3] or 0)
-    local raw=N.scale(C.Economy[d.Mill].gain,multiplier)
-    raw=N.add(raw,tostring(d.Carryover))
-    local amount=N.scale(raw,1,100)
-    d.Carryover=tonumber(raw:sub(-2))%100
+    local amount=C.training(d.Mill,d.Trail)
     addSpeed(p,d,amount)
     s.speed=movementSpeed(s,d)
     h.WalkSpeed=s.speed

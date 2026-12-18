@@ -378,7 +378,7 @@ local function shop(f,w,h,trail)
     local previews=not trail and previewWindow(f,true)
     for i,item in list do
         -- Drills pair into rarity tiers; every drill past the sixth tier stays Mythic.
-        local rarity=trail and item[4] or math.min(#C.Tiers,math.ceil(i/2))
+        local rarity=trail and item[4] or math.min(6,math.ceil(i/2))
         local locked=trail and i>unlocked+1
         local owned=(trail and i<=unlocked) or (not trail and ownedDrills[tostring(i)])
         local card=tile(f,C.Colors[rarity],11+(i-1)*width,12,width-14,h-33)
@@ -390,7 +390,7 @@ local function shop(f,w,h,trail)
         end
         if locked then icon(card,"LockClosed",.69,.39,.26,.22) end
         icon(card,trail and "Speed" or "Power",.065,.61,.21,.14)
-        label(card,trail and "+"..item[3].."% Gain" or N.fmt(item[2]).." DMG",.28,.615,.69,.14,"fff984")
+        label(card,trail and "×"..item[3].." Gain" or N.fmt(item[2]).." DMG",.28,.615,.69,.14,"fff984")
         local price="$"..N.fmt(C.cost(kind,i))
         local text=i==equipped and "Equipped" or owned and "Equip" or price
         local buy=cta(card,text,locked and "786e89" or i==equipped and "ffb129" or owned and "36caff" or "76f33c",function()
@@ -427,8 +427,8 @@ local function index(f,w)
     for zone,z in C.Zones do
         local columns=math.min(maxColumns,#z.animals)
         local extra=170*(math.ceil(#z.animals/columns)-1)
-        sections[zone]={y=top,columns=columns,height=304+extra}
-        top+=304+extra
+        sections[zone]={y=top,columns=columns,height=366+extra}
+        top+=366+extra
     end
     local function draw(f,zone,section)
         local z=C.Zones[zone]
@@ -463,14 +463,16 @@ local function index(f,w)
         end
         label(header,z.name,.15,.08,.51,.84)
         label(header,count.." / "..#z.animals.." found",.69,.13,.28,.74,"ffef5c")
+        local slot=0
         for i,reward in C.Rewards do
             if reward.zone~=zone then continue end
             local complete=C.eligible(reward,found)
             local done=claims[reward.key]
             local stride=math.floor((w-26)/3)
-            local btn=button(f,"Reward"..i,done and "4fb9ec" or complete and "76ef41" or "827199",offset(10+(i-1)%3*stride,section.height-65),offset(stride-11,49),function()
+            local btn=button(f,"Reward"..i,done and "4fb9ec" or complete and "76ef41" or "827199",offset(10+slot%3*stride,section.height-127+math.floor(slot/3)*62),offset(stride-11,49),function()
                 if not done and complete then signal:FireServer("Claim",i) end
             end)
+            slot+=1
             icon(btn,done and "Accept" or complete and "BlueGift" or "LockClosed",.015,.08,.22,.84)
             label(btn,reward.name,.23,.02,.75,.43)
             label(btn,done and "Claimed" or "$"..N.fmt(reward.cash).."  +"..N.fmt(reward.speed).." Speed",.23,.46,.75,.5,"fff071")

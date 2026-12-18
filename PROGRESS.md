@@ -2,12 +2,20 @@
 
 ## Developer-approved
 
+- 2026-12-18. Use the economy proposal as the foundation for the eleven-biome adaptation of Melt an Egg.
+
 - The six ValorDoesRB review models were approved as the visual benchmark. The remaining imports have technical verification only.
 
 - Wickwing's original Blender rebuild was approved after front and back review in Studio.
 - Aim for roughly four seconds for a normal hatch. Game Feel videos and developer feedback guide presentation. Art and final polish await review.
 
 ## Implemented
+
+- 2026-12-18. Supersedes earlier economy targets. Balance now owns per-species income, deposit weights, claim bases, 17 drill and training ranks, six Trail multipliers and ranch prices. Retired Starfall, preserving IDs and legacy pets. Luck, pursuit and access unchanged.
+
+- 2026-12-18 hatch polish. Motion adds rarity-scaled rays, expanding rings, sparks, shell recoil and a decaying finder camera impulse. Giant and Extra Giant skip the centered size banner.
+
+- 2026-12-18 luck and progression rebalance. Server luck and the visible counter start at exactly 1.00x. Ordinary eggs keep the full range of sizes and mutations through ×512. Ordinary ×1000 rolls Huge or larger and Shadow or better. Vault still guarantees a top-rarity Extra Giant Celestial. Late drill savings targets and mill prices drop 20%. See GAME_DESIGN.md for the 15-biome economy audit.
 
 - 2026-12-17 sign purchase follow-up. Ranch and Treadmill upgrades use the front of the physical signs. The server validates the clicked board against the player's assigned ranch. The ranch menu manages pets.
 
@@ -23,18 +31,24 @@
 
 - Egg visuals v2 (2026-12-17): ReplicatedStorage.EggMesh bakes one bevelled-brick voxel egg per biome (lathe tile shell plus voxel horns, leaves, crowns, wings, crystals; Body, Neon Glow and Glass groups) into EditableMesh MeshParts on the client. Nearby eggs get a ForceField and glass bubble aura, orbiting orbs with trails, a ground vortex and shockwave, theme particles and colour shimmer; the hatch animates the same mesh. Server part eggs stay for queries and as the fallback.
 
-- Egg update (2026-12-17): geometric luck ×1–×1000 that rises with each biome and drives species, five sizes (Normal–Giant) and eight mutations (Golden, Frozen, Crystal, Infernal, Sakura, Shadow, Rainbow, Celestial). Tiered casino-style counter with flashes, confetti, tier banners and post-break size/mutation banners. Biome-themed voxel eggs on nests with client orbit rings, wisps, glow and nearest-egg outlines. Cursor/tap placement on the lawn, no ranch upgrade animation or gate arch, six ranches. Old size and mutation IDs stay valid; Giant pets now use 2.3 scale and 450% income.
+- Egg update (2026-12-17): geometric luck ×1.01–×1000 that rises with each biome and drives species, five sizes (Normal–Giant) and eight mutations (Golden, Frozen, Crystal, Infernal, Sakura, Shadow, Rainbow, Celestial). Tiered casino-style counter with flashes, confetti, tier banners and post-break size/mutation banners. Biome-themed voxel eggs on nests with client orbit rings, wisps, glow and nearest-egg outlines. Cursor/tap placement on the lawn, no ranch upgrade animation or gate arch, six ranches. Old size and mutation IDs stay valid; Giant pets now use 2.3 scale and 450% income.
 
 - Studio Play only: F4 toggles walk speed override/reset, one-hit mining and pet spawning by display name or stable key. The server checks IsStudio. Studio profiles and leaderboards remain temporary.
 
 - All 11 biome rosters now use 39 Creator Store replacements and 27 retained visuals. Display names changed for 25 slots. IDs, ranks, odds, motion profiles and guardian keys are unchanged. See ASSET_CATALOG.md for attribution.
 
-- 11 biomes, 17 economy ranks, geometric progression, scheduled Starfall and tiered drilling. Balance and content locations are in PROJECT_MAP.md.
+- 11 biomes, 17 economy ranks, an inactive calendar and tiered drilling. Balance and content locations are in PROJECT_MAP.md.
 - Server-owned loot, pickup, pursuit, extraction, free ranch placement, sales, runes and collection rewards. Saved IDs remain stable. Live hatch timing is about 4 s, with 1.85 s added from ×25. Gold and Crystal apply to the visible mesh.
 - Physical owner-validated upgrade signs, centered treadmill entry, sliding Speed HUD, hit lanes, route guidance and rear drill grip. Phase history is in CHANGELOG.md.
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- 2026-12-18. BalanceCheck passed (16 seeds). Median first upgrade 27 s, Valley readiness 130 s, active Vault target 10,676 s. Automated fresh Studio Play with normal movement speed and server rolls reached drill II at 22 s and IV with Breeze and 80 Speed at 111 s. Bought ranch II and mill II on earned income. Training increased from 4 to 10 Speed/s.
+
+- Studio Play simulated common and overlapping high-tier hatch events. All three impact anchors appeared and cleared, camera offset returned to zero and neither Giant banner appeared. Reviewed the impact frame against the 36.3–36.9 s reference. Visual approval pending.
+
+- 2026-12-18 BalanceCheck passed after reopening the local Studio file. The 16-seed route reached Midas and Vault Speed in 10 h 08 min active or 25 h 19 min with online idle income. The 15-biome projection reached rank 21 and its Speed target in 18 h 34 min active or 49 h 56 min with online idle income. A real Studio Play hatch rolled 1.00x, displayed 1.00x and used the four-second reveal. Runtime mirrors verified and saved locally. Tuning awaits review.
 
 - Sign purchase follow-up. Studio clicks bought both upgrades on the front faces, debited the displayed prices and updated both boards. Back clicks, a neighboring board request and a request without a board left levels unchanged. The Ranch menu still manages pets. BalanceCheck passed and the place was saved locally.
 
@@ -82,9 +96,9 @@
 - Add direct selection among loose creatures. Pickup currently selects the nearest eligible one.
 - Expand species only at comparable quality and add missing rig families as needed. Cube remains paused after the reactivation test rejection.
 - Measure live purchase intervals, skipped drills, recovery after failed escapes, large-pet placement and repeat Vault Jackpot farming. The balance simulation assumes successful trips and excludes guaranteed jackpots. Improve late drill silhouettes and menu exit transitions.
-- Remove Starfall's fixed board fallback, version content separately from profiles and decouple positional upgrade IDs. Scene changes require an Edit rebuild.
+- Version content separately from profiles and decouple positional upgrade IDs. Scene changes require an Edit rebuild.
 - Verify six real clients under latency, mobile mesh budgets and streaming with distinct expansion art. Review the projected balance before adding ranks.
 - Dedicated bat slot and extension interfaces for global encounters, fusion and Rebirth remain future scope. Bounce uses its own HUD action.
 - Verify all eight spawn routes, mixed inputs, mobile graphics and memory, touch signs, avatar proportions, hatch latency, stacked runes, dense roaming and multiplayer pickup, extraction, pursuit, Bounce, claims and stale sales.
-- Verify published Mesh and Image APIs, FBX import, streaming return trips, petting, giant variants and full-duration Starfall at normal HP.
+- Verify published Mesh and Image APIs, FBX import, streaming return trips, petting and giant variants.
 - Verify live v3 migration, leases, shutdown saves, placement and milestone persistence, reconnects and full global rank boards.

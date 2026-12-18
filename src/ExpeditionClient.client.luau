@@ -874,7 +874,7 @@ local function frame(dt)
     else
         if attr("Income")~="0" then
             local nextTier=C.Drills[attr("Drill")+1]
-            hint=nextTier and (nextTier[1].." drill  •  $"..N.fmt(nextTier[3]).."  |  Train for speed") or "Seek a Starfall Egg!"
+            hint=nextTier and (nextTier[1].." drill  •  $"..N.fmt(nextTier[3]).."  |  Train for speed") or "Seek the Vault Jackpot!"
         else
             guide(root,V(1,2,-10))
         end

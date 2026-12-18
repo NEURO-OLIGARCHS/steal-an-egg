@@ -720,6 +720,61 @@ hitLayer.IgnoreGuiInset=true
 hitLayer.ResetOnSpawn=false
 hitLayer.DisplayOrder=3
 hitLayer.Parent=p.PlayerGui
+-- A brief silhouette flash followed by tapered rays that clear the reward.
+local function hatchImpact(center,base,radius,color,grade)
+    local view=workspace.CurrentCamera.CFrame
+    local anchor=part(center,"ffffff")
+    anchor.Name="HatchImpact"
+    anchor.Transparency=1
+    anchor.CFrame=CF(center)*view.Rotation
+    Debris:AddItem(anchor,1.25)
+    local white=hex("fffdeb")
+    local light=Instance.new("PointLight",anchor)
+    light.Color=color
+    light.Range=radius*1.35
+    light.Brightness=1.6+grade*2
+    tween(light,.26,{Brightness=0})
+
+    local spokes=8+math.floor(grade*8)
+    local phase=rand:NextNumber(0,6.28)
+    for i=1,spokes do
+        local angle=phase+6.283*i/spokes+rand:NextNumber(-.09,.09)
+        local long=i%3==0
+        local tip=V(math.cos(angle),math.sin(angle),0)*radius*(long and 1.45 or rand:NextNumber(.65,1.12))
+        local ray,a,b=ribbon(anchor,long and white or color,radius*(long and .095 or .045),.03)
+        ray.Segments=1
+        a.Position=tip*.08
+        b.Position=tip*.22
+        tween(b,.19,{Position=tip})
+        tween(a,long and .52 or .34,{Position=tip*.98})
+        tween(ray,long and .55 or .37,{Width0=0})
+    end
+    local floorPoint=base+V(0,.29,0)
+    halo(floorPoint,Vector3.yAxis,Vector3.xAxis,radius*1.32,white,.43,true)
+    if grade>=.38 then
+        task.delay(.105,function()
+            halo(floorPoint,Vector3.yAxis,Vector3.xAxis,radius*1.68,color,.69,true)
+            halo(center,-view.LookVector,view.RightVector,radius*.92,color,.51,false)
+        end)
+    end
+    local sparks=S.particles(anchor,color:ToHex(),0)
+    sparks.LightInfluence=0
+    sparks.LightEmission=1
+    sparks.Color=ColorSequence.new(white,color)
+    sparks.Lifetime=NumberRange.new(.52,1.08)
+    sparks.Speed=NumberRange.new(radius*1.35,radius*2.7)
+    sparks.SpreadAngle=Vector2.new(180,180)
+    sparks.Drag=3
+    sparks.Acceleration=V(0,-12,0)
+    sparks.Size=NumberSequence.new({
+        NumberSequenceKeypoint.new(0,.16),
+        NumberSequenceKeypoint.new(.18,.65+grade*.55),
+        NumberSequenceKeypoint.new(1,0),
+    })
+    sparks:Emit(18+math.floor(grade*34))
+end
+
+local cameraOwner
 function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,deadline,size,mutation,rarity,eggSize)
     if (workspace.CurrentCamera.CFrame.Position-pos).Magnitude>100 then return end
     local tint=C.Rocks[id][6]
@@ -847,7 +902,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     text.BackgroundTransparency=1
     text.Font=Enum.Font.FredokaOne
     text.TextScaled=true
-    text.Text="🍀 1x Luck"
+    text.Text="🍀 1.00x Luck"
     text.ZIndex=6
     local textStroke=Instance.new("UIStroke",text)
     textStroke.Thickness=screen and 1.8 or 1.5
@@ -899,14 +954,25 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     text.Position=UDim2.fromScale(.5,.275)
     -- Camera shake for the finder: strength follows the luck stage and spikes on each step.
     local shake,kick=0,0
-    local shakeName="HatchShake"..tostring(dot)
-    if screen and not F.reduced then
+    local grade=math.clamp(math.max(((rarity or 1)-1)/5,power*.16,steps*.1),0,1)
+    local shakeName="ExpeditionHatchShake"
+    local cameraActive=screen and not F.reduced
+    local impactTime
+    local previousFrame=workspace:GetServerTimeNow()
+    if cameraActive then
+        if cameraOwner then game:GetService("RunService"):UnbindFromRenderStep(shakeName) end
+        cameraOwner=dot
         -- Humanoid.CameraOffset is reapplied by the camera module each frame, so the shake never accumulates.
         game:GetService("RunService"):BindToRenderStep(shakeName,Enum.RenderPriority.Camera.Value-1,function()
             local h=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
             if not h then return end
-            local amount=shake+kick
-            h.CameraOffset=amount<=.001 and V() or V(rand:NextNumber(-1,1),rand:NextNumber(-1,1),rand:NextNumber(-1,1))*amount*.22
+            local t=os.clock()
+            local age=impactTime and t-impactTime or 0
+            local impulse=impactTime and math.exp(-age*8)*(1+grade*1.6) or 0
+            local amplitude=math.min(2.7,shake+kick+impulse)
+            local recoil=impulse*math.cos(age*20)
+            h.CameraOffset=V(math.noise(t*28,1)*amplitude*.44,
+                math.noise(t*32,7)*amplitude*.32+recoil*.13,recoil*.34)
         end)
     end
     if audible and player==p and luck>=32 then
@@ -954,12 +1020,16 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         core.Transparency=.04
         tween(core,.42,{Size=V(1,1,1)*4.6*grow,Transparency=1})
         Debris:AddItem(core,.45)
-        flare(center,grow*2.35,glow,true)
+        if not F.reduced then
+            impactTime=os.clock()
+            local color=hex(C.Colors[rarity or 1]):Lerp(hue,.38)
+            hatchImpact(center,base,(5.8+grade*4.8)*math.sqrt(grow),color,grade)
+        end
         halo(base+V(0,.23,0),V(0,1,0),V(1,0,0),7.2*math.sqrt(grow),glow,.72,true)
         ripple(1.45+power*.19)
         burst(center,hue:ToHex(),17+power*4)
         if stage+boost>=6 and not F.reduced then
-            for i=1,math.min(6,stage+boost-4) do
+            for i=1,math.min(3,stage+boost-4) do
                 task.delay(i*.07,function()
                     burst(center+V(rand:NextNumber(-2,2),rand:NextNumber(0,2),rand:NextNumber(-2,2))*scale,Color3.fromHSV(rand:NextNumber(),.75,1):ToHex(),20)
                     halo(base+V(0,.2,0),V(0,1,0),V(1,0,0),(8+i*2.5)*math.sqrt(grow),Color3.fromHSV(rand:NextNumber(),.6,1),.6,true)
@@ -973,7 +1043,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
                 blast.DisplayOrder=4
                 blast.Parent=p.PlayerGui
                 Debris:AddItem(blast,2.8)
-                screenFlash(blast,hex("ffffff"),.6)
+                screenFlash(blast,glow,.31)
                 confetti(blast,40+(stage+boost)*4,1.2)
             end
             if luck>=1000 then F.grandFinale(center,base,grow,player==p) end
@@ -1004,9 +1074,9 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         local progress=math.clamp((countElapsed-.24)/climbTime,0,1)
         local rolling=luck>1 and countElapsed>=.11
         local shown=1
-        if rolling then shown=progress==1 and luck or 1.01*(luck/1.01)^progress end
+        if rolling then shown=luck^progress end
         while C.Luck[stage+1] and shown>=C.Luck[stage+1][1] do stage+=1 end
-        local number=not rolling and "1" or shown<10 and string.format("%.2f",math.floor(shown*100)/100)
+        local number=shown<10 and string.format("%.2f",math.floor(shown*100)/100)
             or shown<100 and string.format("%.1f",math.floor(shown*10)/10) or tostring(math.floor(shown))
         local caption="🍀 "..number.."x Luck"
         if text.Text~=caption then text.Text=caption end
@@ -1130,6 +1200,10 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         if mutation==5 then hue=hue:Lerp(Color3.fromHSV((sec*.31)%1,.74,1),.26*charge) end
         local swell=.34*smooth((sec-.54)/.38)+.32*smooth((sec-1.28)/.37)+.34*smooth((sec-1.96)/.43)
         local windup=smooth((sec-3.42)/.28)*(1-flash)
+        if not F.reduced then
+            squash+=flash*.18-windup*.09
+            jump+=flash*(.38+grade*.36)*scale
+        end
         local grow=scale*(1+swell*(peak-1)+.054*beat+.045*math.sin(hold*math.pi*5)*charge-.15*windup+.085*flash)
         local stretch=V(1-squash*.48+.11*windup,1+squash-.19*windup,1-squash*.48+.11*windup)*grow
         local tilt=math.sin(sec*9.3)*(.17-.1*charge)+math.sin(sec*42)*.045*build*(1-windup)
@@ -1138,7 +1212,8 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         local fx=math.min(11,stage+boost)
         local rattle=F.reduced and 0 or math.clamp((fx-3)/7,0,1)*(.35+.65*build)+math.min(1,kick*.25)
         shake=rattle*(.5+charge)
-        kick=math.max(0,kick-.08)
+        kick=math.max(0,kick-4.8*(now-previousFrame))
+        previousFrame=now
         local jitter=V(rand:NextNumber(-1,1),rand:NextNumber(-.5,.5),rand:NextNumber(-1,1))*rattle*.16*scale
         local cf=CF(base+away*swell+jitter+V(0,2*stretch.Y+jump+lift+.34*math.max(0,1-sec*10),0))*
             A(rand:NextNumber(-1,1)*rattle*.09,.17*id+sec*.87+build*2.7+rattle*sec*4,(F.reduced and 0 or tilt)+rand:NextNumber(-1,1)*rattle*.12)
@@ -1227,15 +1302,11 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     end
     -- A skipped frame near the deadline must still break the shell, never just remove it.
     if not charged and last and egg.Parent then crack(last[1],last[2],last[3],last[4],power) end
-    if screen and not F.reduced then
-        -- Final blast: a big kick that decays after the break.
-        kick=math.min(4,1+stage*.3)
-        task.spawn(function()
-            for _=1,18 do
-                kick*=.82
-                shake=0
-                game:GetService("RunService").RenderStepped:Wait()
-            end
+    if cameraActive then
+        shake,kick=0,0
+        task.delay(.32,function()
+            if cameraOwner~=dot then return end
+            cameraOwner=nil
             game:GetService("RunService"):UnbindFromRenderStep(shakeName)
             local h=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
             if h then h.CameraOffset=V() end
@@ -1264,14 +1335,15 @@ function F.result(size,mutation,rarity,luck)
     screen.Parent=p.PlayerGui
     Debris:AddItem(screen,3.2)
     local y=.2
-    if sizeRank>1 then
+    local showSize=sizeRank>1 and size~=4 and size~=8
+    if showSize then
         local tint=({"ffffff","9dff6a","4fe3ff","c77dff","ffd23a","ff7a3d","ff3dd5"})[sizeRank]
         banner(screen,string.upper(C.Sizes[size][1]).."!",hex(tint),y,.085+sizeRank*.008,2.3)
         y+=.1
     end
     if mutated then
         local m=C.Mutations[mutation]
-        task.delay(sizeRank>1 and .22 or 0,function()
+        task.delay(showSize and .22 or 0,function()
             if not screen.Parent then return end
             banner(screen,string.upper(m[1]),mutation==5 and "rainbow" or hex(m[3]),y,.095+m[6]*.006,2.1)
             screenFlash(screen,hex(m[3]),.28)

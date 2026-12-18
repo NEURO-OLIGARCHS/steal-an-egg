@@ -113,8 +113,10 @@ function S.creature(key,pos,height)
     return m
 end
 -- Use the same clearance tests on first build, seasonal arrivals and replacements.
-function S.guardPost(zone)
-    return V(zone%2==1 and 14 or -14,0,-(zone-1)*C.Depth-(zone==1 and 45 or 52))
+function S.guardPost(zone,depth)
+    -- Preserve the approach distance from the midpoint as biomes grow.
+    depth=depth or C.Depth
+    return V(zone%2==1 and 14 or -14,0,-(zone-.5)*depth+(zone==1 and 39 or 32))
 end
 function S.clear(pos,zone,points)
     local depth=-pos.Z-(zone-1)*C.Depth

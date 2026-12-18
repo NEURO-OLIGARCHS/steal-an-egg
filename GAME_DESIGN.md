@@ -17,28 +17,28 @@ The mechanics and numbers below describe the current build and simulation assump
 - Run back over the red stripe to secure the animal, record its species and mutation and select it. Press 1 to switch to the drill or 2–9 for up to eight secured animals. Slots also accept touch and mouse input.
 - The pack holds 48 animals. Locks prevent sale. Bulk sale also skips selected, Epic or higher, mutated, large, giant and event animals. Open Ranch anywhere for Placed and Pack. Use the front of your Ranch and Treadmill signs to buy upgrades. Select Place in Pack, then click or tap a spot on your own lawn. Pets can share a spot while the ranch has free slots. Gamepads keep facing-based placement through the action button. Remove returns a resident to the pack. Swap exchanges it with the selected animal. Equip Best fills capacity by income without selling. Confirm sales for three seconds of base mutated income.
 - The 392 × 280 plaza has six 68 × 58 ranches in two rows at x = −118, 0 and 118. Ranches start with three spaces and expand to 4, 5, 6, 8, 10 and 12. Placement uses half-stud offsets and size-dependent radii inside the fence. Add 0.35 studs between footprints. The preview can snap up to three studs from the aim point. Saved positions remain home anchors. Server-planned walks, social pauses and local idle poses leave those anchors unchanged. Each ranch has an exterior personal treadmill. Enter anywhere on the belt for automatic alignment and idle training. Speed progress slides in during training. Jump or release movement and walk away to leave. Stopping on the belt resumes training. Pet a nearby resident with the contextual action. Slow Mode retains accumulated speed and restores 18 studs per second.
-- The Index tracks 66 animals across eleven biomes and a limited Starfall guest. Each biome awards cash and Speed for the first discovery, the featured species and the complete set. See DOCUMENTATION.md for the amounts. Existing claims remain spent. Menus open in the field. Secure a wild catch before changing inventory or claiming rewards. The first placement offers a Rune. Later rescue milestones offer three weighted choices subject to stack caps. Reopen dismissed offers with empty hands.
+- The Index pays one cash and Speed reward per discovered species (66 total). Existing species claims stay spent. Menus open in the field. Secure a wild catch before changing inventory or claiming rewards. The first placement offers a Rune. Later rescue milestones offer three weighted choices subject to stack caps. Reopen dismissed offers with empty hands.
 - Visit the drill and trail stalls by the red line. Buy any affordable drill and equip owned drills for free. Trail unlocks remain sequential. Slow Mode, Index, Ranch and the inactive Premium preview stay on the HUD.
 
 ### World and pursuit
 
-Eleven consecutive 168-stud zones each start with nine fossils. Sites are scattered with 24 studs of clearance within each biome. Jungle sites are at least 50 studs from the red line. A beginner fossil stays in rotation near the approach. Guardians start nearer the return path. Regeneration starts after 15 seconds and staggers simultaneous losses at four-second intervals. Starfall chooses an eligible biome every 30 minutes per server. Its fossil lasts up to 270 seconds and yields Eclipse.
+Eleven consecutive 168-stud zones each start with nine fossils. Sites are scattered with 24 studs of clearance within each biome. Jungle sites are at least 50 studs from the red line. A beginner fossil stays in rotation near the approach. Guardians start nearer the return path. Regeneration starts after 15 seconds and staggers simultaneous losses at four-second intervals.
 
 Each guardian prioritizes the nearest active carrier from its zone. Idle → Alert → Chase → Attack → Recovery → Return. The attack drops the animal where the carrier was caught and applies a brief physical impulse toward safety. The carrier keeps health. The drop has a fresh 45-second lifetime and a four-second reservation. A pickup has 1.35 seconds of grace. A returning guardian can turn back after recovery. Bounce can dislodge a nearby opposing carrier outside safety with an eight-second cooldown and five seconds of target protection.
 
 | Biome | Base income per animal | Recommended speed | Effective walk | Guardian top speed | Reach | Recovery |
 | --- | --- | --- | --- | --- | --- | --- |
-| Primal Jungle | $3–15/s | 5 | 23.90 | 16.50 | 5.2 | 3.60 s |
-| Freak Valley | $24–220/s | 30 | 30.36 | 26.86 | 5.45 | 3.38 s |
-| Plush World | $600–2.5K/s | 1K | 42.22 | 38.87 | 5.7 | 3.16 s |
-| Cursed Lands | $6K–24K/s | 33K | 53.63 | 50.43 | 5.95 | 2.94 s |
-| Monster Factory | $500K–750K/s | 5.2M | 70.11 | 67.06 | 6.2 | 2.72 s |
-| Celestial Kingdom | $3M–18M/s | 260M | 77.84 | 74.94 | 6.45 | 2.50 s |
-| Sunbaked Savanna | $55M–82.5M/s | 6.7B | 82.08 | 79.33 | 6.7 | 2.30 s |
-| Frostpine Hollow | $300M–450M/s | 120B | 85.83 | 83.23 | 6.95 | 2.12 s |
-| Marble Sanctum | $1.6B–2.4B/s | 1.6T | 89.21 | 86.76 | 7.2 | 1.96 s |
-| Neon Circuit | $8B–12B/s | 43T | 93.50 | 91.20 | 7.45 | 1.82 s |
-| Gilded Vault | $45B–67.5B/s | 1.6Qa | 98.21 | 96.06 | 7.7 | 1.70 s |
+| Primal Jungle | $2–150/s | 5 | 23.90 | 16.50 | 5.2 | 3.60 s |
+| Freak Valley | $70–2.5K/s | 30 | 30.36 | 26.86 | 5.45 | 3.38 s |
+| Plush World | $1.65K–18.5K/s | 1K | 42.22 | 38.87 | 5.7 | 3.16 s |
+| Cursed Lands | $14K–55K/s | 33K | 53.63 | 50.43 | 5.95 | 2.94 s |
+| Monster Factory | $65K–260K/s | 5.2M | 70.11 | 67.06 | 6.2 | 2.72 s |
+| Celestial Kingdom | $320K–1.3M/s | 260M | 77.84 | 74.94 | 6.45 | 2.50 s |
+| Sunbaked Savanna | $1.6M–6.5M/s | 6.7B | 82.08 | 79.33 | 6.7 | 2.30 s |
+| Frostpine Hollow | $8M–32.5M/s | 120B | 85.83 | 83.23 | 6.95 | 2.12 s |
+| Marble Sanctum | $40M–160M/s | 1.6T | 89.21 | 86.76 | 7.2 | 1.96 s |
+| Neon Circuit | $200M–800M/s | 43T | 93.50 | 91.20 | 7.45 | 1.82 s |
+| Gilded Vault | $1B–6B/s | 1.6Qa | 98.21 | 96.06 | 7.7 | 1.70 s |
 
 Guardian speeds include the training curve adjustment at each biome recommendation. Acceleration scales proportionally. Only the current target hears the chase loop.
 
@@ -48,45 +48,23 @@ Guardian speeds include the training curve adjustment at each biome recommendati
 | Normal | 60% | 1 | ×1 |
 | Large | 15% | 1.5 | ×2.5 |
 
-Sizes (persistent IDs): Normal 1.0 (100% income), Big 1.6 (150%), Large 2.6 (200%), Huge 4.8 (300%), Giant 9.5 (450%), Titanic 12 (600%), Extra Giant 15 (800%). Footprints are capped at ×5; pickup reach grows with size and is measured on the ground. Ranch footprints grow by 42% of the extra scale so towering pets overlap the fence; carried pets cap at 2.2. Legacy Small (ID 1, 90%) is no longer rolled. Base size weights 84/12/3/0.8/0.2/0.07/0.025 use exponents 0/0.38/0.65/0.9/1.15/1.28/1.42 on luck adjusted for shell size. Raw ×32 guarantees Big or better, ×128 Large or better, ×512 Huge or better and ×1000 Extra Giant.
+Sizes (persistent IDs): Normal 1.0 (100% income), Big 1.6 (153%), Large 2.6 (197%), Huge 4.8 (270%), Giant 9.5 (414%), Titanic 12 (414%), Extra Giant 15 (414%). Footprints are capped at ×5; pickup reach grows with size and is measured on the ground. Ranch footprints grow by 42% of the extra scale so towering pets overlap the fence; carried pets cap at 2.2. Legacy Small (ID 1, 90%) is no longer rolled. Base size weights 84/12/3/0.8/0.2/0.07/0.025 use exponents 0/0.38/0.65/0.9/1.15/1.28/1.42 on max(1, luck^1.15 × shell factor). Every size from Normal through Extra Giant can roll through ×512. The ordinary ×1000 tier starts at Huge.
 
 ### Economy tuning
 
-The 17 rank anchors in Balance set base pet income, drill damage, HP, training gain, savings time and mill price. Drill cost is the previous income × min(previous rank, 10) × target seconds, rounded down after multiplication. Ranch and trail prices use separate lists. From biome 4, species above the first species' rarity earn ×1.5, or ×4 in biome 4. Each Index milestone pays once using the existing claim key.
+Balance sets per-species income, deposit weights, claim bases, drill and mill ranks, Trails and ranch prices. Each rarity step above the biome’s first species doubles both claim amounts. Claims fund early purchases and reduce training time. Trails multiply the current mill gain. Mill 9 with Trail 5 gives 7.5M Speed/s, or 4.5B in ten minutes online.
 
-The reference clips establish scale by zone order. In 05.56.01, the Index shows $3/s and a $100 plus 10 Speed award at 00:02, $6K/s at 00:17 and $500K/s at 00:21. The run from 00:55 to 01:25 supplies the eleven Speed targets. The 05.48.14 clip shows 100K HP at 00:02, 20M at 00:13 and 500K with a 60.6K hit at 00:25. The two upgrade signs in references/world_polish/04.png and 05.png show +36K per step and $14B upgrades. Shop price curves, unobserved gains, luck weights and the mapping to three claims per biome are project tuning choices.
+Ordinary luck starts with 568025, 270000, 110000, 36000, 10500, 2600, 1050, 700, 475, 350 and 300 parts per million for ×1.00 through ×1000. At biome b, multiply each weight by (1 + 0.28 × (b − 1)/(b + 10)) raised to its zero-based tier, then normalize. Each extra rarity rank multiplies relative species weight by luck^0.62. All listed species retain positive weight on ordinary eggs, with base percentages by deposit in Balance.
 
-Ordinary luck starts with 568025, 270000, 110000, 36000, 10500, 2600, 1050, 700, 475, 350 and 300 parts per million for ×1 through ×1000. At biome b, multiply each weight by (1 + 0.28 × (b − 1)/(b + 10)) raised to its zero-based tier, then normalize. Each extra rarity rank multiplies relative species weight by luck^0.58. At ×1000, only the highest rarity in the egg remains eligible. Duplicate entries count.
+For mutation chance, let p be 4% plus eight percentage points per Prism stack. Multiply base odds by luck^0.9, convert back to probability q and use p + (0.92 − p) × (q − p)/(1 − p) through ×512. This preserves p at ×1.00 and approaches a 92% ceiling. Mutation income multipliers in order are Golden ×2.5, Frozen ×1.2, Crystal ×1.8, Infernal ×2.1, Sakura ×2.3, Shadow ×3, Rainbow ×3.5 and Celestial ×4. The base weights are 500, 300, 170, 110, 65, 35, 15 and 5, with luck exponents rising by 0.17 from 0 to 1.19. An ordinary ×1000 always rolls Shadow, Rainbow or Celestial and Huge or larger, for ×8.1–×16.56 base income. The Vault Jackpot Egg guarantees the top rarity, Celestial and Extra Giant.
 
-Mutation chance uses kp/(1−p+kp) with p = 4% plus eight points per Prism stack. Every egg at ×64 or higher mutates. Mutations (persistent IDs, income): Golden ×2, Frozen ×2.5, Crystal ×3, Infernal ×3.5, Sakura ×4, Shadow ×5, Rainbow ×6, Celestial ×8, with base weights 500, 300, 170, 110, 65, 35, 15 and 5 and exponents rising by 0.17 from 0 to 1.19. ×128 guarantees Crystal or better, ×512 Sakura or better and ×1000 Celestial. An Extra Giant Celestial earns 64 times the same species' normal income, before runes.
-
-The clover counter floats above the egg and slides down when the shell reaches the top of the screen. It starts at 1x and, when luck is higher, steps through 1.01x before counting up to the rolled value in about 1.4–2.4 s. Tier milestones keep the slot ticks, colored rings and banners. From ×128 the hatch uses the full jackpot treatment with stronger shake, strobe, blasts and coin sounds. ×1000 adds a light pillar, particle fountain, twelve fireworks, gold rain and a JACKPOT banner. The hatch lasts 4 s plus 0.42 s per step above ×8. Notable sizes and mutations show their own banners after the break. Intermediate numbers have no effect on loot. Gilded Vault holds one Jackpot Egg (fossil 24, large shell, 400% HP) that always rolls ×1000 and respawns as a Jackpot Egg.
+The clover counter floats above the egg and slides down when the shell reaches the top of the screen. It starts at 1.00x and counts up to the rolled value in about 1.4–2.4 s. Tier milestones keep the slot ticks, colored rings and banners. From ×128 the hatch uses the full jackpot treatment with stronger shake, strobe, blasts and coin sounds. ×1000 adds a light pillar, particle fountain, twelve fireworks, gold rain and a JACKPOT banner. The hatch lasts 4 s plus 0.42 s per step above ×8. Notable sizes and mutations show their own banners after the break. Intermediate numbers have no effect on loot. Gilded Vault holds one Jackpot Egg (fossil 24, large shell, 400% HP) that always rolls ×1000 and respawns as a Jackpot Egg.
 
 Harvest adds 35% income per stack. Bedrock, Overdrive and Fault Line affect damage, drill rate and critical chance. With Bedrock, every fourth valid strike also echoes for 35% additional damage. Tailwind adds three physical speed units per stack. Let d = log10((Speed + 2)/2). Walk speed is 18 + 4 × Speed/(Speed + 6) + 7.5 × min(d, 7) + 3 × max(d − 7, 0) + 3 × Tailwind stacks, capped at 132. The run animation plays at clamp(1.12 + 0.031 × (walk − 18), 1.12, 3.2), scaled by partial input in the field and at least 1.18 on the treadmill.
 
 #### Reproducible checks
 
-Run src/BalanceCheck.luau in Studio Edit. The route buys sequential drills, staggers support upgrades, trains to recommendations and cycles same-rank deposits. It claims eligible rewards, keeps the highest earners and sells surplus pets at three seconds of income. Travel includes 89 safe studs each way, ideal hit cadence, the actual reveal and six seconds of handling. The model assumes successful rescues, room to place the best residents, immediate sales and no competition. It excludes event drops, the guaranteed jackpot and offline earnings.
-
-Across seeds 3547–3562, the median time to drill 17 plus Vault Speed is 10 h 24 min with repeated active trips, 27 h 58 min when switching to online idle income after at most six trips per rank, and 6 h 15 min with favorable Harvest and Prism offers. The game also permits skipping affordable drill ranks. Live purchase times can differ.
-
-#### Regular hatch odds
-
-Each row uses the last regular deposit in that biome, matching drill, no runes and one successful return per hatch. The combination is the featured species with any mutation and Big or larger. The probabilities sum the joint outcomes within each luck tier over the actual shell mix. Hourly values assume uninterrupted farming. The final column is a mean waiting time across independent rolls, with no pity mechanic.
-
-| Biome | Round trip | Hatches/h | Mutated | Giant+ | Combination | Combos/h | ×1000 per million | Mean to ×1000 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 14.5 s | 140.6 | 7.68% | 0.93% | 1.087% | 1.53 | 300.00 | 23.7 h |
-| 5 | 24.1 s | 98.1 | 8.27% | 1.09% | 0.551% | 0.54 | 585.62 | 17.4 h |
-| 11 | 37.7 s | 64.4 | 8.90% | 1.25% | 1.354% | 0.87 | 955.87 | 16.3 h |
-| 25 | 78.8 s | 37.1 | 9.42% | 1.47% | 1.573% | 0.58 | 1516.84 | 17.8 h |
-| 50 | 137.7 s | 23.1 | 9.85% | 1.64% | 1.735% | 0.40 | 1997.68 | 21.7 h |
-
-For Jade Idol, the chance of a Celestial Extra Giant Crownstripe is about 1 in 1,834, including rolls below ×1000. Fossil 24 is a guaranteed ×1000 Extra Giant Celestial roll. Hatching without returning to the ranch can raise rolls per hour.
-
-#### Expansion through biome 50
-
-The projection reuses the Vault's regular pool and 150% toughness. Each future rank scales income and mill cost by 2.6, damage and HP by 2.8, Speed target and training gain by 1.6. Savings time grows by 3% up to 10 hours for ten plain same-rank incomes. At biome 50, recommended walking speed is 122.09 studs/s, the guardian trails by 1.5 studs/s and full Tailwind reaches 131.09. Training from the prior target takes about 47 min at the prior rank's mill before trail bonuses. Regular deposits take 35 or 52 hits. Future zones are temporary simulation inputs only.
+BalanceCheck uses seeds 3547–3562. The median first drill purchase takes 27 s. Drill IV, Breeze, four ranch slots and 30 Speed take 130 s. Median time to the last drill and Vault Speed is 2 h 58 min on the active route, including 76 min of training. The passive route takes 3 h 21 min. These estimates model failed escapes and immediate claims. Open access, shared deposits, drill skips and rare catches can change the route.
 
 ## Authority and saves
 
