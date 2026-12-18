@@ -6,7 +6,7 @@ local C=require(game.ReplicatedStorage.Balance)
 local N=require(game.ReplicatedStorage.Amount)
 local Profiles={}
 local function defaults()
-    return {Version=1,Cash=0,Speed=0,Tier=1,Found={},Animals={},Runes={0,0,0,0,0,0},Rescues=0,Choices=0}
+    return {Version=1,Cash=0,Speed=0,Tier=1,Found={},Animals={},Runes={0,0,0,0,0,0},Rescues=0,Choices=0,Tutorial=1,MillOpen=false}
 end
 function Profiles.migrate(d)
     assert(d.Version==1 or d.Version==2 or d.Version==3)
@@ -36,6 +36,9 @@ function Profiles.migrate(d)
         if not N.less(d.Speed,z.recommended) then d.SpeedAwards[z.id]=true end
     end
     d.Playtime=d.Playtime or 0
+    -- Profiles from before the first-session guide skip it and keep their treadmill.
+    d.Tutorial=d.Tutorial or #C.Tutorial.steps+1
+    if d.MillOpen==nil then d.MillOpen=true end
     d.Peak=d.Peak or d.Cash
     for _,list in {d.Animals,d.Bag} do
         for _,a in list do

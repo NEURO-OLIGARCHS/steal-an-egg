@@ -1,0 +1,233 @@
+-- Playtest stage 5: first-session guide on the client. The server owns the step (player attribute
+-- Tutorial, advanced by real actions in Ranch tutorial()); this script only presents it: a skippable
+-- intro flyover for brand-new players, a step card, one-time explanations and quiet "can afford" badges.
+local R=game.ReplicatedStorage
+local TS=game:GetService("TweenService")
+local Input=game:GetService("UserInputService")
+local p=game.Players.LocalPlayer
+local signal=R:WaitForChild("ExpeditionSignal")
+local C=require(R:WaitForChild("Balance"))
+local N=require(R:WaitForChild("Amount"))
+local K=require(R:WaitForChild("UiKit"))
+local S=require(R:WaitForChild("Specimens"))
+local U=require(R:WaitForChild("Interface"))
+local W=workspace:WaitForChild("Expedition")
+local V,CF,hex=Vector3.new,CFrame.new,Color3.fromHex
+local create=K.create
+local T=C.Tutorial
+local steps=#T.steps
+local function attr(k) return p:GetAttribute(k) end
+while attr("Tutorial")==nil or attr("Pen")==nil do task.wait(.2) end
+local gui=create("ScreenGui",p.PlayerGui,{Name="Guide",ResetOnSpawn=false,DisplayOrder=6,IgnoreGuiInset=true,
+    ZIndexBehavior=Enum.ZIndexBehavior.Sibling})
+local function text(parent,props)
+    local stroke=props.stroke
+    props.stroke=nil
+    local t=K.text(parent,props)
+    if stroke then t.UIStroke.Thickness=stroke t.UIStroke.Enabled=stroke>0 end
+    return t
+end
+local function tween(obj,t,goal,style)
+    local tw=TS:Create(obj,TweenInfo.new(t,style or Enum.EasingStyle.Quad,Enum.EasingDirection.Out),goal)
+    tw:Play()
+    return tw
+end
+
+-- Intro flyover: biomes, a guardian, then down to the player's own ranch. Any click or key skips it.
+local function intro()
+    local cam=workspace.CurrentCamera
+    local pen=W.Pens:WaitForChild(tostring(attr("Pen")))
+    local gate=pen:WaitForChild("Gate").Position
+    local post=S.guardPost(2)
+    task.spawn(function() pcall(function() p:RequestStreamAroundAsync(post,4) end) end)
+    local layer=create("Frame",gui,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ZIndex=20})
+    local bars={}
+    for i,anchor in {0,1} do
+        bars[i]=create("Frame",layer,{AnchorPoint=Vector2.new(0,anchor),Position=UDim2.fromScale(0,anchor),
+            Size=UDim2.fromScale(1,0),BackgroundColor3=hex("0d0a18"),BorderSizePixel=0,ZIndex=21})
+        tween(bars[i],.45,{Size=UDim2.fromScale(1,.11)})
+    end
+    local title=text(layer,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.2),Size=UDim2.fromScale(.6,.1),
+        Text="STEAL AN EGG",TextColor3=hex("ffe35b"),TextTransparency=1,ZIndex=22,stroke=4})
+    local line=text(layer,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.29),Size=UDim2.fromScale(.7,.05),
+        Text="Crack eggs  •  Outrun guardians  •  Grow your ranch",TextTransparency=1,ZIndex=22})
+    local skip=text(layer,{AnchorPoint=Vector2.new(1,1),Position=UDim2.fromScale(.98,.975),Size=UDim2.fromScale(.3,.035),
+        Text="Click or press any key to skip",TextTransparency=.35,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=22})
+    for _,t in {title,line} do tween(t,.6,{TextTransparency=0}) end
+    U.gui.Enabled=false
+    cam.CameraType=Enum.CameraType.Scriptable
+    local skipped=false
+    local conn=Input.InputBegan:Connect(function(io)
+        local t=io.UserInputType
+        if t==Enum.UserInputType.Keyboard or t==Enum.UserInputType.MouseButton1 or t==Enum.UserInputType.Touch
+            or t==Enum.UserInputType.Gamepad1 then skipped=true end
+    end)
+    local shots={
+        {CF(V(0,70,40),V(0,0,-260)),CF(V(0,52,-70),V(0,0,-380)),2.6},
+        {CF(post+V(26,15,26),post+V(0,6,0)),CF(post+V(-24,11,24),post+V(0,6,0)),2.4},
+        {CF(gate+V(0,40,-55),gate+V(0,0,20)),CF(gate+V(0,9,-24),gate+V(0,2,6)),2},
+    }
+    for _,shot in shots do
+        if skipped then break end
+        cam.CFrame=shot[1]
+        local start=os.clock()
+        while not skipped and os.clock()-start<shot[3] do
+            local a=(os.clock()-start)/shot[3]
+            a=a*a*(3-2*a)
+            cam.CFrame=shot[1]:Lerp(shot[2],a)
+            task.wait()
+        end
+    end
+    conn:Disconnect()
+    for i in bars do tween(bars[i],.3,{Size=UDim2.fromScale(1,0)}) end
+    for _,t in {title,line,skip} do tween(t,.25,{TextTransparency=1}) end
+    cam.CameraType=Enum.CameraType.Custom
+    local char=p.Character
+    local root=char and char:FindFirstChild("HumanoidRootPart")
+    if root then
+        local focus=root.Position+V(0,1.5,0)
+        cam.CFrame=CFrame.lookAt(focus+root.CFrame.LookVector*-14.2+V(0,7.5,0),focus)
+    end
+    U.gui.Enabled=true
+    task.delay(.35,function() layer:Destroy() end)
+end
+
+-- Step card: top right, under the effects toggle.
+local card,inner=K.pill(gui,UDim2.new(1,-12,0,108),UDim2.fromOffset(330,74),K.navy)
+card.AnchorPoint=Vector2.new(1,0)
+card.Visible=false
+local cardCorner=card:FindFirstChildOfClass("UICorner")
+if cardCorner then cardCorner.CornerRadius=UDim.new(0,18) end
+local innerCorner=inner:FindFirstChildOfClass("UICorner")
+if innerCorner then innerCorner.CornerRadius=UDim.new(0,15) end
+inner.UIStroke.Color=hex("ffd24a")
+local stepLabel=text(inner,{Position=UDim2.fromOffset(12,5),Size=UDim2.new(1,-24,0,18),Text="",TextColor3=hex("ffd24a"),
+    TextXAlignment=Enum.TextXAlignment.Left})
+local stepText=text(inner,{Position=UDim2.fromOffset(12,24),Size=UDim2.new(1,-24,0,30),Text="",TextWrapped=true,
+    TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top})
+local barBack=create("Frame",inner,{Position=UDim2.new(0,12,1,-12),Size=UDim2.new(1,-24,0,6),BackgroundColor3=K.ink,BorderSizePixel=0})
+K.corner(barBack,3)
+local barFill=create("Frame",barBack,{Size=UDim2.fromScale(0,1),BackgroundColor3=K.active,BorderSizePixel=0})
+K.corner(barFill,3)
+local pop=create("UIScale",card,{})
+local shown=attr("Tutorial")
+local function render(animate)
+    local step=attr("Tutorial")
+    if step>steps then
+        if card.Visible and animate then
+            stepLabel.Text="GUIDE COMPLETE"
+            stepText.Text="You know the basics. Go find rarer eggs!"
+            tween(barFill,.3,{Size=UDim2.fromScale(1,1)})
+            task.delay(4,function() if attr("Tutorial")>steps then card.Visible=false end end)
+        else
+            card.Visible=false
+        end
+        return
+    end
+    card.Visible=true
+    stepLabel.Text="STEP "..step.." / "..steps
+    stepText.Text=T.steps[step][2]
+    tween(barFill,.35,{Size=UDim2.fromScale((step-1)/steps,1)})
+    if animate then
+        pop.Scale=.86
+        tween(pop,.3,{Scale=1},Enum.EasingStyle.Back)
+    end
+end
+p:GetAttributeChangedSignal("Tutorial"):Connect(function()
+    local step=attr("Tutorial")
+    if step>shown and shown<=steps then U.message("Step complete!") end
+    shown=step
+    render(true)
+end)
+
+-- One explanation per system, only while the guide is running.
+local tips={
+    Shop="Stronger drills crack eggs faster, and deeper biomes need them",
+    Trails="Trails multiply the Speed you gain on the treadmill",
+    Index="Collect every pet of a biome to claim cash and Speed rewards",
+    Training="Speed makes you faster. Match a biome's recommended Speed to escape its guardian",
+}
+local told={}
+local tipOuter,tipInner=K.pill(gui,UDim2.new(.5,0,1,-196),UDim2.fromOffset(560,46),K.navy)
+tipOuter.AnchorPoint=Vector2.new(.5,1)
+tipOuter.Visible=false
+tipInner.UIStroke.Color=hex("7fd8ff")
+local tipText=text(tipInner,{Position=UDim2.fromOffset(16,6),Size=UDim2.new(1,-32,1,-12),Text=""})
+local tipId=0
+local function tip(key)
+    if told[key] or attr("Tutorial")>steps then return end
+    told[key]=true
+    tipId+=1
+    local id=tipId
+    tipText.Text=tips[key]
+    tipOuter.Visible=true
+    tipOuter.Position=UDim2.new(.5,0,1,-170)
+    tween(tipOuter,.25,{Position=UDim2.new(.5,0,1,-196)},Enum.EasingStyle.Back)
+    task.delay(5.5,function() if tipId==id then tipOuter.Visible=false end end)
+end
+p:GetAttributeChangedSignal("Training"):Connect(function() if attr("Training") then tip("Training") end end)
+local opened={}
+task.spawn(function()
+    while true do
+        task.wait(.25)
+        local menu=U.menu
+        if menu and tips[menu] then tip(menu) end
+        if menu then opened[menu]=true end
+        if attr("Tutorial")==steps and opened.Trails and opened.Index then
+            opened.Trails=nil
+            signal:FireServer("Tutor",steps)
+        end
+    end
+end)
+
+-- Quiet "can afford" badges above the drill shop, trail shop and the player's own upgrade signs.
+local function badge(adornee,offset)
+    local b=create("BillboardGui",gui,{Adornee=adornee,Size=UDim2.fromOffset(46,46),StudsOffset=offset,AlwaysOnTop=true,
+        LightInfluence=0,MaxDistance=140,Enabled=false})
+    local disc=create("Frame",b,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromScale(.9,.9),
+        BackgroundColor3=hex("ffd23f"),BorderSizePixel=0})
+    K.corner(disc,999)
+    K.stroke(disc,K.ink,3)
+    text(disc,{Size=UDim2.fromScale(1,1),Text="!",TextColor3=K.ink,stroke=0})
+    TS:Create(disc,TweenInfo.new(.6,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Position=UDim2.fromScale(.5,.38)}):Play()
+    return b
+end
+local function marker(pos)
+    local part=create("Part",workspace,{Name="GuideMarker",Anchored=true,CanCollide=false,CanQuery=false,CanTouch=false,
+        Transparency=1,Size=V(.2,.2,.2),CFrame=CF(pos)})
+    return part
+end
+local pen=W.Pens:WaitForChild(tostring(attr("Pen")))
+local badges={
+    Shop={badge(marker(V(-39,10,17)),V(0,0,0)),function()
+        local next=C.Drills[attr("Drill")+1]
+        return next and next[3]
+    end},
+    Trails={badge(marker(V(39,10,17)),V(0,0,0)),function()
+        local t=attr("Trails")
+        return t<#C.Trails and C.cost("Trail",t+1)
+    end},
+    Mill={badge(pen:WaitForChild("MillBoard"),V(0,4.4,0)),function()
+        if attr("MillOpen")==false then return C.MillUnlock end
+        local m=attr("Mill")
+        return m<#C.Economy and C.cost("Mill",m+1)
+    end},
+    Ranch={badge(pen:WaitForChild("RanchBoard"),V(0,4.4,0)),function()
+        local r=attr("Ranch")
+        return r<#C.RanchSlots and C.cost("Ranch",r+1)
+    end},
+}
+task.spawn(function()
+    while true do
+        local cash=attr("Cash") or "0"
+        local busy=attr("Danger") or U.menu
+        for _,row in badges do
+            local price=row[2]()
+            row[1].Enabled=not busy and price~=nil and price~=false and not N.less(cash,price)
+        end
+        task.wait(.5)
+    end
+end)
+
+if attr("Tutorial")==1 then intro() end
+render(false)

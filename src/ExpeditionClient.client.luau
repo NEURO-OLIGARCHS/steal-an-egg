@@ -819,7 +819,7 @@ local function frame(dt)
     local carry=attr("Carry")
     local home=W.Pens:FindFirstChild(tostring(attr("Pen")))
     local mill=home and home:FindFirstChild("Mill")
-    local onBelt=training(h,root,mill and mill:FindFirstChild("Belt"),carry,dt)
+    local onBelt=training(h,root,attr("MillOpen")~=false and mill and mill:FindFirstChild("Belt") or nil,carry,dt)
     movement(root,h,onBelt,dt)
     local sign=home and home:FindFirstChild("Training")
     if sign and sign:FindFirstChild("Sign") then sign.Sign.Enabled=not onBelt end
@@ -907,7 +907,22 @@ local function frame(dt)
             hint=""
         end
     else
-        if attr("Income")~="0" then
+        -- First-session guide (playtest stage 5): route to the goal of the current step.
+        local step=attr("Tutorial") or 99
+        local pen=W.Pens:FindFirstChild(tostring(attr("Pen")))
+        if step==7 and pen and pen:FindFirstChild("MillBoard") then
+            hint="Unlock the treadmill  •  $"..N.fmt(C.MillUnlock)
+            guide(root,pen.MillBoard.Position)
+        elseif step==8 and pen and pen:FindFirstChild("Mill") then
+            hint="Step on the treadmill to train Speed"
+            guide(root,pen.Mill.Belt.Position)
+        elseif step==9 and wasNear~="Shop" then
+            hint="Visit the Drill Shop"
+            guide(root,V(-39,2,17))
+        elseif step==10 and wasNear~="Trails" then
+            hint="Visit the Trail Shop, then open the Index"
+            guide(root,V(39,2,17))
+        elseif attr("Income")~="0" then
             local nextTier=C.Drills[attr("Drill")+1]
             hint=nextTier and (nextTier[1].." drill  •  $"..N.fmt(nextTier[3]).."  |  Train for speed") or "Seek a Starfall Egg!"
         else

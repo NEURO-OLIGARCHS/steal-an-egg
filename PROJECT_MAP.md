@@ -17,6 +17,7 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ReplicatedStorage.Interface, Motion | HUD, index, shops, upgrade SurfaceGuis, effects and grip/hatch animation |
 | ReplicatedStorage.UiKit | Shared UI style: candy surfaces with a bottom lip, navy pills, patterned fields, rarity shimmer, counting numbers |
 | StarterPlayer.StarterPlayerScripts.ExpeditionClient | Input, targeting, training and local atmosphere |
+| StarterPlayer.StarterPlayerScripts.Tutorial | First-session guide view: intro flyover, step card, one-time tips and affordable-purchase badges. Steps are owned by Ranch tutorial() |
 | ServerScriptService.Ranch | Authoritative loop, rewards, inventory and remote handling |
 | ServerScriptService.HatchRoll, Roaming | Predetermined reward draws and resident paths. RanchStyle.sample shares travel positions with Motion |
 | ServerScriptService.Profiles, Rankings | Profile migration, leases, saves and global scores |

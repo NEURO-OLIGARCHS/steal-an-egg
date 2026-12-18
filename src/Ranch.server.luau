@@ -38,6 +38,7 @@ end
 local function movementSpeed(s,d)
     return s.testSpeed or (s.slow and C.StartSpeed or C.walk(d.Speed,d.Runes[3]))
 end
+local tutorial
 local function stats(p,state)
     local d=state.profile.data
     if N.less(d.Peak,d.Cash) then d.Peak=d.Cash end
@@ -49,7 +50,8 @@ local function stats(p,state)
     state.revision=(state.revision or 0)+1
     p:SetAttribute("Revision",state.revision)
     for k,v in {Speed=d.Speed,Effective=state.speed,Slow=state.slow or false,Power=state.power,Cash=d.Cash,Tier=d.Tier,
-        Drill=d.Drill,Income=state.income,Pen=state.slot,Selected=state.selected,Mill=d.Mill,Ranch=d.Ranch,Trail=d.Trail,Trails=d.Trails} do
+        Drill=d.Drill,Income=state.income,Pen=state.slot,Selected=state.selected,Mill=d.Mill,Ranch=d.Ranch,Trail=d.Trail,Trails=d.Trails,
+        MillOpen=d.MillOpen} do
         p:SetAttribute(k,v)
     end
     for k,v in {DrillSet=d.DrillSet,Found=d.Found,Variants=d.Variants,Owned=d.Animals,Bag=d.Bag,Claims=d.Claims,Runes=d.Runes} do
@@ -57,10 +59,33 @@ local function stats(p,state)
     end
     local _,h=character(p)
     if h then h.WalkSpeed=state.speed end
+    tutorial(p,state)
+end
+-- First-session guide: skip every step whose goal is already met, so out-of-order play never stalls it.
+local steps=#C.Tutorial.steps
+function tutorial(p,s)
+    local d=s.profile.data
+    local f=s.tut or {}
+    s.tut=f
+    local met={
+        function() return f.hit or d.Rescues>0 or #d.Animals>0 end,
+        function() return f.cracked or d.Rescues>0 or #d.Animals>0 end,
+        function() return s.carry~=nil or d.Rescues>0 end,
+        function() return d.Rescues>0 end,
+        function() return #d.Animals>0 end,
+        function() return d.MillOpen or not N.less(d.Cash,C.MillUnlock) end,
+        function() return d.MillOpen end,
+        function() return f.trained or d.Speed~="0" end,
+        function() return d.Drill>=2 end,
+        function() return f.seen end,
+    }
+    while d.Tutorial<=steps and met[d.Tutorial]() do d.Tutorial+=1 end
+    s.chaseScale=(d.Rescues==0 and d.Tutorial<=steps) and C.Tutorial.firstChase or 1
+    p:SetAttribute("Tutorial",d.Tutorial)
 end
 local function appearance(state)
     local d=state.profile.data
-    Style.apply(state.pen,d.Ranch,d.Mill,d.Trail)
+    Style.apply(state.pen,d.Ranch,d.Mill,d.Trail,not d.MillOpen)
 end
 local function animal(a,pos,height)
     local spec=C.Animals[a[1]]
@@ -278,6 +303,7 @@ local function mine(p,s,root,m)
     if (pos-root.Position).Magnitude>C.Range or root.Position.Z>0 then return end
     local d=s.profile.data
     s.nextHit=clock()+C.Tick/(1+.2*d.Runes[2])
+    if d.Tutorial<=2 then s.tut.hit=true tutorial(p,s) end
     local crit=random:NextNumber()<.15*d.Runes[5]
     local damage=crit and N.scale(s.power,2) or s.power
     local echo=false
@@ -298,6 +324,7 @@ local function mine(p,s,root,m)
     local eggSize=m:GetAttribute("EggSize")
     local starter=m:GetAttribute("Starter")==true
     m:Destroy()
+    if d.Tutorial<=2 then s.tut.cracked=true tutorial(p,s) end
     local a,luck=Roll.draw(random,id,d.Runes[6],eggSize)
     local duration,power,tint=C.reveal(a,luck)
     local deadlineAt=clock()+duration
@@ -333,6 +360,7 @@ local function pick(p,s,root,m)
     p:SetAttribute("Danger",info.zone)
     p:SetAttribute("Carry",info.animal[1])
     signal:FireAllClients("Alert",info.zone,p)
+    tutorial(p,s)
 end
 function secure(p,s)
     local d=s.profile.data
@@ -462,6 +490,7 @@ local function purchase(p,s,kind,index)
     local d=s.profile.data
     local key=kind=="Trail" and "Trails" or kind
     if index<1 or index>limits[kind] then return end
+    if kind=="Mill" and not d.MillOpen then return end
     local upgrade=index==d[key]+1
     if kind=="Drill" then upgrade=not d.DrillSet[tostring(index)] end
     if upgrade then
@@ -567,6 +596,7 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision)
             victim.shield=clock()+C.Bounce.protection
             spawnAnimal(victim.carry,V(pos.X,0,pos.Z),victim.zone,nil)
             clearCarry(nearest,victim)
+            if victim.profile.data.Tutorial==4 then victim.profile.data.Tutorial=3 tutorial(nearest,victim) end
             victim.knockUntil=clock()+.55
             bounce(character(nearest),C.Bounce.kick,root.Position)
             signal:FireAllClients("Bounce",nearest,root.Position)
@@ -576,6 +606,10 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision)
     if action=="Mine" then mine(p,s,root,arg) return end
     if action=="Pick" and typeof(arg)=="Instance" then pick(p,s,root,arg) return end
     if action=="Slow" then s.slow=not s.slow stats(p,s) return end
+    if action=="Tutor" then
+        if d.Tutorial==steps then s.tut.seen=true tutorial(p,s) end
+        return
+    end
     if s.carry or type(arg)~="number" or arg%1~=0 or arg<0 or arg>math.max(#C.Rewards,C.BagLimit,#C.Drills) then return end
     if action=="Select" and arg<=#d.Bag then selectSlot(p,s,arg) return end
     if root.Position.Z<0 and (action=="Drill" or action=="Trail" or action=="Place" or action=="Pet") then return end
@@ -625,6 +659,20 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision)
         selectSlot(p,s,0)
         stats(p,s)
         notify(p,"Released  +$"..N.fmt(payout),"coin")
+    elseif action=="OpenMill" then
+        local board=s.pen:FindFirstChild("MillBoard")
+        if d.MillOpen then return end
+        if not board or (root.Position-board.Position).Magnitude>C.SignRange then
+            notify(p,"Move closer to your treadmill sign","pop")
+            return
+        end
+        if N.less(d.Cash,C.MillUnlock) then notify(p,"Need $"..N.fmt(N.sub(C.MillUnlock,d.Cash)).." more","pop") return end
+        d.Cash=N.sub(d.Cash,C.MillUnlock)
+        d.MillOpen=true
+        appearance(s)
+        stats(p,s)
+        signal:FireAllClients("Upgrade",p,"Mill",s.slot)
+        notify(p,"Treadmill unlocked!  Run on it to gain Speed","upgrade")
     elseif limits[action] then
         if action=="Mill" or action=="Ranch" then
             local board=s.pen:FindFirstChild(action.."Board")
@@ -652,6 +700,8 @@ local function capture(p,s,i,z,now,from)
     local spot=V(post.X*.35+random:NextNumber(-4,4),0,post.Z-11+random:NextNumber(-3,3))
     spawnAnimal(s.carry,spot,i,p,nil,C.Chase.catchLock)
     clearCarry(p,s)
+    local d=s.profile.data
+    if d.Tutorial==4 then d.Tutorial=3 tutorial(p,s) end
     s.knockUntil=now+.65
     bounce(root,z.kick,from)
     signal:FireAllClients("Caught",i,p)
@@ -674,6 +724,7 @@ local function train(p,s,dt,h)
     p:SetAttribute("Speed",d.Speed)
     p:SetAttribute("Effective",s.speed)
     signal:FireClient(p,"Gain",amount,d.Mill)
+    if d.Tutorial<=steps and not s.tut.trained then s.tut.trained=true tutorial(p,s) end
 end
 local function update(p,s,dt)
     local root,h=character(p)
@@ -695,7 +746,7 @@ local function update(p,s,dt)
     end
     s.last=pos
     if s.zone and pos.Z>=0 then secure(p,s) end
-    local on=not s.carry and Style.beltContact(s.pen.Mill.Belt,root,h)
+    local on=not s.carry and s.profile.data.MillOpen and Style.beltContact(s.pen.Mill.Belt,root,h)
     if on then train(p,s,dt,h) end
     if on~=s.onBelt then s.onBelt=on s.pen:SetAttribute("Running",on or nil) p:SetAttribute("Training",on or nil) end
 end
@@ -713,6 +764,7 @@ Run.Heartbeat:Connect(function(dt)
         if seconds>0 and s.income~="0" then
             s.profile.data.Cash=N.add(s.profile.data.Cash,N.scale(s.income,seconds))
             p:SetAttribute("Cash",s.profile.data.Cash)
+            if s.profile.data.Tutorial==6 then tutorial(p,s) end
         end
     end
     guardians(tickTime,now)

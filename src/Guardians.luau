@@ -79,7 +79,7 @@ return function(world,states,character,onCatch)
             -- Rubber band: falling behind raises the top speed, so outrunning needs
             -- real speed rather than the alert delay or a re-pick head start.
             local band=1+math.clamp((dist-T.near)*T.pull,0,T.cap)
-            local top=z.speed*band
+            local top=z.speed*band*(states[p].chaseScale or 1)
             g.speed=math.min(top,g.speed+dt*z.accel*band)
             if dist<=z.reach and states[p].deadline<=now then
                 pursue(g,i,nil)
