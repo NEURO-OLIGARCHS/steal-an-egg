@@ -5,10 +5,10 @@ return {
     ambience=9112889082, soundPitch=1.3, theme="neon", recommended="1000000000",
     guardian="Voltail", title="Overcharge", motion="tilt", height=18,
     speed=59.4, accel=59, reach=7.45, recovery=1.82, kick=74,
-    incomePercent=100, hpPercent=100, animals={34,74,75,76,77,35},
+    incomePercent=100, hpPercent=100, animals={34,74,75,76,77,35,100,101},
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, weighted species, optional hp percent.
     fossils={
-        {20,"Circuit",5,16,"LargeDiamond",{34,34,34,35,74,76}},
-        {21,"Overclock",6,16,"Large Copper",{35,35,34,75,77},150},
+        {20,"Circuit",5,16,"LargeDiamond",{34,34,34,35,74,76,100}},
+        {21,"Overclock",6,16,"Large Copper",{35,35,34,75,77,101},150},
     },
 }

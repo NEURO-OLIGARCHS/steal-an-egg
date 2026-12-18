@@ -5,10 +5,10 @@ return {
     ambience=89952321071737, soundPitch=1.26, theme="celestial", recommended="216000",
     guardian="Orione", title="Solstice", motion="float", height=18,
     speed=41, accel=43, reach=6.45, recovery=2.50, kick=62,
-    incomePercent=100, hpPercent=100, animals={25,58,59,60,61,26},
+    incomePercent=100, hpPercent=100, animals={25,58,59,60,61,26,92,93},
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, weighted species.
     fossils={
-        {11,"Nebula",5,11,"Large Gold",{25,25,25,25,58,60}},
-        {12,"Star Crown",6,12,"LargeDiamond",{26,26,25,59,61}},
+        {11,"Nebula",5,11,"Large Gold",{25,25,25,25,58,60,92}},
+        {12,"Star Crown",6,12,"LargeDiamond",{26,26,25,59,61,93}},
     },
 }

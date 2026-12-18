@@ -2,6 +2,8 @@
 
 ## Developer-approved
 
+- Fluffkit's chibi style approved 2026-12-19 as the template for new species.
+
 - Pet scale x1.5 (C.PetScale) approved 2026-12-19; ranch spacing (Style.radius) follows it.
 
 - The six ValorDoesRB review models were approved as the visual benchmark. The remaining imports have technical verification only.
@@ -10,6 +12,8 @@
 - Aim for roughly four seconds for a normal hatch. Game Feel videos and developer feedback guide presentation. Art and final polish await review.
 
 ## Implemented
+
+- Playtest stage 4 roster expansion (2026-12-19): shared kit CreaturePipeline/creatures/chibi.py (Fluffkit proportions with selectable ears, tails, mane, horns, accessories and glow eyes for top tiers) and 21 original species, ids 83-103, two per biome so every biome has 8: Mossbun; Capcub, Gigglehorn; Stitchpaw, Yarnbear; Hexkit, Gloomhorn; Cogpup, Pistonhog; Cometpup, Halolynx; Dunecub, Sunmane; Snowkit, Glacibear; Laurelpup, Marblehorn; Glitchpup, Pixelynx; Coincub, Gemhorn. Each uses its biome's economy rank, joins one egg pool (lower tier in the common egg, top tier in the rare egg) and has exports/pets/<Name>/preview.png; contact sheet reviews/NewPets-stage4.png.
 
 - Playtest stage 4 reference pet (2026-12-19): Fluffkit (id 82), an original Blender fox kit (CreaturePipeline/creatures/fluffkit.py, 3.5k triangles, four leg sections), is the new Primal Jungle starter: Sunstone pool {82,82,82,15}, Fernheart gets one Fluffkit slot; Dewdrop stays collectable. Preview: CreaturePipeline/exports/pets/Fluffkit/preview.png. Awaiting visual approval before more species.
 
@@ -41,6 +45,8 @@
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- Roster expansion: all 21 meshes, Creatures and the 11 biome modules imported into Studio byte-identical (StudioService import dialog); full BalanceCheck passed in Play (every species obtainable, routes normal 7850 s / fast 13263 s to drill 17); five new species spawned with meshes and no console errors. Not yet seen in-game by eye.
 
 - Playtest stage 3 completion: Studio Play captures show the hint pill, Trail Shop (NEXT badge, gain chips, arrows, shimmer) and the Index with rendered pet models and a fitted turning detail model. The ranch upgrade animation ran without errors (triggered client-side; a real purchase was not made). No console errors. Mirrors verified by size, saved locally.
 

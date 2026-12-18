@@ -5,9 +5,9 @@ return {
     ambience=9112775175, soundPitch=0.69, theme="cursed", recommended="3000",
     guardian="CountPeep", title="Hollow King", motion="float", height=16,
     speed=31.8, accel=34, reach=5.95, recovery=2.94, kick=56,
-    incomePercent=100, hpPercent=100, animals={21,38,39,40,41,22},
+    incomePercent=100, hpPercent=100, animals={21,38,39,40,41,22,88,89},
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, weighted species.
     fossils={
-        {9,"Witchglass",4,9,"LargeDiamond",{21,21,21,22,38,39,40,41}},
+        {9,"Witchglass",4,9,"LargeDiamond",{21,21,21,22,38,39,40,41,88,89}},
     },
 }
