@@ -19,9 +19,16 @@ local function bake(group)
     local points,normals={},{}
     for i=1,#v/3 do points[i]=mesh:AddVertex(V(v[i*3-2],v[i*3-1],v[i*3])-center) end
     for i=1,#n/3 do normals[i]=mesh:AddNormal(V(n[i*3-2],n[i*3-1],n[i*3])) end
+    -- Optional baked vertex colours (0..255 RGB per position): gradients, chrome bands and neon cores.
+    local c,colors=group.c,nil
+    if c then
+        colors={}
+        for i=1,#c/3 do colors[i]=mesh:AddColor(Color3.fromRGB(c[i*3-2],c[i*3-1],c[i*3]),1) end
+    end
     for i=1,#t,6 do
         local face=mesh:AddTriangle(points[t[i]],points[t[i+2]],points[t[i+4]])
         mesh:SetFaceNormals(face,{normals[t[i+1]],normals[t[i+3]],normals[t[i+5]]})
+        if colors then mesh:SetFaceColors(face,{colors[t[i]],colors[t[i+2]],colors[t[i+4]]}) end
     end
     local baked=AssetService:CreateEditableMeshAsync(Content.fromObject(mesh),{FixedSize=true})
     mesh:Destroy()
@@ -33,8 +40,9 @@ local function bake(group)
     part.CanTouch=false
     part.CanQuery=false
     part.CastShadow=false
-    part.Color=Color3.fromHex(group.color)
+    part.Color=c and Color3.new(1,1,1) or Color3.fromHex(group.color)
     part.Material=Enum.Material[group.material]
+    part.Reflectance=group.reflect or 0
     return {part=part,center=center,mesh=mesh}
 end
 

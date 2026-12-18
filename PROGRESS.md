@@ -13,6 +13,7 @@
 
 ## Implemented
 
+- Drill surface polish (2026-12-19, developer request with two style references): BuildDrills bakes per-vertex colours (height gradient and top sheen on paint, dark-to-bright chrome bands, saturated neon cores; the bit shades by length and radius so it does not flicker while spinning), auto-smooths round parts at 40 degrees, rounds bodies with 24 sides, adds a neon collar at the bit, a dark top rail with a neon strip and side neon strips. Trim and steel use SmoothPlastic with Reflectance (no stretched Metal texture on UV-less meshes). ToolMesh applies optional `c` colours and `reflect`. Ring segments lost their bevel so every module stays under Studio's 200 000-character Source limit (60-150 KB, fewer triangles than before).
 - Playtest stage 4 drills (2026-12-19): tools/BuildDrills.py builds drills 3-17 headlessly in Blender (shared rear grip; bodies barrel, boxy, rocket, orb or twin tanks; bits spiral, tri, auger, crown, plasma, fang or gem cone; props such as glow rings, fins, ice spikes, coils, exhaust, halo, disc, crown and gem) and writes Content.Tools modules in the Bumble/Surge format with coloured core, tip and chip emitters and a light. Cutter uses any Content.Tools module by drill name; the client bakes 3-17 in the background after Bumble and Surge. Contact sheet reviews/Drills3-17-stage4.png.
 
 - Playtest stage 4 mutations (2026-12-19): stronger looks in Models.looks (Golden metal with reflectance, see-through Crystal glass, charred Infernal and dark Shadow bodies that also darken vertex-coloured pet meshes) and client props via Models.dress, called from Motion.register: Golden glints, Crystal back shards, Sakura head blossom, Rainbow hue cycling plus a floating arc, Frozen icicles, Infernal ember crest with flickering light, Shadow shoulder wisps, Celestial halo with orbiting stars; each adds a coloured light. Server mutation Highlight fill lightened (.82) with a strong outline so the material shows.
@@ -50,6 +51,7 @@
 
 ## Technically verified
 
+- Drill surface polish: 15 modules and ToolMesh imported with matching sizes; in Play all 15 bake and build with vertex colours. A first daylight capture showed washed-out chrome, so chrome was darkened and neon saturated; the second pass is imported; the developer moved on to stage 5 without a final capture.
 - Drills: all 15 modules imported byte-identical; in Play every drill bakes (0.3 s total) into an authored model with three emitters and a light, and the Drill Shop shows them at Bumble/Surge scale. The held drill in hand and the bit spin are not checked (no paid drill in a temporary Studio profile).
 
 - Mutations: Studio Play built all eight variants on Fluffkit with the right material and props and no console errors (a first attempt broke server start because the new RenderStepped loop ran on the server; fixed with an IsClient guard). Not seen by eye: Studio was minimized while the developer used the PC.

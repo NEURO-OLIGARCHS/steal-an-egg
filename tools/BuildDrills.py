@@ -4,7 +4,9 @@ Run: blender -b --factory-startup --python tools/BuildDrills.py -- [Name,Name|al
 Geometry is authored directly in drill space (x right, y up, forward -z, spin axis z through the
 origin), the same space tools/ExportDrill.py writes for Bumble and Surge, so Content.ToolMesh bakes
 the output unchanged. Every drill shares the rear pistol grip (hand IK targets stay valid) and gets
-its own body, bit and props. Flat per-face normals keep the blocky look.
+its own body, bit and props. Round parts are auto-smoothed (40 degrees), boxes stay faceted, and
+every vertex carries a baked colour (height gradient, chrome bands, hot neon cores) so the meshes
+read as glossy painted plastic, chrome and glowing tubes without textures or UVs.
 """
 import bpy, bmesh, math, os, sys
 from mathutils import Vector, Matrix
@@ -13,6 +15,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "src", "Content", "Tools")
 R = math.radians
 TIP = -2.35
+COS_SMOOTH = math.cos(math.radians(40))
+REFLECT = {"Main": .12, "Trim": .3, "Steel": .35}
 
 def hexrgb(h):
     return tuple(int(h[i:i+2], 16)/255 for i in (0, 2, 4))
@@ -21,6 +25,7 @@ class Kit:
     def __init__(self):
         self.groups = {}   # (section, name) -> (color, material, bmesh)
         self.xy = 1.0      # lateral scale for body and bit; the shared grip stays at 1
+        self.colors = {}   # (section, name) -> (positions, rgb) filled by write for the preview
 
     def _bm(self, section, name, color, material):
         key = (section, name)
@@ -72,7 +77,7 @@ class Kit:
         for i in range(count):
             a = i*2*math.pi/count
             sz = size or (thick, seg, thick*1.3)
-            self.box(s, (math.cos(a)*radius, math.sin(a)*radius, z), sz, (0, 0, math.degrees(a)), .01, section)
+            self.box(s, (math.cos(a)*radius, math.sin(a)*radius, z), sz, (0, 0, math.degrees(a)), 0, section)
 
     def spike(self, s, base, tip, width, section="static", sides=4):
         base, tip = Vector(base), Vector(tip)
@@ -86,8 +91,8 @@ class Kit:
 def build(spec):
     k = Kit()
     main, dark, trim, glow = spec["main"], spec.get("dark", "2a2840"), spec.get("trim", "fff1c9"), spec["glow"]
-    MAIN, DARK, TRIM = ("Main", main, "SmoothPlastic"), ("Dark", dark, "SmoothPlastic"), ("Trim", trim, "Metal")
-    GLOW, STEEL = ("Glow", glow, "Neon"), ("Steel", spec.get("steel", "c8cfdc"), "Metal")
+    MAIN, DARK, TRIM = ("Main", main, "SmoothPlastic"), ("Dark", dark, "SmoothPlastic"), ("Trim", trim, "SmoothPlastic")
+    GLOW, STEEL = ("Glow", glow, "Neon"), ("Steel", spec.get("steel", "c8cfdc"), "SmoothPlastic")
     # Shared rear pistol grip (same layout as the procedural drill, so hand IK matches).
     k.box(MAIN, (0, -.55, 1.49), (.63, .49, 1.19), (7, 0, 0))
     k.box(DARK, (0, -1.08, 1.98), (.42, 1.06, .48), (-11, 0, 0))
@@ -98,9 +103,9 @@ def build(spec):
     k.xy = spec.get("xy", .7)
     body = spec["body"]
     if body == "barrel":
-        k.cyl(MAIN, -.7, 1.3, 1.5, 1.4, 14, bevel=.06)
-        k.cyl(DARK, 1.3, 1.75, 1.2, 1.0, 14)
-        k.cyl(TRIM, -.95, -.7, 1.3, 1.5, 14)
+        k.cyl(MAIN, -.7, 1.3, 1.5, 1.4, 24, bevel=.06)
+        k.cyl(DARK, 1.3, 1.75, 1.2, 1.0, 24)
+        k.cyl(TRIM, -.95, -.7, 1.3, 1.5, 24)
         k.ring(GLOW, .3, 1.52, .16, 14)
     elif body == "boxy":
         k.box(MAIN, (0, 0, .4), (2.6, 2.3, 2.4), bevel=.22)
@@ -111,24 +116,34 @@ def build(spec):
         k.box(GLOW, (0, 1.2, .3), (1.6, .14, .5))
         k.cyl(TRIM, -1.05, -.8, 1.0, 1.25, 12)
     elif body == "rocket":
-        k.cyl(MAIN, -1.0, 1.4, 1.05, 1.45, 12, bevel=.05)
-        k.cyl(DARK, 1.4, 1.85, 1.45, 1.1, 12)
+        k.cyl(MAIN, -1.0, 1.4, 1.05, 1.45, 24, bevel=.05)
+        k.cyl(DARK, 1.4, 1.85, 1.45, 1.1, 24)
         for a in (45, 135, 225, 315):
             ca, sa = math.cos(R(a)), math.sin(R(a))
             k.box(TRIM, (ca*1.45, sa*1.45, 1.1), (.18, 1.0, 1.1), (0, 0, a+90), .04)
         k.ring(GLOW, 1.55, 1.25, .2, 10)
     elif body == "orb":
-        k.ball(MAIN, (0, 0, .5), 1.55, seg=12)
+        k.ball(MAIN, (0, 0, .5), 1.55, seg=20)
         k.ball(GLOW, (0, 0, .5), 1.0, seg=10)
         k.cyl(DARK, -1.15, -.75, .9, 1.2, 12)
         k.cyl(DARK, 1.5, 1.85, 1.0, .8, 12)
     elif body == "tanks":
-        k.cyl(MAIN, -.7, 1.4, 1.2, 1.2, 12, bevel=.05)
+        k.cyl(MAIN, -.7, 1.4, 1.2, 1.2, 24, bevel=.05)
         for x in (-1.3, 1.3):
             k.cyl(GLOW, -.3, 1.2, .45, .45, 10, center=(x, .35))
             k.cyl(TRIM, -.45, -.3, .5, .5, 10, center=(x, .35))
             k.cyl(TRIM, 1.2, 1.35, .5, .5, 10, center=(x, .35))
         k.cyl(TRIM, -.95, -.7, 1.0, 1.2, 12)
+    # Shared details (playtest polish): neon collar where the bit meets the body, and a dark top rail with a
+    # neon strip unless a prop already sits on top.
+    top = {"barrel": 1.5, "boxy": 1.15, "rocket": 1.3, "orb": 1.5, "tanks": 1.2}[body]
+    k.ring(GLOW, -1.0, {"orb": 1.0}.get(body, 1.12), .13, 18)
+    if not set(spec.get("props", ())) & {"spikes", "crown", "gem", "coils"}:
+        k.box(DARK, (0, top+.06, .35), (.85, .22, 1.5), bevel=.06)
+        k.box(GLOW, (0, top+.19, .35), (.16, .06, 1.3), bevel=.02)
+    if body in ("barrel", "rocket", "tanks"):
+        for x in (-1, 1):
+            k.box(GLOW, (x*(top+.02), -.15, .3), (.06, .1, 1.1), bevel=.02)
     # Props.
     for prop in spec.get("props", ()):
         if prop == "fins":
@@ -213,6 +228,36 @@ def build(spec):
     return k
 
 
+def lerp(a, b, t):
+    return tuple(x+(y-x)*t for x, y in zip(a, b))
+
+def shade(gname, section, color, p, n):
+    """Baked vertex colour, 0..1 RGB. p is the position, n the smoothed vertex normal (drill space)."""
+    base, white = hexrgb(color), (1, 1, 1)
+    clamp = lambda v: max(0.0, min(1.0, v))
+    if section == "rotor":
+        # The bit spins about z, so shade along z and radius only (no flicker while spinning).
+        t = clamp((-p[2]-.9)/(-TIP-.9))
+        r = clamp(math.hypot(p[0], p[1])/1.0)
+        if gname == "Glow":
+            return lerp(base, white, .04+.2*t)
+        if gname == "Dark":
+            return tuple(c*(.65+.3*r) for c in base)
+        band = .5+.5*math.cos(t*math.pi*3)
+        return lerp(tuple(c*.3 for c in base), lerp(base, white, .3), .2+.8*band*(.4+.6*r))
+    h = clamp((p[1]+1.7)/3.6)
+    up = max(0.0, n[1])
+    if gname == "Glow":
+        return lerp(base, white, .03+.12*up**2)
+    if gname == "Dark":
+        return lerp(tuple(c*(.6+.45*h) for c in base), white, .08*up)
+    if gname in ("Trim", "Steel"):
+        band = .5+.5*math.cos(h*math.pi*2.6)
+        return lerp(tuple(c*.28 for c in base), lerp(base, white, .3), .15+.85*band)
+    # Main: glossy painted plastic, dark underside, bright top with a soft specular sheen.
+    c = tuple(c*(.58+.55*h) for c in base)
+    return lerp(c, white, .28*up**3+.06*h)
+
 def write(name, spec, k):
     def num(v):
         s = ("%.3f" % v).rstrip("0").rstrip(".")
@@ -226,18 +271,31 @@ def write(name, spec, k):
             if sec != section:
                 continue
             bm.normal_update()
-            pos, nor, pl, nl, tris = {}, {}, [], [], []
+            pos, nor, pl, nl, tris, vn = {}, {}, [], [], [], {}
             for face in bm.calc_loop_triangles():
-                n = face[0].face.normal
-                nk = tuple(round(c, 3) for c in n)
-                if nk not in nor:
-                    nor[nk] = len(nl)+1; nl.append(nk)
+                fn = face[0].face.normal
                 for loop in face:
+                    # Auto-smooth: average the neighbour faces within 40 degrees of this one.
+                    acc = Vector()
+                    for f in loop.vert.link_faces:
+                        if f.normal.dot(fn) > COS_SMOOTH:
+                            acc += f.normal*f.calc_area()
+                    n = acc.normalized() if acc.length > 1e-6 else fn
+                    nk = tuple(round(c, 3) for c in n)
+                    if nk not in nor:
+                        nor[nk] = len(nl)+1; nl.append(nk)
                     pk = tuple(round(c, 3) for c in loop.vert.co)
                     if pk not in pos:
                         pos[pk] = len(pl)+1; pl.append(pk)
+                    vn.setdefault(pos[pk], Vector()).__iadd__(n)
                     tris.append((pos[pk], nor[nk]))
-            lines.append('        {name="%s",color="%s",material="%s",' % (gname, color, mat))
+            cols = []
+            for i, pk in enumerate(pl, 1):
+                n = vn[i].normalized() if vn[i].length > 1e-6 else Vector((0, 1, 0))
+                cols.append(shade(gname, section, color, pk, n))
+            k.colors[(sec, gname)] = (pl, cols)
+            lines.append('        {name="%s",color="%s",material="%s",reflect=%s,' % (gname, color, mat, REFLECT.get(gname, 0)))
+            lines.append("         c={%s}," % ",".join(str(int(round(x*255))) for c in cols for x in c))
             lines.append("         v={%s}," % ",".join(num(c) for p in pl for c in p))
             lines.append("         n={%s}," % ",".join(num(c) for p in nl for c in p))
             lines.append("         t={%s}}," % ",".join("%d,%d" % t for t in tris))
@@ -256,42 +314,74 @@ def write(name, spec, k):
     return os.path.getsize(path)
 
 
-def preview(name, k, folder):
+def preview(name, k, folder, size=(960, 540)):
+    """Showcase render: perspective 3/4 view over a dark grid floor, baked vertex colours, glowing neon."""
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o, do_unlink=True)
     for (sec, gname), (color, mat, bm) in k.groups.items():
         me = bpy.data.meshes.new(name+gname+sec)
         bm.to_mesh(me)
+        pl, cols = k.colors[(sec, gname)]
+        lookup = {pk: c for pk, c in zip(pl, cols)}
+        attr = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+        for v in me.vertices:
+            c = lookup.get(tuple(round(x, 3) for x in v.co), hexrgb(color))
+            attr.data[v.index].color = (*[x**2.2 for x in c], 1)
         m = bpy.data.materials.new(gname)
         m.use_nodes = True
-        b = m.node_tree.nodes["Principled BSDF"]
-        rgb = hexrgb(color)
-        b.inputs["Base Color"].default_value = (*[c**2.2 for c in rgb], 1)
+        nt = m.node_tree
+        b = nt.nodes["Principled BSDF"]
+        at = nt.nodes.new("ShaderNodeAttribute"); at.attribute_name = "Col"
+        nt.links.new(at.outputs["Color"], b.inputs["Base Color"])
+        b.inputs["Roughness"].default_value = .28
         if mat == "Neon":
-            b.inputs["Emission Color"].default_value = (*[c**2.2 for c in rgb], 1)
-            b.inputs["Emission Strength"].default_value = 3
-        if mat == "Metal":
-            b.inputs["Metallic"].default_value = .7
+            nt.links.new(at.outputs["Color"], b.inputs["Emission Color"])
+            b.inputs["Emission Strength"].default_value = 2.2
+        if gname in ("Trim", "Steel"):
+            b.inputs["Metallic"].default_value = .85; b.inputs["Roughness"].default_value = .2
+        if gname == "Main":
+            b.inputs["Coat Weight"].default_value = .6
         me.materials.append(m)
+        for poly in me.polygons:
+            poly.use_smooth = True
         o = bpy.data.objects.new(me.name, me)
         o.rotation_euler = (R(90), 0, 0)   # game y (up) -> Blender z
+        o.location = (0, 0, 1.95)
         bpy.context.scene.collection.objects.link(o)
+    # Grid floor.
+    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0))
+    floor = bpy.context.active_object
+    fm = bpy.data.materials.new("Floor"); fm.use_nodes = True
+    nt = fm.node_tree; fb = nt.nodes["Principled BSDF"]
+    br = nt.nodes.new("ShaderNodeTexBrick")
+    br.offset = 0; br.squash = 1
+    br.inputs["Scale"].default_value = 60
+    br.inputs["Mortar Size"].default_value = .012
+    br.inputs["Color1"].default_value = br.inputs["Color2"].default_value = (.035, .04, .06, 1)
+    br.inputs["Mortar"].default_value = (.25, .35, .7, 1)
+    nt.links.new(br.outputs["Color"], fb.inputs["Base Color"])
+    fb.inputs["Roughness"].default_value = .35
+    floor.data.materials.append(fm)
     cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
     bpy.context.scene.collection.objects.link(cam)
-    cam.data.type = "ORTHO"; cam.data.ortho_scale = 6.4
-    cam.location = (7.0, -1.2, 1.6)
-    cam.rotation_euler = (Vector((0, 0, 0)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    cam.data.lens = 50
+    cam.location = (6.8, 7.4, 4.4)
+    cam.rotation_euler = (Vector((0, .2, 1.6)) - cam.location).to_track_quat("-Z", "Y").to_euler()
     bpy.context.scene.camera = cam
-    sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
-    sun.data.energy = 3.5; sun.rotation_euler = (R(40), R(10), R(60))
-    bpy.context.scene.collection.objects.link(sun)
+    for loc, energy, col in (((4, 3, 6), 350, (1, .95, .9)), ((-5, 2, 4), 220, (.55, .7, 1)), ((0, -5, 2), 160, (.8, .85, 1))):
+        L = bpy.data.objects.new("L", bpy.data.lights.new("L", "AREA"))
+        L.data.energy = energy; L.data.size = 4; L.data.color = col
+        L.location = loc
+        L.rotation_euler = (Vector((0, 0, 1.5)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+        bpy.context.scene.collection.objects.link(L)
     w = bpy.context.scene.world or bpy.data.worlds.new("W")
     bpy.context.scene.world = w; w.use_nodes = True
-    w.node_tree.nodes["Background"].inputs[0].default_value = (.08, .1, .14, 1)
-    w.node_tree.nodes["Background"].inputs[1].default_value = .9
+    w.node_tree.nodes["Background"].inputs[0].default_value = (.03, .04, .07, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = .6
     sc = bpy.context.scene
     sc.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items] else "BLENDER_EEVEE"
-    sc.render.resolution_x = sc.render.resolution_y = 320
+    sc.view_settings.view_transform = "AgX"
+    sc.render.resolution_x, sc.render.resolution_y = size
     sc.render.filepath = os.path.join(folder, name+".png")
     bpy.ops.render.render(write_still=True)
 
