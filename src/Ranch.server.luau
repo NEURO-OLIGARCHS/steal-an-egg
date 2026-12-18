@@ -74,7 +74,9 @@ local function animal(a,pos,height)
         local glow=Instance.new("Highlight",m)
         glow.FillColor=hex(tint)
         glow.OutlineColor=hex(tint)
-        glow.FillTransparency=a[2]>1 and .57 or .9
+        -- A light wash keeps the mutation material visible; the outline carries the colour.
+        glow.FillTransparency=a[2]>1 and .82 or .9
+        glow.OutlineTransparency=a[2]>1 and .25 or .6
         glow.DepthMode=Enum.HighlightDepthMode.Occluded
         local core=m:FindFirstChildWhichIsA("BasePart")
         if a[2]>1 then

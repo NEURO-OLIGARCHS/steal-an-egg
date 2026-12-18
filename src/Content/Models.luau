@@ -105,15 +105,16 @@ function Models.clone(key,portrait)
 end
 -- Mutation reskins: material, tint blend, optional fixed color override and emitter style.
 -- Dark details such as eyes keep their color so faces stay readable.
+-- Playtest stage 4: stronger tints, reflectance and see-through crystal so each mutation reads at a glance.
 local looks={
-    [2]={material=Enum.Material.Metal,blend=.52},
-    [3]={material=Enum.Material.Glass,blend=.52},
-    [4]={material=Enum.Material.SmoothPlastic,blend=.3,particle="petal"},
-    [5]={material=Enum.Material.SmoothPlastic,blend=.42,rainbow=true},
-    [6]={material=Enum.Material.Ice,blend=.58,particle="snow"},
-    [7]={material=Enum.Material.CrackedLava,blend=.5,particle="fire"},
-    [8]={material=Enum.Material.SmoothPlastic,blend=.72,base="2b1846",particle="smoke"},
-    [9]={material=Enum.Material.Foil,blend=.5,particle="star"},
+    [2]={material=Enum.Material.Metal,blend=.68,reflect=.18},
+    [3]={material=Enum.Material.Glass,blend=.6,transparency=.22,reflect=.1},
+    [4]={material=Enum.Material.SmoothPlastic,blend=.42,particle="petal"},
+    [5]={material=Enum.Material.SmoothPlastic,blend=.55,rainbow=true},
+    [6]={material=Enum.Material.Ice,blend=.62,particle="snow",reflect=.08},
+    [7]={material=Enum.Material.CrackedLava,blend=.58,base="3a1208",particle="fire"},
+    [8]={material=Enum.Material.SmoothPlastic,blend=.78,base="1e1030",particle="smoke"},
+    [9]={material=Enum.Material.Foil,blend=.6,particle="star",reflect=.2},
 }
 Models.looks=looks
 function Models.finish(part,variant)
@@ -126,10 +127,154 @@ function Models.finish(part,variant)
         local p=part.Position
         tint=Color3.fromHSV(((p.X+p.Y*1.7+p.Z)*.09)%1,.62,1)
     end
-    if look.base then c=c:Lerp(Color3.fromHex(look.base),look.blend) tint=c end
     part.Material=look.material
-    part.Color=c:Lerp(tint,look.blend)
+    if look.base then
+        -- Charred or shadowed body with a hint of the mutation colour. Pet meshes carry
+        -- vertex colour under a white part colour, so this multiplier darkens them too.
+        part.Color=Color3.fromHex(look.base):Lerp(tint,.35)
+    else
+        part.Color=c:Lerp(tint,look.blend)
+    end
+    if look.reflect then part.Reflectance=look.reflect end
+    if look.transparency then part.Transparency=math.max(part.Transparency,look.transparency) end
+    if look.rainbow then part:SetAttribute("RainbowHue",((part.Position.X+part.Position.Y*1.7+part.Position.Z)*.09)%1) end
 end
+-- Mutation props on the client (playtest stage 4): each variant gets a silhouette cue,
+-- a light and, for some, a little motion, so rarity is visible on the pet itself.
+local dressed=setmetatable({},{__mode="k"})
+function Models.dress(m)
+    local variant=m:GetAttribute("Mutation")
+    if not variant or variant<=1 or m:FindFirstChild("MutationDress") or not run:IsClient() then return end
+    local C=require(content.Parent.Balance)
+    local tint=Color3.fromHex(C.Mutations[variant][3])
+    local cf,size=m:GetBoundingBox()
+    local h,s=size.Y,math.max(size.X,size.Z)
+    local root=Instance.new("Model")
+    root.Name="MutationDress"
+    local anchor
+    local function piece(name,shape,sz,offset,color,material,transparency)
+        local p=Instance.new("Part")
+        p.Name=name
+        p.Shape=shape or Enum.PartType.Block
+        p.Size=sz
+        p.CFrame=cf*offset
+        p.Color=color
+        p.Material=material or Enum.Material.Neon
+        p.Transparency=transparency or 0
+        p.Anchored=true
+        p.CanCollide=false
+        p.CanQuery=false
+        p.CanTouch=false
+        p.CastShadow=false
+        p.Parent=root
+        anchor=anchor or p
+        return p
+    end
+    local entry={model=m,variant=variant,parts={}}
+    local top=CFrame.new(0,h*.5,0)
+    if variant==2 then
+        -- Golden: a soft glint sparkle and warm light.
+        local glint=piece("Glint",nil,Vector3.new(.2,.2,.2),top,tint,nil,1)
+        local e=Instance.new("ParticleEmitter",glint)
+        e.Texture="rbxasset://textures/particles/sparkles_main.dds"
+        e.Color=ColorSequence.new(Color3.new(1,1,1),tint)
+        e.LightEmission=1
+        e.Rate=5
+        e.Lifetime=NumberRange.new(.4,.8)
+        e.Speed=NumberRange.new(0)
+        e.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(.5,h*.14),NumberSequenceKeypoint.new(1,0)})
+        e.Shape=Enum.ParticleEmitterShape.Box
+        glint.Size=size*.8
+        glint.CFrame=cf
+    elseif variant==3 then
+        -- Crystal: three faceted shards growing from the back.
+        for i,a in {-.35,0,.35} do
+            piece("Shard",nil,Vector3.new(s*.09,h*(.32-math.abs(a)*.3),s*.09),
+                CFrame.new(a*s*.6,h*.42,-size.Z*.22)*CFrame.Angles(.3,a*1.4,a*.9),tint:Lerp(Color3.new(1,1,1),.3),Enum.Material.Glass,.15)
+        end
+    elseif variant==4 then
+        -- Sakura: a blossom tucked on the head.
+        local c0=CFrame.new(s*.18,h*.47,0)
+        for i=0,4 do
+            local a=i*math.pi*2/5
+            piece("Petal",Enum.PartType.Ball,Vector3.new(h*.1,h*.1,h*.1),c0*CFrame.new(math.cos(a)*h*.07,0,math.sin(a)*h*.07),Color3.fromHex("ffb3d1"),Enum.Material.SmoothPlastic)
+        end
+        piece("Heart",Enum.PartType.Ball,Vector3.new(h*.07,h*.07,h*.07),c0*CFrame.new(0,h*.02,0),Color3.fromHex("ffe27a"))
+    elseif variant==5 then
+        -- Rainbow: the body cycles hue (see the loop below) and a tiny arc floats overhead.
+        for i=0,6 do
+            local a=math.pi*i/6
+            piece("Arc",nil,Vector3.new(s*.1,s*.1,s*.1),top*CFrame.new(math.cos(a)*s*.32,h*.08+math.sin(a)*s*.22,0),Color3.fromHSV(i/7,.7,1))
+        end
+        for _,p in m:GetDescendants() do
+            if p:IsA("BasePart") and p:GetAttribute("RainbowHue") then table.insert(entry.parts,p) end
+        end
+    elseif variant==6 then
+        -- Frozen: icicles under the chin and belly.
+        for i,x in {-.25,0,.25} do
+            piece("Icicle",nil,Vector3.new(s*.06,h*.16,s*.06),CFrame.new(x*s,-h*.12,size.Z*.25)*CFrame.Angles(0,0,math.pi/4),
+                Color3.fromHex("d8f6ff"),Enum.Material.Ice,.1)
+        end
+    elseif variant==7 then
+        -- Infernal: a flickering ember crest along the back.
+        for i=0,2 do
+            local p=piece("Ember",nil,Vector3.new(s*.1,h*(.12+i%2*.06),s*.1),CFrame.new(0,h*.42,(i-1)*size.Z*.18)*CFrame.Angles(0,math.pi/4,0),
+                Color3.fromHex(i%2==0 and "ffb347" or "ff5a1f"))
+            table.insert(entry.parts,p)
+        end
+    elseif variant==8 then
+        -- Shadow: twin violet wisps rising from the shoulders.
+        for _,x in {-.3,.3} do
+            local p=piece("Wisp",nil,Vector3.new(.2,.2,.2),CFrame.new(x*s,h*.3,0),tint,nil,1)
+            local e=Instance.new("ParticleEmitter",p)
+            e.Texture="rbxasset://textures/particles/smoke_main.dds"
+            e.Color=ColorSequence.new(tint,Color3.fromHex("1e1030"))
+            e.LightEmission=.5
+            e.Rate=8
+            e.Lifetime=NumberRange.new(.8,1.3)
+            e.Speed=NumberRange.new(1.5,2.5)
+            e.Size=NumberSequence.new(h*.12,h*.03)
+            e.Transparency=NumberSequence.new(.3,1)
+        end
+    elseif variant==9 then
+        -- Celestial: a glowing halo and a few orbiting stars.
+        for i=0,11 do
+            local a=i*math.pi/6
+            piece("Halo",nil,Vector3.new(s*.07,s*.04,s*.07),top*CFrame.new(math.cos(a)*s*.25,h*.12,math.sin(a)*s*.25),Color3.fromHex("fff3b0"))
+        end
+        for i=1,3 do
+            table.insert(entry.parts,piece("Star",Enum.PartType.Ball,Vector3.new(s*.06,s*.06,s*.06),CFrame.new(0,h*.2,0),Color3.fromHex("ffffff")))
+        end
+    end
+    if anchor then
+        local light=Instance.new("PointLight",anchor)
+        light.Color=tint
+        light.Range=math.clamp(h*1.6,8,24)
+        light.Brightness=variant==8 and .6 or 1.2
+        light.Shadows=false
+        entry.light=light
+    end
+    root.Parent=m
+    dressed[m]=entry
+end
+-- Models is shared with the server; only clients animate the props.
+if run:IsClient() then run.RenderStepped:Connect(function()
+    local t=os.clock()
+    for m,entry in dressed do
+        if not m.Parent then dressed[m]=nil continue end
+        if entry.variant==5 then
+            for _,p in entry.parts do p.Color=Color3.fromHSV((p:GetAttribute("RainbowHue")+t*.12)%1,.62,1) end
+        elseif entry.variant==7 then
+            if entry.light then entry.light.Brightness=1+.5*math.sin(t*17)+.3*math.sin(t*29) end
+        elseif entry.variant==9 then
+            local cf,size=m:GetBoundingBox()
+            for i,p in entry.parts do
+                local a=t*1.6+i*math.pi*2/3
+                p.CFrame=cf*CFrame.new(math.cos(a)*size.X*.55,math.sin(a*2)*size.Y*.15,math.sin(a)*size.Z*.55)
+            end
+        end
+    end
+end) end
 -- Persistent mutation emitter on a resident or hatchling. Returns the emitter.
 function Models.aura(core,variant,rate)
     local look=looks[variant] or {}

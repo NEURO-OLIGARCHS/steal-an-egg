@@ -1779,6 +1779,7 @@ end
 local function register(m)
     if not m:IsA("Model") then return end
     Models.attach(m)
+    Models.dress(m)
     if not m.Parent then return end
     local initial=m:GetPivot()
     poses[m]={base=initial,offset=rand:NextNumber(0,6),start=os.clock(),scale=m:GetScale(),

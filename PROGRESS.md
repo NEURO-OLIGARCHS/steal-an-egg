@@ -13,6 +13,8 @@
 
 ## Implemented
 
+- Playtest stage 4 mutations (2026-12-19): stronger looks in Models.looks (Golden metal with reflectance, see-through Crystal glass, charred Infernal and dark Shadow bodies that also darken vertex-coloured pet meshes) and client props via Models.dress, called from Motion.register: Golden glints, Crystal back shards, Sakura head blossom, Rainbow hue cycling plus a floating arc, Frozen icicles, Infernal ember crest with flickering light, Shadow shoulder wisps, Celestial halo with orbiting stars; each adds a coloured light. Server mutation Highlight fill lightened (.82) with a strong outline so the material shows.
+
 - Playtest stage 4 roster expansion (2026-12-19): shared kit CreaturePipeline/creatures/chibi.py (Fluffkit proportions with selectable ears, tails, mane, horns, accessories and glow eyes for top tiers) and 21 original species, ids 83-103, two per biome so every biome has 8: Mossbun; Capcub, Gigglehorn; Stitchpaw, Yarnbear; Hexkit, Gloomhorn; Cogpup, Pistonhog; Cometpup, Halolynx; Dunecub, Sunmane; Snowkit, Glacibear; Laurelpup, Marblehorn; Glitchpup, Pixelynx; Coincub, Gemhorn. Each uses its biome's economy rank, joins one egg pool (lower tier in the common egg, top tier in the rare egg) and has exports/pets/<Name>/preview.png; contact sheet reviews/NewPets-stage4.png.
 
 - Playtest stage 4 reference pet (2026-12-19): Fluffkit (id 82), an original Blender fox kit (CreaturePipeline/creatures/fluffkit.py, 3.5k triangles, four leg sections), is the new Primal Jungle starter: Sunstone pool {82,82,82,15}, Fernheart gets one Fluffkit slot; Dewdrop stays collectable. Preview: CreaturePipeline/exports/pets/Fluffkit/preview.png. Awaiting visual approval before more species.
@@ -45,6 +47,8 @@
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- Mutations: Studio Play built all eight variants on Fluffkit with the right material and props and no console errors (a first attempt broke server start because the new RenderStepped loop ran on the server; fixed with an IsClient guard). Not seen by eye: Studio was minimized while the developer used the PC.
 
 - Roster expansion: all 21 meshes, Creatures and the 11 biome modules imported into Studio byte-identical (StudioService import dialog); full BalanceCheck passed in Play (every species obtainable, routes normal 7850 s / fast 13263 s to drill 17); five new species spawned with meshes and no console errors. Not yet seen in-game by eye.
 
