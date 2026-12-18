@@ -1,0 +1,68 @@
+{
+  "skills": {
+    "roblox-3d-model": {
+      "commit": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
+      "computedHash": "ea47a13d38b515a06becdb1ca5f884d351d8888bb11d386dc14a784200a2e200",
+      "skillPath": "skills/roblox-3d-model/SKILL.md",
+      "source": "SyphoDev-yt/roblox-ai-skills",
+      "sourceType": "github"
+    },
+    "roblox-animation": {
+      "commit": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
+      "computedHash": "cc2ee0a2ee1c44c4dc912bf426c4f695510eaa485c256aa9915fd857e42b94cd",
+      "skillPath": "skills/roblox-animation/SKILL.md",
+      "source": "SyphoDev-yt/roblox-ai-skills",
+      "sourceType": "github"
+    },
+    "roblox-code": {
+      "commit": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
+      "computedHash": "331544e65e3c31faa2060767d1eef867819bddbb0a2dbd9879b684abde62a880",
+      "skillPath": "skills/roblox-code/SKILL.md",
+      "source": "SyphoDev-yt/roblox-ai-skills",
+      "sourceType": "github"
+    },
+    "roblox-economy-balancing": {
+      "commit": "a3a7b940f0899d4a69c1a7df625996bdfc917388",
+      "computedHash": "e94ffd8b1b16ee305fc109360eb53e39c81c893d140687f6f7533e5b283d4f68",
+      "skillPath": "roblox-economy-balancing/SKILL.md",
+      "source": "AshExplained/roblox-skills",
+      "sourceType": "github"
+    },
+    "roblox-map": {
+      "commit": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
+      "computedHash": "871a5f719609f4ba43e29579dda1afb1713697fc283409a0e2b33246f62dac1f",
+      "skillPath": "skills/roblox-map/SKILL.md",
+      "source": "SyphoDev-yt/roblox-ai-skills",
+      "sourceType": "github"
+    },
+    "roblox-sfx": {
+      "commit": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
+      "computedHash": "58978d0dcc2cb2633ee9ff82bc15b521e180cd044085a05dcd67c8d756b9d13d",
+      "skillPath": "skills/roblox-sfx/SKILL.md",
+      "source": "SyphoDev-yt/roblox-ai-skills",
+      "sourceType": "github"
+    },
+    "roblox-texture-gen": {
+      "commit": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
+      "computedHash": "e4d3e3effbff2e5b704e182f3b9b019d7479e64c22841d485c56f2b8bacdc71f",
+      "skillPath": "skills/roblox-texture-gen/SKILL.md",
+      "source": "SyphoDev-yt/roblox-ai-skills",
+      "sourceType": "github"
+    },
+    "roblox-ui": {
+      "commit": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
+      "computedHash": "c956f0c308abd27d6e5df64c8df6762b79f3e730b2c338d5f809580528c88509",
+      "skillPath": "skills/roblox-ui/SKILL.md",
+      "source": "SyphoDev-yt/roblox-ai-skills",
+      "sourceType": "github"
+    },
+    "roblox-vfx": {
+      "commit": "cf6891a952c9dff7c6d102fc4fcedac8947bb90c",
+      "computedHash": "8394fdbed40b9b21c7ef0a54a7dbcab2d467075ddb9f861579d8a94e9e72e632",
+      "skillPath": "skills/roblox-vfx/SKILL.md",
+      "source": "SyphoDev-yt/roblox-ai-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
