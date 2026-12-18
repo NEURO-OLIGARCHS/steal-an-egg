@@ -8,7 +8,7 @@ function Style.radius(a)
     local pet=C.Animals[a[1]]
     local rarity=pet[4]
     local visual=(pet[6] or 0)*(3.2+rarity*.28)
-    return math.max(1.87+rarity*.16,visual)*C.footprint(a[3])
+    return math.max(1.87+rarity*.16,visual)*C.footprint(a[3])*C.PetScale
 end
 function Style.fits(list,x,z,skip,a)
     local r=Style.radius(a or list[skip])

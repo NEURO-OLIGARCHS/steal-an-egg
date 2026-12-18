@@ -30,6 +30,7 @@ DESIGNS = {
     "Starstitch": design("cube/Cat","starstitch","a594ca","685d9c","e9b0cd","fff3a1",level=.7),
     # Cursed Lands
     "Wickwing": {"original":True},
+    "Fluffkit": {"original":True},
     "Veilwhisp": design("monsters/Ghost","veil","506ba8","41446e","b9c9ed","99ffe4",level=.58),
     "Bonekeeper": design("cube/Skeleton","bone","827aa0","413660","c09bd7","c7a6ff",level=.55),
     "BrineHex": design("monsters/Cthulhu","brine","337c79","233e67","bf739e","8dfdcc",wings=True,level=.61),

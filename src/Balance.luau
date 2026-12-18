@@ -27,7 +27,7 @@ C.EggSizes={
     {"Large",15,1.5,2.5,200},
 }
 function C.eggHP(rock,eggSize) return N.scale(C.Rocks[rock][3],C.EggSizes[eggSize or 2][5],100) end
--- Prototype (playtest stage 4): world pets are drawn this much taller. Not approved yet.
+-- World pets are drawn this much taller (approved 2026-12-19); ranch spacing follows it.
 C.PetScale=1.5
 local total=0
 for _,egg in C.EggSizes do total+=egg[2] end

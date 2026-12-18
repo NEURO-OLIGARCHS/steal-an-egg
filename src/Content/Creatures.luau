@@ -73,4 +73,6 @@ return {
     [79]={"Mintminder","Mintcrest",17,5,"wobble",0.384},
     [80]={"GiltAntler","Gilt Antler",17,6,"tilt",0.586},
     [81]={"ObsidianHound","Obsidian Rex",17,6,"stomp",0.619},
+    -- Playtest stage 4: original Blender fox kit, the new Primal Jungle starter.
+    [82]={"Fluffkit","Fluffkit",1,1,"hop",0.419},
 }

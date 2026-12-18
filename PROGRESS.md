@@ -2,12 +2,16 @@
 
 ## Developer-approved
 
+- Pet scale x1.5 (C.PetScale) approved 2026-12-19; ranch spacing (Style.radius) follows it.
+
 - The six ValorDoesRB review models were approved as the visual benchmark. The remaining imports have technical verification only.
 
 - Wickwing's original Blender rebuild was approved after front and back review in Studio.
 - Aim for roughly four seconds for a normal hatch. Game Feel videos and developer feedback guide presentation. Art and final polish await review.
 
 ## Implemented
+
+- Playtest stage 4 reference pet (2026-12-19): Fluffkit (id 82), an original Blender fox kit (CreaturePipeline/creatures/fluffkit.py, 3.5k triangles, four leg sections), is the new Primal Jungle starter: Sunstone pool {82,82,82,15}, Fernheart gets one Fluffkit slot; Dewdrop stays collectable. Preview: CreaturePipeline/exports/pets/Fluffkit/preview.png. Awaiting visual approval before more species.
 
 - Playtest stage 4, mechanics (2026-12-19): egg HP follows egg size (Small 60%, Normal 100%, Large 200%; weighted mean ~105%) via C.eggHP, so big eggs are a real choice (slower, x2.5 luck). Plush Button Bloom pool rebalanced from 4/5 Epic to 3/6. Prototype C.PetScale=1.5 for hatchlings and residents (not approved; ranch spacing still uses the old footprint). Procedural drills (tier 3+) get coloured working effects at the bit: sparks, flames from tier 5, plasma core from tier 9.
 
