@@ -15,6 +15,7 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ReplicatedStorage.Content.ToolMesh, Tools | Bakes exported Blender drill data (tools/ExportDrill.py: Bumble, Surge) into MeshParts, ParticleEmitters and a PointLight |
 | ReplicatedStorage.Content.Rig, Rigs | Runtime for Blender-authored rigged creatures (CreaturePipeline/ output in Content.Rigs.<Name>): EditableMesh bake, Motor6D rig, clip player, FX. Crownfang (guardian 1) uses it; Motion drives it via Rig.update |
 | ReplicatedStorage.Interface, Motion | HUD, index, shops, upgrade SurfaceGuis, effects and grip/hatch animation |
+| ReplicatedStorage.UiKit | Shared UI style: candy surfaces with a bottom lip, navy pills, patterned fields, rarity shimmer, counting numbers |
 | StarterPlayer.StarterPlayerScripts.ExpeditionClient | Input, targeting, training and local atmosphere |
 | ServerScriptService.Ranch | Authoritative loop, rewards, inventory and remote handling |
 | ServerScriptService.HatchRoll, Roaming | Predetermined reward draws and resident paths. RanchStyle.sample shares travel positions with Motion |

@@ -9,6 +9,8 @@
 
 ## Implemented
 
+- Playtest stage 3, reference UI (2026-12-19): new ReplicatedStorage.UiKit in the style of the developer's HUD reference (glossy surfaces with a darker lip, navy pills, accent window frame over a dark patterned field, glossy close button, pastel green active tabs, rarity shimmer, counting numbers). All Interface buttons and panels use it. Money and Speed are permanent bottom-left pills with counting values and a floating "+$" for non-income gains. New Index: collection progress on the frame, biome tabs, compact rarity cards with shimmer from Rare, a selected-pet panel (turning model, rarity badge, income, biome, variant dots) and zone rewards under the grid.
+
 - Playtest stage 2, reference loop (2026-12-19): nests removed (EggArt keeps an invisible Foot; 99 placed deposits lowered to the ground, 5805 nest parts deleted). Egg auras scale with rarity (Common: theme wisps only; ring from Uncommon, bubbles and shockwave from Rare, vortex from Epic, one orb per tier above Uncommon). Drill contact squashes the egg mesh; crits add an orange flare, burst, sound, FOV punch and a CRIT number. Hatchlings pop up, hover and land over C.HatchLock (1.75 s) with server-side pickup lock, a rarity glow behind Rare+ pets and a small fading local tag (rarity, size, mutation); the screen-wide size and mutation banners are gone. The neon bar from drill tip to egg is replaced by a contact glow with a light and sparks thrown back toward the drill. Extraction flash (F.secured), stronger purchase feedback, and a compact world pickup badge ([E]/[Q] with countdown) replace the old plate on keyboard; touch keeps its buttons.
 
 - Playtest stage 1, guardians and atmosphere (2026-12-19): 3 s pickup protection (C.Grace) during which the guardian shadows at reach+3; guardian top speed is walk(recommended)/1.05 with a distance rubber band (C.Chase); a caught pet returns beside the guard post with a 3 s pickup lock, so catch/re-pick chains no longer carry runs forward; knockback pushes away from the guardian; fast return home after a 0.6 s stun. Biome name signs and guardian names removed; guardians show a difficulty face from local speed vs chase speed. Per-biome lighting, ambience and weather changes removed; one map-wide track (C.Music, Marimba Sunshine).
@@ -31,6 +33,8 @@
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- Playtest stage 3: Studio Play opened Index (empty and with client-faked finds), Drill Shop, Ranch and Trails without console errors; captures show the new frame, tabs, cards, shimmer, detail panel and wallet. Pet and drill ViewportFrames render empty in Studio captures, so models in cards are unverified by image. Mirrors byte-identical, saved locally.
 
 - Playtest stage 2: Studio Play broke a real egg, the hatchling spawned locked for 1.72 s, rose ~2.5 studs and settled, carried its rarity aura, showed the pickup badge, was picked up and secured with the flash. No console errors or warnings. Mirrors verified by size, saved locally. Not seen by eye: captures render the 3D view dark here, so crit effects, auras, egg squash and the hatch tag need a visual review. Rare-drop sequence (video 03) and the 1000x animation are unchanged.
 

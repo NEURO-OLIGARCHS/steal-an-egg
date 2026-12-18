@@ -6,6 +6,7 @@ local p=Players.LocalPlayer
 local C=require(R.Balance)
 local cutter=require(R.Cutter)
 local signal=R:WaitForChild("ExpeditionSignal")
+local K=require(R.UiKit)
 local icons=R.Library.Icons
 local hex=Color3.fromHex
 local scale,offset=UDim2.fromScale,UDim2.fromOffset
@@ -20,19 +21,18 @@ local function create(class,parent,props)
     v.Parent=parent
     return v
 end
+-- Candy surface from UiKit: solid colour, ink outline and a darker bottom lip.
 local function finish(panel,color,radius)
     panel.BackgroundColor3=hex(color)
     panel.BorderSizePixel=0
-    create("UICorner",panel,{CornerRadius=UDim.new(0,radius or 13)})
-    create("UIStroke",panel,{Color=hex("201330"),Thickness=3,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
-    create("UIGradient",panel,{Rotation=90,Color=ColorSequence.new({
-        ColorSequenceKeypoint.new(0,hex("ffffff")),ColorSequenceKeypoint.new(.47,hex("f7ffff")),
-        ColorSequenceKeypoint.new(.49,hex("d2dbee")),ColorSequenceKeypoint.new(1,hex("ad9ebc"))})})
+    K.corner(panel,radius or 12)
+    K.stroke(panel,K.ink,3)
+    K.gloss(panel)
 end
 local function label(parent,text,x,y,w,h,tint)
     local t=create("TextLabel",parent,{BackgroundTransparency=1,Position=scale(x,y),Size=scale(w,h),
         Font=Enum.Font.FredokaOne,TextScaled=true,Text=text,TextColor3=hex(tint or "ffffff")})
-    create("UIStroke",t,{Thickness=2.2,Color=hex("201430")})
+    create("UIStroke",t,{Thickness=2.2,Color=K.ink})
     return t
 end
 local function icon(parent,name,x,y,w,h)
@@ -86,23 +86,52 @@ local function resize()
     canvas.Size=offset(size.X/s,size.Y/s)
     if U.action then
         local small=size.Y<550 or size.X<760
-        U.cash.Parent.Position=small and UDim2.new(1,-230,0,85) or UDim2.new(0,14,1,-57)
-        U.cash.Parent.Size=offset(small and 220 or 245,37)
+        U.wallet.Position=small and UDim2.new(1,-262,0,85) or UDim2.new(0,14,1,-104)
         U.action.Position=UDim2.new(.5,-111,1,-151)
         if U.menu then U.close() end
     end
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 resize()
-local function row(name,title,tint,y)
-    local frame=create("Frame",canvas,{BackgroundTransparency=1,Position=UDim2.new(0,14,1,y),Size=offset(290,36)})
-    icon(frame,name,0,0,.15,1)
-    local t=label(frame,title,.16,.03,.84,.91,tint)
-    t.TextXAlignment=Enum.TextXAlignment.Left
-    return t
-end
-U.cash=row("CashIcon","$0","87ff66",-50)
 local N=require(R.Amount)
+-- Wallet: money and Speed always visible bottom-left, as navy pills with an icon
+-- badge, a counting value and a small rate line. Big jumps float a "+N" above.
+U.wallet=create("Frame",canvas,{Name="Wallet",BackgroundTransparency=1,Position=UDim2.new(0,14,1,-104),Size=offset(248,92)})
+local function wallet(y,iconName,badge,tint)
+    local outer,inner=K.pill(U.wallet,offset(18,y),offset(228,42))
+    local disc=create("Frame",U.wallet,{Position=offset(0,y-3),Size=offset(48,48),BackgroundColor3=hex(badge),ZIndex=2})
+    finish(disc,badge,999)
+    icon(disc,iconName,.14,.14,.72,.72).ZIndex=3
+    local value=label(inner,"0",.17,.06,.55,.88,tint)
+    value.TextXAlignment=Enum.TextXAlignment.Left
+    local rate=label(inner,"",.7,.2,.28,.6,"d7e3ff")
+    rate.TextXAlignment=Enum.TextXAlignment.Right
+    rate.UIStroke.Thickness=1.6
+    return value,rate,outer
+end
+local cashValue,cashRate,cashPill=wallet(2,"CashIcon","62d64a","9dff6e")
+local speedValue,speedRate=wallet(50,"Speed","2fb6ff","8df3ff")
+U.cash=cashValue
+local function float(pill,text,tint)
+    if U.reduced then return end
+    local t=label(U.wallet,text,0,0,1,1,tint)
+    t.Size=offset(150,26)
+    t.Position=offset(pill.Position.X.Offset+70,pill.Position.Y.Offset-6)
+    t.ZIndex=4
+    t.TextXAlignment=Enum.TextXAlignment.Left
+    tween(t,.75,{Position=t.Position-offset(0,34)})
+    task.delay(.45,function()
+        tween(t,.3,{TextTransparency=1})
+        tween(t.UIStroke,.3,{Transparency=1})
+    end)
+    game.Debris:AddItem(t,.8)
+end
+local lastIncome=0
+local setCash=K.counter(cashValue,function(v) return "$"..N.fmt(type(v)=="number" and math.floor(v) or v) end,function(rise)
+    -- Passive income ticks every second; only sales, claims and rewards float.
+    if rise>lastIncome*1.6+1 then float(cashPill,"+$"..N.fmt(math.floor(rise)),"9dff6e") end
+end)
+local setSpeed=K.counter(speedValue,function(v) return N.fmt(type(v)=="number" and math.floor(v) or v) end)
 local function attr(k) return p:GetAttribute(k) end
 local function studs(card)
     local pattern=icon(card,"Studs",.01,.01,.98,.98)
@@ -140,6 +169,8 @@ local function counters()
     local speed=attr("Speed") or "0"
     local goal=C.target(speed)
     U.speed.Text=N.fmt(speed).." / "..N.fmt(goal).."  Speed"
+    setSpeed(speed)
+    speedRate.Text="Speed"
     if changing then return end
     if currentGoal and currentGoal~=goal then
         changing=true
@@ -197,9 +228,9 @@ local function hotbar()
         local a=bag[at]
         if danger then a={attr("Carry") or 1,attr("Variant") or 1} end
         local chosen=danger or at==(attr("Selected") or 0)
-        local tile=button(dock,"Slot"..i,chosen and "464560" or "262333",offset(i*stride+3,0),offset(stride-7,77),function() U.select(at) end)
-        tile.BackgroundTransparency=chosen and .06 or .32
-        tile.UIStroke.Color=hex(danger and "ff354e" or chosen and "ffe457" or "161125")
+        local tile=button(dock,"Slot"..i,chosen and "3d3752" or "2b2638",offset(i*stride+3,0),offset(stride-7,77),function() U.select(at) end)
+        tile.BackgroundTransparency=chosen and 0 or .12
+        tile.UIStroke.Color=hex(danger and "ff354e" or chosen and "9fe26f" or "1c1730")
         tile.UIStroke.Thickness=chosen and 4 or 2
         if chosen then tile.UIScale.Scale=.88 tween(tile.UIScale,.18,{Scale=1.06}) end
         if a or i==0 then
@@ -383,84 +414,6 @@ local function shop(f,w,h,trail)
     end
     f.CanvasPosition=Vector2.new(math.max(0,unlocked-1)*width*sizing.Scale,0)
 end
-local function index(f,w)
-    local found,variants,claims=read("Found"),read("Variants"),read("Claims")
-    local sections={}
-    local top=7
-    local maxColumns=math.max(2,math.floor((w-26)/158))
-    for zone,z in C.Zones do
-        local columns=math.min(maxColumns,#z.animals)
-        local extra=170*(math.ceil(#z.animals/columns)-1)
-        sections[zone]={y=top,columns=columns,height=304+extra}
-        top+=304+extra
-    end
-    local function draw(f,zone,section)
-        local z=C.Zones[zone]
-        local y=0
-        local count=0
-        local width=math.floor((w-26)/section.columns)
-        local header=tile(f,z.color,9,y,w-30,54)
-        local tree=R.Library[z.art]:Clone()
-        for _,v in tree:GetDescendants() do
-            if v:IsA("BasePart") and v.Color.G>=v.Color.R*.86 then v.Color=hex(z.color) end
-        end
-        local view=portrait(header,tree,false)
-        view.Size=scale(.16,1.22)
-        view.Position=scale(-.012,-.11)
-        for i,id in z.animals do
-            local spec=C.Animals[id]
-            local known=found[tostring(id)]
-            if known then count+=1 end
-            local card=tile(f,known and C.Colors[spec[4]] or "655781",10+(i-1)%section.columns*width,y+66+170*math.floor((i-1)/section.columns),width-10,161)
-            if not f.Parent then return end
-            local pet=petView(card,id)
-            if not known then pet.ImageColor3=hex("221635") label(card,"?",.34,.27,.32,.32,"ffffff") end
-            label(card,known and spec[2] or "???",.02,.01,.96,.16)
-            label(card,C.Tiers[spec[4]],.02,.685,.96,.14,C.Colors[spec[4]])
-            local badges={}
-            for j=2,#C.Mutations do
-                if variants["a"..id.."m"..j] then table.insert(badges,C.Mutations[j][1]) end
-            end
-            label(card,not known and "Undiscovered" or #badges>0 and table.concat(badges," • ") or "$"..N.fmt(spec[3]).."/s",.025,.84,.95,.135,"a7ff62")
-        end
-        label(header,z.name,.15,.08,.51,.84)
-        label(header,count.." / "..#z.animals.." found",.69,.13,.28,.74,"ffef5c")
-        for i,reward in C.Rewards do
-            if reward.zone~=zone then continue end
-            local complete=C.eligible(reward,found)
-            local done=claims[reward.key]
-            local stride=math.floor((w-26)/3)
-            local btn=button(f,"Reward"..i,done and "4fb9ec" or complete and "76ef41" or "827199",offset(10+(i-1)%3*stride,section.height-65),offset(stride-11,49),function()
-                if not done and complete then signal:FireServer("Claim",i) end
-            end)
-            icon(btn,done and "Accept" or complete and "BlueGift" or "LockClosed",.015,.08,.22,.84)
-            label(btn,reward.name,.23,.02,.75,.43)
-            label(btn,done and "Claimed" or "$"..N.fmt(reward.cash).."  +"..N.fmt(reward.speed).." Speed",.23,.46,.75,.5,"fff071")
-        end
-    end
-    local function visible()
-        local start=f.CanvasPosition.Y/sizing.Scale
-        local bottom=start+f.AbsoluteSize.Y/sizing.Scale
-        for zone,section in sections do
-            if section.y<=bottom+90 and section.y+section.height>=start-90 then
-                if section.panel then continue end
-                local holder=create("Frame",f,{Name="Zone_"..C.Zones[zone].id,BackgroundTransparency=1,
-                    Position=offset(0,section.y),Size=offset(w,section.height)})
-                section.panel=holder
-                task.defer(function()
-                    if holder.Parent then draw(holder,zone,section) end
-                end)
-            elseif section.panel then
-                section.panel:Destroy()
-                section.panel=nil
-            end
-        end
-    end
-    f:GetPropertyChangedSignal("CanvasPosition"):Connect(visible)
-    f:GetPropertyChangedSignal("AbsoluteSize"):Connect(visible)
-    visible()
-    return top+3
-end
 local function limited(f,w,y)
     local found,claims=read("Found"),read("Claims")
     for i,r in C.Rewards do
@@ -482,6 +435,195 @@ local function limited(f,w,y)
         y+=150
     end
     f.CanvasSize=offset(0,y)
+end
+-- Index (playtest stage 3): collection progress on the frame, biome tabs, compact
+-- cards (rarity colour, shimmer from Rare) and a selected-pet panel with a turning
+-- model, rarity badge, stats and variant dots. Zone rewards sit under the grid.
+local Run=game:GetService("RunService")
+local function index(field,cw,ch,f)
+    local found,variants,claims=read("Found"),read("Variants"),read("Claims")
+    local panel=field.Parent
+    local total,known=0,0
+    local counts={}
+    for zone,z in C.Zones do
+        local c=0
+        for _,id in z.animals do
+            total+=1
+            if found[tostring(id)] then c+=1 known+=1 end
+        end
+        counts[zone]=c
+    end
+    -- Collection progress bar on the frame header.
+    local barW=math.floor(panel.Size.X.Offset*.3)
+    local _,track=K.pill(panel,UDim2.new(.5,-barW/2-40,0,15),offset(barW,34))
+    local fillBar=create("Frame",track,{Size=scale(total>0 and known/total or 0,1),BackgroundColor3=K.active,BorderSizePixel=0})
+    K.corner(fillBar,999)
+    label(track,known.." / "..total.." found",.05,.08,.9,.84)
+    local hasEvent=false
+    for _,r in C.Rewards do if r.zone==0 then hasEvent=true break end end
+    local zone=U.indexZone or 1
+    if zone==0 and not hasEvent then zone=1 end
+    U.indexZone=zone
+    local detailW=math.clamp(math.floor(cw*.3),220,270)
+    local leftW=cw-detailW-24
+    -- Biome tab bar.
+    local _,bar=K.pill(field,offset(8,8),offset(leftW,48))
+    local tabs=create("ScrollingFrame",bar,{Size=scale(1,1),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=0,
+        ScrollingDirection=Enum.ScrollingDirection.X,CanvasSize=offset(0,0)})
+    local x=4
+    local function tab(id,text,active,tint)
+        local wTab=math.max(112,#text*8+26)
+        local b=button(tabs,"Tab"..id,active and "9fe26f" or tint or "26304f",offset(x,4),offset(wTab,34),function()
+            U.indexZone=id
+            U.indexPet=nil
+            U.open("Index",nil)
+        end)
+        if not active then b.UIStroke.Transparency=1 end
+        label(b,text,.06,.12,.88,.76)
+        x+=wTab+4
+        return b
+    end
+    local focus=0
+    for id,z in C.Zones do
+        tab(id,z.name.."  "..counts[id].."/"..#z.animals,id==zone)
+        if id==zone then focus=x end
+    end
+    if hasEvent then tab(0,"Limited",zone==0,"8a3fbf") end
+    tabs.CanvasSize=offset(x+4,0)
+    tabs.CanvasPosition=Vector2.new(math.max(0,focus-leftW*.6)*sizing.Scale,0)
+    f.Position=offset(8,62)
+    f.Size=offset(leftW,ch-70)
+    f.ScrollingDirection=Enum.ScrollingDirection.Y
+    -- Selected pet panel.
+    local detail=create("Frame",field,{Name="Detail",Position=offset(leftW+16,8),Size=offset(detailW,ch-16),BorderSizePixel=0})
+    local spin
+    local function show(id)
+        if spin then spin:Disconnect() spin=nil end
+        detail:ClearAllChildren()
+        if not id then
+            finish(detail,"3a3352",16)
+            label(detail,zone==0 and "Limited pets" or "Pick a card",.08,.42,.84,.08,"d7d0f0")
+            return
+        end
+        local spec=C.Animals[id]
+        local isKnown=found[tostring(id)]
+        local tint=isKnown and C.Colors[spec[4]] or "3a3352"
+        finish(detail,tint,16)
+        K.pattern(detail,icons:GetAttribute("Studs"),.8,32)
+        if isKnown and spec[4]>=3 then K.shimmer(detail,.32,.3) end
+        label(detail,isKnown and spec[2] or "???",.05,.02,.9,.09)
+        local badge=create("Frame",detail,{Position=scale(.28,.115),Size=scale(.44,.055),BackgroundColor3=K.white,BorderSizePixel=0})
+        K.corner(badge,999)
+        K.stroke(badge,K.ink,2.5)
+        label(badge,isKnown and C.Tiers[spec[4]] or "Undiscovered",.06,.08,.88,.84,isKnown and C.Colors[spec[4]] or "b8b0d8")
+        if isKnown and spec[4]>=4 then K.shimmer(badge,.6,.5) end
+        local stage=create("Frame",detail,{Position=scale(.05,.185),Size=scale(.9,.42),BackgroundColor3=K.ink,BackgroundTransparency=.55,BorderSizePixel=0})
+        K.corner(stage,14)
+        local model=require(R.Content.Models).clone(spec[1],true)
+        local view=portrait(stage,model,false)
+        view.Size=scale(1,1)
+        view.Position=scale(0,0)
+        if not isKnown then
+            view.ImageColor3=hex("1c1730")
+            label(stage,"?",.38,.3,.24,.4)
+        else
+            local base=model:GetPivot()
+            local center=model:GetBoundingBox().Position
+            spin=Run.RenderStepped:Connect(function()
+                if not stage.Parent then spin:Disconnect() return end
+                local a=os.clock()*.8
+                model:PivotTo(CFrame.new(center)*CFrame.Angles(0,a,0)*CFrame.new(-center)*base)
+            end)
+        end
+        local stats=create("Frame",detail,{Position=scale(.05,.63),Size=scale(.9,.22),BackgroundColor3=K.ink,BackgroundTransparency=.35,BorderSizePixel=0})
+        K.corner(stats,12)
+        local home=C.Zones[1].name
+        for _,zz in C.Zones do if table.find(zz.animals,id) then home=zz.name end end
+        local owned=0
+        for j=2,#C.Mutations do if variants["a"..id.."m"..j] then owned+=1 end end
+        local rows=isKnown and {{"Income","$"..N.fmt(spec[3]).."/s","9dff6e"},{"Biome",home,"ffffff"},{"Variants",owned.." / "..(#C.Mutations-1),"ffef5c"}}
+            or {{"Biome",home,"ffffff"},{"Hint","Drill eggs there","d7d0f0"}}
+        for r,row in rows do
+            local y=.06+(r-1)*.31
+            local k=label(stats,row[1],.06,y,.4,.26,"cfc8ea")
+            k.TextXAlignment=Enum.TextXAlignment.Left
+            local v=label(stats,row[2],.42,y,.52,.26,row[3])
+            v.TextXAlignment=Enum.TextXAlignment.Right
+        end
+        -- Variant dots: lit when that mutation was ever found.
+        local count=#C.Mutations-1
+        local step=1/count
+        for j=2,#C.Mutations do
+            local m=C.Mutations[j]
+            local lit=variants["a"..id.."m"..j]
+            local dot=create("Frame",detail,{AnchorPoint=Vector2.new(.5,.5),Position=scale(.08+(j-2)*step*.84+step*.42,.91),
+                Size=offset(20,20),BackgroundColor3=lit and hex(m[3]) or hex("2b2638"),BorderSizePixel=0})
+            K.corner(dot,999)
+            K.stroke(dot,K.ink,2)
+            if lit and j==5 then K.rainbow(create("UIGradient",dot,{})) end
+        end
+        label(detail,owned>0 and "Variants found" or "No variants yet",.05,.945,.9,.045,"e8e2ff")
+    end
+    if zone==0 then
+        show(nil)
+        limited(f,leftW,8)
+        return
+    end
+    -- Card grid.
+    local z=C.Zones[zone]
+    local columns=math.max(2,math.floor((leftW-8)/112))
+    local cardW=math.floor((leftW-8)/columns)
+    local cardH=math.floor(cardW*1.16)
+    local cards={}
+    local function select(id)
+        U.indexPet=id
+        for cid,card in cards do
+            card.UIStroke.Color=cid==id and K.white or K.ink
+            card.UIStroke.Thickness=cid==id and 4 or 3
+        end
+        show(id)
+    end
+    for i,id in z.animals do
+        local spec=C.Animals[id]
+        local isKnown=found[tostring(id)]
+        local card=button(f,"Card"..id,isKnown and C.Colors[spec[4]] or "2b2638",
+            offset(4+(i-1)%columns*cardW,4+math.floor((i-1)/columns)*(cardH+6)),offset(cardW-8,cardH),function() select(id) end)
+        cards[id]=card
+        if isKnown then
+            K.pattern(card,icons:GetAttribute("Studs"),.84,26)
+            if spec[4]>=3 then K.shimmer(card,.38,.45) end
+        end
+        local pet=petView(card,id)
+        pet.Size=scale(.92,.6)
+        pet.Position=scale(.04,.05)
+        if not isKnown then
+            pet.ImageColor3=hex("1c1730")
+            label(card,"?",.36,.2,.28,.3,"b8b0d8")
+        end
+        label(card,isKnown and spec[2] or "???",.04,.66,.92,.17)
+        label(card,isKnown and C.Tiers[spec[4]] or "Locked",.06,.83,.88,.13,isKnown and "ffffff" or "8d84ad").UIStroke.Thickness=1.6
+    end
+    local y=8+math.ceil(#z.animals/columns)*(cardH+6)
+    -- Zone rewards.
+    local stride=math.floor((leftW-8)/3)
+    for i,reward in C.Rewards do
+        if reward.zone~=zone then continue end
+        local complete=C.eligible(reward,found)
+        local done=claims[reward.key]
+        local slot=0
+        for j=1,i-1 do if C.Rewards[j].zone==zone then slot+=1 end end
+        local btn=button(f,"Reward"..i,done and "4fb9ec" or complete and "76ef41" or "4b4560",offset(4+slot*stride,y),offset(stride-8,52),function()
+            if not done and complete then signal:FireServer("Claim",i) end
+        end)
+        icon(btn,done and "Accept" or complete and "BlueGift" or "LockClosed",.03,.12,.22,.76)
+        label(btn,reward.name,.26,.04,.72,.44)
+        label(btn,done and "Claimed" or "$"..N.fmt(reward.cash).."  +"..N.fmt(reward.speed),.26,.48,.72,.44,"fff071")
+        if complete and not done then K.shimmer(btn,.5,.7) end
+    end
+    f.CanvasSize=offset(0,y+64)
+    local chosen=U.indexPet
+    if not chosen or not table.find(z.animals,chosen) then chosen=z.animals[1] end
+    select(chosen)
 end
 -- Client SurfaceGuis keep the button clickable and follow streamed boards.
 local boards={}
@@ -651,7 +793,7 @@ function U.discover(id)
         game.Debris:AddItem(toast,.46)
     end)
 end
-local titles={Pack="My Ranch",Shop="Drill Shop",Trails="Trail Shop",Ranch="My Ranch",Index="Animal Index",Runes="Choose a Rune",Premium="Premium"}
+local titles={Pack="Ranch",Shop="Drill Shop",Trails="Trail Shop",Ranch="Ranch",Index="Index",Runes="Choose a Rune",Premium="Premium"}
 function U.open(mode,keep)
     if not attr("Tier") then return end
     local isRanch=mode=="Ranch" or mode=="Pack"
@@ -662,33 +804,54 @@ function U.open(mode,keep)
     overlay.Visible=true
     local w=math.floor(math.min(canvas.Size.X.Offset-40,mode=="Runes" and 745 or 890))
     local h=math.floor(math.min(canvas.Size.Y.Offset-40,(mode=="Index" or isRanch) and 575 or 461))
+    -- Framed window: accent frame with a texture, a dark patterned field, the title
+    -- on the frame, a money pill and a glossy close button on the corner.
+    local accent=K.accents[mode] or "26baff"
     local panel=create("Frame",overlay,{AnchorPoint=Vector2.new(.5,.5),Position=scale(.5,keep and .5 or .55),Size=offset(w,h)})
-    finish(panel,"322852",18)
-    if not keep then tween(panel,.19,{Position=scale(.5,.5)}) end
-    local banner=tile(panel,mode=="Runes" and "bd60ff" or mode=="Shop" and "ff9427" or "26baff",0,0,w,64)
-    icon(banner,mode=="Runes" and "Star" or mode=="Shop" and "Power" or mode=="Trails" and "Trail" or "Pets",0,.04,.1,.92)
-    label(banner,titles[mode],.11,.1,.49,.8).TextXAlignment=Enum.TextXAlignment.Left
-    U.title=label(banner,"$"..N.fmt(attr("Cash") or "0"),.615,.18,.27,.64,"a4ff57")
-    local close=button(banner,"Close","ff4a59",UDim2.new(1,-60,0,6),offset(52,52),U.close)
-    label(close,"X",.08,.04,.84,.88)
-    local f=create("ScrollingFrame",panel,{Position=offset(3,68),Size=offset(w-6,h-72),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=8,CanvasSize=offset(0,0),ScrollBarImageColor3=hex("ffc647")})
+    finish(panel,accent,22)
+    K.pattern(panel,icons:GetAttribute("Studs"),.82,40)
+    if not keep then
+        tween(panel,.19,{Position=scale(.5,.5)})
+        local pop=create("UIScale",panel,{Scale=.92})
+        TS:Create(pop,TweenInfo.new(.24,Enum.EasingStyle.Back),{Scale=1}):Play()
+    end
+    local title=label(panel,titles[mode],0,0,1,1)
+    title.Position=offset(18,6)
+    title.Size=offset(math.floor(w*.42),50)
+    title.TextXAlignment=Enum.TextXAlignment.Left
+    title.UIStroke.Thickness=3.4
+    local _,money=K.pill(panel,UDim2.new(1,-268,0,13),offset(196,38))
+    U.title=label(money,"$"..N.fmt(attr("Cash") or "0"),.06,.1,.88,.8,"a4ff57")
+    local close=button(panel,"Close","ee4a5c",UDim2.new(1,-50,0,-14),offset(60,60),U.close)
+    close.Rotation=4
+    label(close,"X",.18,.12,.64,.72)
+    local cw,ch=w-24,h-74
+    local field=create("Frame",panel,{Name="Field",Position=offset(12,62),Size=offset(cw,ch),BorderSizePixel=0,
+        BackgroundColor3=hex(accent):Lerp(K.ink,.8)})
+    K.corner(field,16)
+    K.stroke(field,K.ink,3)
+    K.pattern(field,icons:GetAttribute("Studs"),.93,28)
+    local f=create("ScrollingFrame",field,{Position=offset(3,3),Size=offset(cw-6,ch-6),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=8,CanvasSize=offset(0,0),ScrollBarImageColor3=hex(accent)})
     U.scroll=f
-    if mode=="Runes" then runes(f,w-6,h-72)
+    if mode=="Runes" then runes(f,cw-6,ch-6)
     elseif isRanch then
-        local stride=math.floor((w-20)/2)
-        f.Position=offset(3,126)
-        f.Size=offset(w-6,h-131)
+        -- Navy tab bar with the active tab in pastel green.
+        local _,bar=K.pill(field,offset(8,8),offset(cw-16,50))
+        local stride=math.floor((cw-28)/2)
         for i,k in {"Ranch","Pack"} do
-            local tab=button(panel,k,k==mode and "ffb22c" or "7564ac",offset(12+(i-1)*stride,75),offset(stride-10,42),function() U.open(k) end)
             local names={"Placed  "..#read("Owned").."/"..C.RanchSlots[attr("Ranch")],"Pack  "..#read("Bag").."/"..C.BagLimit}
-            label(tab,names[i],.04,.08,.92,.84)
+            local tab=button(bar,k,k==mode and "9fe26f" or "26304f",offset(4+(i-1)*stride,3),offset(stride-4,36),function() U.open(k) end)
+            if k~=mode then tab.UIStroke.Transparency=1 end
+            label(tab,names[i],.04,.1,.92,.8)
         end
-        roster(f,w-6,mode=="Ranch")
+        f.Position=offset(3,62)
+        f.Size=offset(cw-6,ch-66)
+        roster(f,cw-6,mode=="Ranch")
     elseif mode=="Premium" then
         icon(f,"BlueGift",.32,.08,.36,.52)
         label(f,"Coming soon",.08,.64,.84,.18,"ffed64")
-    elseif mode=="Index" then limited(f,w-6,index(f,w-6))
-    else shop(f,w-6,h-72,mode=="Trails") end
+    elseif mode=="Index" then index(field,cw,ch,f)
+    else shop(f,cw-6,ch-6,mode=="Trails") end
     if keep then f.CanvasPosition=keep end
 end
 for i,data in {{"Index","Index","bd63ff"},{"Ranch","House","32ccff"},{"Premium","BlueGift","ffae35"},{"Slow","Speed","ff8051"},{"Runes","Star","ffae35"}} do
@@ -721,7 +884,9 @@ label(fx,"FX Full",.04,.04,.92,.92)
 local function money()
     for _,update in drillButtons do update() end
     local cash="$"..N.fmt(attr("Cash") or "0")
-    U.cash.Text=cash.."   +"..N.fmt(attr("Income") or "0").."/s"
+    lastIncome=tonumber(attr("Income") or "0") or 0
+    setCash(attr("Cash") or "0")
+    cashRate.Text="+"..N.fmt(attr("Income") or "0").."/s"
     if U.title then U.title.Text=cash end
 end
 for _,k in {"Cash","Income"} do p:GetAttributeChangedSignal(k):Connect(money) end
