@@ -9,6 +9,8 @@
 
 ## Implemented
 
+- Playtest stage 3, completion (2026-12-19): rarity shimmer on shop, rune, ranch and pack cards, Rare+ hotbar slots and the discovery toast. Shops show the gain against the equipped item (damage multiplier, trail % difference), a NEXT badge, shimmering affordable buy buttons, grey locked prices for drills and trails, and page arrows. The objective hint and toasts are navy pills that size to their text and pop on change. Upgrade signs name the gain (slots, Speed per step). Ranch upgrades play a fence bounce wave from the gate, grow the lanterns and bushes in and raise a level plate; no camera move.
+
 - Playtest stage 3, reference UI (2026-12-19): new ReplicatedStorage.UiKit in the style of the developer's HUD reference (glossy surfaces with a darker lip, navy pills, accent window frame over a dark patterned field, glossy close button, pastel green active tabs, rarity shimmer, counting numbers). All Interface buttons and panels use it. Money and Speed are permanent bottom-left pills with counting values and a floating "+$" for non-income gains. New Index: collection progress on the frame, biome tabs, compact rarity cards with shimmer from Rare, a selected-pet panel (turning model, rarity badge, income, biome, variant dots) and zone rewards under the grid.
 
 - Playtest stage 2, reference loop (2026-12-19): nests removed (EggArt keeps an invisible Foot; 99 placed deposits lowered to the ground, 5805 nest parts deleted). Egg auras scale with rarity (Common: theme wisps only; ring from Uncommon, bubbles and shockwave from Rare, vortex from Epic, one orb per tier above Uncommon). Drill contact squashes the egg mesh; crits add an orange flare, burst, sound, FOV punch and a CRIT number. Hatchlings pop up, hover and land over C.HatchLock (1.75 s) with server-side pickup lock, a rarity glow behind Rare+ pets and a small fading local tag (rarity, size, mutation); the screen-wide size and mutation banners are gone. The neon bar from drill tip to egg is replaced by a contact glow with a light and sparks thrown back toward the drill. Extraction flash (F.secured), stronger purchase feedback, and a compact world pickup badge ([E]/[Q] with countdown) replace the old plate on keyboard; touch keeps its buttons.
@@ -33,6 +35,8 @@
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- Playtest stage 3 completion: Studio Play captures show the hint pill, Trail Shop (NEXT badge, gain chips, arrows, shimmer) and the Index with rendered pet models and a fitted turning detail model. The ranch upgrade animation ran without errors (triggered client-side; a real purchase was not made). No console errors. Mirrors verified by size, saved locally.
 
 - Playtest stage 3: Studio Play opened Index (empty and with client-faked finds), Drill Shop, Ranch and Trails without console errors; captures show the new frame, tabs, cards, shimmer, detail panel and wallet. Pet and drill ViewportFrames render empty in Studio captures, so models in cards are unverified by image. Mirrors byte-identical, saved locally.
 

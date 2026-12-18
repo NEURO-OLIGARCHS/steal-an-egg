@@ -1326,8 +1326,67 @@ function F.upgrade(player,kind,slot)
     burst(center+V(0,2,0),"ffda35",33)
     halo(center-V(0,ranch and 0 or 2.5,0),V(0,1,0),V(1,0,0),ranch and 14 or 8,hex("ffda35"),.6,true)
     if player==p then F.sound("win",.12,1.12) end
-    -- Ranch upgrades apply instantly without camera moves or rising decor.
-    if ranch then return end
+    if ranch then
+        -- Ranch upgrade (playtest stage 3): the new fence colour sweeps out from the
+        -- gate as a bounce wave, lanterns and bushes grow in, and a level plate rises.
+        task.wait(.05)
+        local level=pen.RanchBoard:GetAttribute("Level") or 1
+        local plate=part(center+V(0,7,0),"ffffff")
+        plate.Transparency=1
+        local gui=Instance.new("BillboardGui",plate)
+        gui.Size=UDim2.fromOffset(260,74)
+        gui.LightInfluence=0
+        gui.MaxDistance=140
+        for i,line in {{"RANCH LV "..level,"ffe27a",0,.6},{(C.RanchSlots[level] or 0).." pet slots","9fe26f",.58,.42}} do
+            local t=Instance.new("TextLabel",gui)
+            t.BackgroundTransparency=1
+            t.Position=UDim2.fromScale(0,line[3])
+            t.Size=UDim2.fromScale(1,line[4])
+            t.Font=Enum.Font.FredokaOne
+            t.TextScaled=true
+            t.Text=line[1]
+            t.TextColor3=hex(line[2])
+            local s=Instance.new("UIStroke",t)
+            s.Thickness=3
+            s.Color=hex("1c1730")
+            task.delay(2,function() tween(t,.4,{TextTransparency=1}) tween(s,.4,{Transparency=1}) end)
+        end
+        local pop=Instance.new("UIScale",gui:FindFirstChildOfClass("TextLabel"))
+        pop.Scale=.3
+        TS:Create(pop,TweenInfo.new(.35,Enum.EasingStyle.Back),{Scale=1}):Play()
+        tween(plate,2.4,{Position=plate.Position+V(0,3,0)})
+        Debris:AddItem(plate,2.5)
+        if F.reduced then return end
+        local parts={}
+        for _,v in pen:GetChildren() do
+            if v.Name=="Rail" or v.Name=="Trim" or v.Name=="Cap" then table.insert(parts,v)
+            elseif v.Name=="fence1" then
+                for _,q in v:GetChildren() do if q:IsA("BasePart") then table.insert(parts,q) end end
+            end
+        end
+        for n,v in parts do
+            local cf=v.CFrame
+            task.delay((cf.Position-center).Magnitude*.011,function()
+                if not v.Parent then return end
+                v.CFrame=cf+V(0,1.3,0)
+                TS:Create(v,TweenInfo.new(.45,Enum.EasingStyle.Bounce),{CFrame=cf}):Play()
+                if n%9==0 then burst(cf.Position+V(0,1.6,0),"ffe27a",4) end
+            end)
+        end
+        local decor=pen:FindFirstChild("Decor")
+        if decor then
+            for _,v in decor:GetDescendants() do
+                if v:IsA("BasePart") and v.Name~="Power" then
+                    local cf=v.CFrame
+                    v.CFrame=cf-V(0,3,0)
+                    task.delay(.15+(cf.Position-center).Magnitude*.013,function()
+                        if v.Parent then TS:Create(v,TweenInfo.new(.5,Enum.EasingStyle.Back),{CFrame=cf}):Play() end
+                    end)
+                end
+            end
+        end
+        return
+    end
     if not mill and player==p and not F.reduced and not F.zooming then
         -- Drill and trail purchases: a short punch so the new tool reads as a step up.
         local cam=workspace.CurrentCamera
