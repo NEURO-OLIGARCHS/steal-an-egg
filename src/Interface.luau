@@ -701,8 +701,8 @@ local function mount(face)
         local tier=label(sign,"",.05,.323,.9,.205,"94ff44")
         tier.UIStroke.Thickness=7
         local buy=button(sign,"Buy","82ff23",scale(.09,.595),scale(.82,.343),function()
-            if attr("Pen")~=face:GetAttribute("Slot") then U.message("Visit your own ranch to upgrade") return end
-            if face:GetAttribute("Locked") then signal:FireServer("OpenMill",1) return end
+            -- The pen folder is the source of truth; the board's Slot attribute can be stale in the saved place.
+            if tostring(attr("Pen"))~=face.Parent.Name then U.message("Visit your own ranch to upgrade") return end
             local level=face:GetAttribute("Level")
             if level and level<limit then signal:FireServer(kind,level+1) end
         end)
@@ -710,22 +710,12 @@ local function mount(face)
         studs(buy)
         local price=label(buy,"",.05,.035,.9,.93)
         price.UIStroke.Thickness=9
-        table.insert(record,{sign,tier,buy,price,top})
+        table.insert(record,{sign,tier,buy,price})
     end
     local function refreshBoard()
         local level=face:GetAttribute("Level") or 1
         local max=level>=limit
-        if face:GetAttribute("Locked") then
-            for _,row in record do
-                row[5].Text="Unlock Treadmill"
-                row[2].Text="Train Speed to outrun guardians"
-                row[3].BackgroundColor3=hex("ffcf44")
-                row[4].Text="$"..N.fmt(C.MillUnlock)
-            end
-            return
-        end
         for _,row in record do
-            row[5].Text=title
             -- Name the gain, not just the level: slots for the ranch, Speed per step for the mill.
             local function worth(l) return ranch and C.RanchSlots[l].." slots" or "+"..N.fmt(C.training(l,attr("Trail") or 0)).." Speed" end
             row[2].Text=max and "Lv "..level.."  •  "..worth(level) or worth(level).."  →  "..worth(level+1)
@@ -734,12 +724,10 @@ local function mount(face)
         end
     end
     local conn=face:GetAttributeChangedSignal("Level"):Connect(refreshBoard)
-    local lockConn=face:GetAttributeChangedSignal("Locked"):Connect(refreshBoard)
     refreshBoard()
     face.AncestryChanged:Connect(function()
         if face:IsDescendantOf(workspace) then return end
         conn:Disconnect()
-        lockConn:Disconnect()
         for _,row in record do row[1]:Destroy() end
         boards[face]=nil
     end)

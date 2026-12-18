@@ -73,17 +73,14 @@ C.Grace=3
 -- A fresh hatchling hops, hovers and lands; it cannot be picked up meanwhile.
 C.HatchLock=1.75
 C.Chase={margin=1.05,near=14,pull=.012,cap=.3,lead=.25,shadow=3,catchLock=3,stun=.6,returnBoost=2.2}
--- Playtest stage 5: first-session guide. New profiles start with a locked treadmill and step 1; older
--- profiles skip the guide. Steps advance on the server from real actions (see Ranch tutorial()).
-C.MillUnlock="25"
+-- Playtest stage 5: first-session guide. New profiles start at step 1; older profiles skip the guide.
+-- Steps advance on the server from real actions (see Ranch tutorial()).
 C.Tutorial={firstChase=.8,intro=7,steps={
     {"Find","Cross the red line and find an egg"},
     {"Crack","Hold your drill on the egg to crack it"},
     {"Pick","Pick up the pet that hatched"},
     {"Run","RUN! Cross the red line before the guardian catches you"},
     {"Place","Take it home and place it on your ranch"},
-    {"Earn","Pets earn cash. Save $25"},
-    {"Unlock","Unlock the treadmill at your ranch"},
     {"Train","Run on the treadmill: Speed lets you outrun stronger guardians"},
     {"Drill","Buy the Surge drill in the Drill Shop: stronger drills crack rarer eggs"},
     {"Explore","Trails boost training. Index tracks every pet you find"},

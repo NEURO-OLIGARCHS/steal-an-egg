@@ -71,10 +71,9 @@ function Style.sample(m,now)
     local t=math.clamp((now-m:GetAttribute("Depart"))/m:GetAttribute("Span"),0,1)
     return m:GetAttribute("From"):Lerp(dest,t*t*(3-2*t)),4*t*(1-t)
 end
-function Style.apply(pen,tier,mill,trail,locked)
+function Style.apply(pen,tier,mill,trail)
     pen.RanchBoard:SetAttribute("Level",tier)
     pen.MillBoard:SetAttribute("Level",mill)
-    pen.MillBoard:SetAttribute("Locked",locked or nil)
     local color=hex(palette[tier])
     local decoration=Instance.new("Model")
     decoration.Name="Decor"
@@ -120,33 +119,11 @@ function Style.apply(pen,tier,mill,trail,locked)
         if part.Name=="Part" then part.Color=machine
         elseif part.Name=="Stripe" then part.Color=machine:Lerp(hex("19ba32"),.36) end
     end
-    local belt=pen.Mill.Belt
-    if locked then
-        -- Playtest stage 5: the treadmill starts closed behind a solid glowing barrier with a padlock.
-        local wall=trim("MillBarrier",belt.Size*V(1.04,0,1.03)+V(0,3.4,0),belt.CFrame*CF(0,2.3,0),hex("ffcf3a"))
-        wall.Material=Enum.Material.ForceField
-        wall.Transparency=.35
-        wall.CanCollide=true
-        wall.TopSurface=Enum.SurfaceType.Smooth
-        for side=-1,1,2 do
-            local bar=trim("MillBarrier",V(.5,.5,12.6),belt.CFrame*CF(0,1.4,0)*CFrame.Angles(0,side*.5,0),hex("2b2440"))
-            bar.TopSurface=Enum.SurfaceType.Smooth
-            for k=-2,2 do
-                trim("MillBarrier",V(.54,.54,1.1),belt.CFrame*CF(0,1.4,0)*CFrame.Angles(0,side*.5,0)*CF(0,0,k*2.5),hex("ffd23f")).Material=Enum.Material.Neon
-            end
-        end
-        local lock=belt.CFrame*CF(0,5.6,0)
-        trim("Padlock",V(2.2,1.9,.7),lock,hex("ffc93a")).Material=Enum.Material.SmoothPlastic
-        trim("Padlock",V(.5,.5,.76),lock*CF(0,.1,0),hex("2b2440"))
-        for side=-1,1,2 do trim("Padlock",V(.32,1.3,.32),lock*CF(side*.72,1.4,0),hex("d6dbe6")).Material=Enum.Material.Metal end
-        trim("Padlock",V(1.76,.32,.32),lock*CF(0,2.05,0),hex("d6dbe6")).Material=Enum.Material.Metal
-    else
-        for i=1,mill do
-            local cf=CF(belt.Position+V(-2.28+(i-1)*.41,4.28,-3.75))
-            trim("Power",V(.29,.34,.68),cf,machine).Material=Enum.Material.Neon
-        end
+    for i=1,mill do
+        local cf=CF(pen.Mill.Belt.Position+V(-2.28+(i-1)*.41,4.28,-3.75))
+        trim("Power",V(.29,.34,.68),cf,machine).Material=Enum.Material.Neon
     end
-    pen.Training.Sign.Title.Text=locked and "LOCKED  •  $"..N.fmt(C.MillUnlock) or "Lv. "..mill.."   +"..N.fmt(C.training(mill,trail or 0)).." Speed"
+    pen.Training.Sign.Title.Text="Lv. "..mill.."   +"..N.fmt(C.training(mill,trail or 0)).." Speed"
     if pen:FindFirstChild("Decor") then pen.Decor:Destroy() end
     decoration.Parent=pen
 end

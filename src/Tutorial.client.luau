@@ -208,7 +208,6 @@ local badges={
         return t<#C.Trails and C.cost("Trail",t+1)
     end},
     Mill={badge(pen:WaitForChild("MillBoard"),V(0,4.4,0)),function()
-        if attr("MillOpen")==false then return C.MillUnlock end
         local m=attr("Mill")
         return m<#C.Economy and C.cost("Mill",m+1)
     end},

@@ -50,8 +50,7 @@ local function stats(p,state)
     state.revision=(state.revision or 0)+1
     p:SetAttribute("Revision",state.revision)
     for k,v in {Speed=d.Speed,Effective=state.speed,Slow=state.slow or false,Power=state.power,Cash=d.Cash,Tier=d.Tier,
-        Drill=d.Drill,Income=state.income,Pen=state.slot,Selected=state.selected,Mill=d.Mill,Ranch=d.Ranch,Trail=d.Trail,Trails=d.Trails,
-        MillOpen=d.MillOpen} do
+        Drill=d.Drill,Income=state.income,Pen=state.slot,Selected=state.selected,Mill=d.Mill,Ranch=d.Ranch,Trail=d.Trail,Trails=d.Trails} do
         p:SetAttribute(k,v)
     end
     for k,v in {DrillSet=d.DrillSet,Found=d.Found,Variants=d.Variants,Owned=d.Animals,Bag=d.Bag,Claims=d.Claims,Runes=d.Runes} do
@@ -73,8 +72,6 @@ function tutorial(p,s)
         function() return s.carry~=nil or d.Rescues>0 end,
         function() return d.Rescues>0 end,
         function() return #d.Animals>0 end,
-        function() return d.MillOpen or not N.less(d.Cash,C.MillUnlock) end,
-        function() return d.MillOpen end,
         function() return f.trained or d.Speed~="0" end,
         function() return d.Drill>=2 end,
         function() return f.seen end,
@@ -85,7 +82,7 @@ function tutorial(p,s)
 end
 local function appearance(state)
     local d=state.profile.data
-    Style.apply(state.pen,d.Ranch,d.Mill,d.Trail,not d.MillOpen)
+    Style.apply(state.pen,d.Ranch,d.Mill,d.Trail)
 end
 local function animal(a,pos,height)
     local spec=C.Animals[a[1]]
@@ -490,7 +487,6 @@ local function purchase(p,s,kind,index)
     local d=s.profile.data
     local key=kind=="Trail" and "Trails" or kind
     if index<1 or index>limits[kind] then return end
-    if kind=="Mill" and not d.MillOpen then return end
     local upgrade=index==d[key]+1
     if kind=="Drill" then upgrade=not d.DrillSet[tostring(index)] end
     if upgrade then
@@ -659,20 +655,6 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision)
         selectSlot(p,s,0)
         stats(p,s)
         notify(p,"Released  +$"..N.fmt(payout),"coin")
-    elseif action=="OpenMill" then
-        local board=s.pen:FindFirstChild("MillBoard")
-        if d.MillOpen then return end
-        if not board or (root.Position-board.Position).Magnitude>C.SignRange then
-            notify(p,"Move closer to your treadmill sign","pop")
-            return
-        end
-        if N.less(d.Cash,C.MillUnlock) then notify(p,"Need $"..N.fmt(N.sub(C.MillUnlock,d.Cash)).." more","pop") return end
-        d.Cash=N.sub(d.Cash,C.MillUnlock)
-        d.MillOpen=true
-        appearance(s)
-        stats(p,s)
-        signal:FireAllClients("Upgrade",p,"Mill",s.slot)
-        notify(p,"Treadmill unlocked!  Run on it to gain Speed","upgrade")
     elseif limits[action] then
         if action=="Mill" or action=="Ranch" then
             local board=s.pen:FindFirstChild(action.."Board")
@@ -746,7 +728,7 @@ local function update(p,s,dt)
     end
     s.last=pos
     if s.zone and pos.Z>=0 then secure(p,s) end
-    local on=not s.carry and s.profile.data.MillOpen and Style.beltContact(s.pen.Mill.Belt,root,h)
+    local on=not s.carry and Style.beltContact(s.pen.Mill.Belt,root,h)
     if on then train(p,s,dt,h) end
     if on~=s.onBelt then s.onBelt=on s.pen:SetAttribute("Running",on or nil) p:SetAttribute("Training",on or nil) end
 end
@@ -764,7 +746,6 @@ Run.Heartbeat:Connect(function(dt)
         if seconds>0 and s.income~="0" then
             s.profile.data.Cash=N.add(s.profile.data.Cash,N.scale(s.income,seconds))
             p:SetAttribute("Cash",s.profile.data.Cash)
-            if s.profile.data.Tutorial==6 then tutorial(p,s) end
         end
     end
     guardians(tickTime,now)
