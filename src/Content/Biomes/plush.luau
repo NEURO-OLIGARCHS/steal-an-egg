@@ -9,6 +9,7 @@ return {
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, weighted species.
     fossils={
         {7,"Velvet",3,7,"LargeDiamond",{19,19,19,19,50,51}},
-        {8,"Button Bloom",4,8,"Large Copper",{20,20,19,52,53}},
+        -- Playtest: this egg was 4/5 Epic; now half Rare so the biome reads Rare-first.
+        {8,"Button Bloom",4,8,"Large Copper",{20,19,19,51,52,53}},
     },
 }

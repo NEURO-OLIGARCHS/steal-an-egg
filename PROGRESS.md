@@ -9,6 +9,8 @@
 
 ## Implemented
 
+- Playtest stage 4, mechanics (2026-12-19): egg HP follows egg size (Small 60%, Normal 100%, Large 200%; weighted mean ~105%) via C.eggHP, so big eggs are a real choice (slower, x2.5 luck). Plush Button Bloom pool rebalanced from 4/5 Epic to 3/6. Prototype C.PetScale=1.5 for hatchlings and residents (not approved; ranch spacing still uses the old footprint). Procedural drills (tier 3+) get coloured working effects at the bit: sparks, flames from tier 5, plasma core from tier 9.
+
 - Playtest stage 3, completion (2026-12-19): rarity shimmer on shop, rune, ranch and pack cards, Rare+ hotbar slots and the discovery toast. Shops show the gain against the equipped item (damage multiplier, trail % difference), a NEXT badge, shimmering affordable buy buttons, grey locked prices for drills and trails, and page arrows. The objective hint and toasts are navy pills that size to their text and pop on change. Upgrade signs name the gain (slots, Speed per step). Ranch upgrades play a fence bounce wave from the gate, grow the lanterns and bushes in and raise a level plate; no camera move.
 
 - Playtest stage 3, reference UI (2026-12-19): new ReplicatedStorage.UiKit in the style of the developer's HUD reference (glossy surfaces with a darker lip, navy pills, accent window frame over a dark patterned field, glossy close button, pastel green active tabs, rarity shimmer, counting numbers). All Interface buttons and panels use it. Money and Speed are permanent bottom-left pills with counting values and a floating "+$" for non-income gains. New Index: collection progress on the frame, biome tabs, compact rarity cards with shimmer from Rare, a selected-pet panel (turning model, rarity badge, income, biome, variant dots) and zone rewards under the grid.

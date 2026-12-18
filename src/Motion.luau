@@ -758,7 +758,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         actor.impact=os.clock()
         actor.target=point
     end
-    local maximum=C.Rocks[id][3]
+    local maximum=C.eggHP(id,eggSize)
     local stage=stageFor(hp,maximum)
     local advanced=stage>0 and (stage==4 or stage>stageFor(N.add(hp,damage),maximum))
     local audible=contact(player,point,stage,advanced)
@@ -2256,7 +2256,7 @@ end
 local function fossil(m)
     if not m:GetAttribute("Kind") then return end
     task.spawn(dressEgg,m)
-    local maximum=C.Rocks[m:GetAttribute("Kind")][3]
+    local maximum=C.eggHP(m:GetAttribute("Kind"),m:GetAttribute("EggSize"))
     local marker=m:WaitForChild("Marker",4)
     if not marker then return end
     local function crack()

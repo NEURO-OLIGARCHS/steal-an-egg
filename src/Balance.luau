@@ -19,11 +19,16 @@ C.SizeRoll={{2,84,0},{3,12,.2},{5,3,.4},{6,.8,.6},{4,.2,.85},{7,.07,.95},{8,.025
 -- Minimum size rank by luck.
 C.SizeFloor={{1000,5},{256,3}}
 -- Egg name, spawn percent, physical scale, size-roll luck factor.
+-- Name, weight, visual scale, luck multiplier, HP percent. Big eggs take longer for
+-- more luck; the weighted mean HP stays near 105% so drilling is not slower overall.
 C.EggSizes={
-    {"Small",25,.7,.5},
-    {"Normal",60,1,1},
-    {"Large",15,1.5,2.5},
+    {"Small",25,.7,.5,60},
+    {"Normal",60,1,1,100},
+    {"Large",15,1.5,2.5,200},
 }
+function C.eggHP(rock,eggSize) return N.scale(C.Rocks[rock][3],C.EggSizes[eggSize or 2][5],100) end
+-- Prototype (playtest stage 4): world pets are drawn this much taller. Not approved yet.
+C.PetScale=1.5
 local total=0
 for _,egg in C.EggSizes do total+=egg[2] end
 assert(total==100,"Invalid egg weights")

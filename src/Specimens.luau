@@ -59,7 +59,7 @@ function S.prepareEgg(m)
     local eggSize=rock.jackpot and #C.EggSizes or C.eggSize(eggRandom:NextInteger(1,100))
     local egg=C.EggSizes[eggSize]
     m:SetAttribute("EggSize",eggSize)
-    m:SetAttribute("HP",rock[3])
+    m:SetAttribute("HP",C.eggHP(m:GetAttribute("Kind"),eggSize))
     m:ScaleTo(egg[3])
     m.Marker.Info.Title.Text=(eggSize==2 and "" or egg[1].." ")..rock[1].." Egg"
 end

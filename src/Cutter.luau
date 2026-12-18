@@ -84,6 +84,39 @@ return function(tier)
     part("Sole",V(.75,.11,.95),CF(0,-1.87,1.99),dark)
     part("Gauge",V(.74,.26,.88),CF(0,.8,.25),dark)
     for i=1,3 do part("LED",V(.13,.04,.5),CF((i-2)*.2,.945,.25),glow,neon) end
+    -- Working effects at the bit, coloured per drill: sparks from the start, flames
+    -- from tier 5 and a plasma core from tier 9, so each drill reads differently.
+    local tip=part("Tip",V(.1,.1,.1),CF(0,0,-2.9),main)
+    tip.Transparency=1
+    local tint=Color3.fromHex(main)
+    local function fx(texture,rate,life,speed,size,spread)
+        local e=Instance.new("ParticleEmitter")
+        e.Name="DrillFx"
+        e.Texture="rbxasset://textures/particles/"..texture
+        e.Color=ColorSequence.new(Color3.fromHex(glow),tint)
+        e.LightEmission=1
+        e.LightInfluence=0
+        e.EmissionDirection=Enum.NormalId.Front
+        e.SpreadAngle=Vector2.new(spread,spread)
+        e.Lifetime=NumberRange.new(life*.6,life)
+        e.Speed=NumberRange.new(speed*.6,speed)
+        e.Size=NumberSequence.new(size,0)
+        e.Transparency=NumberSequence.new(.1,1)
+        e.Rate=0
+        e.Enabled=false
+        e:SetAttribute("Rate",rate)
+        e:SetAttribute("Idle",0)
+        e.Parent=tip
+    end
+    fx("sparkles_main.dds",40+tier*3,.3,9,.28,55)
+    if tier>=5 then fx("fire_main.dds",30,.25,4,.9,25) end
+    if tier>=9 then fx("forcefield_glow_main.dds",22,.18,1,1.4,10) end
+    local light=Instance.new("PointLight",tip)
+    light.Name="DrillFx"
+    light.Color=tint
+    light.Range=8
+    light.Brightness=0
+    light:SetAttribute("Base",1+tier*.06)
     local hub=part("Hub",V(.1,.1,.1),CF(),dark)
     hub.Transparency=1
     model.PrimaryPart=hub

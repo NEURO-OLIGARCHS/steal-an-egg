@@ -116,7 +116,7 @@ local function animal(a,pos,height)
 end
 local function placeAnimal(state,i)
     local a=state.profile.data.Animals[i]
-    local m=animal(a,Style.position(state.pen,state.profile.data.Animals,i),3.2+C.Animals[a[1]][4]*.28)
+    local m=animal(a,Style.position(state.pen,state.profile.data.Animals,i),(3.2+C.Animals[a[1]][4]*.28)*C.PetScale)
     m:PivotTo(m:GetPivot()*CFrame.Angles(0,math.pi,0))
     m:SetAttribute("Owner",state.profile.key)
     m:SetAttribute("Home",m:GetPivot().Position)
@@ -225,7 +225,7 @@ task.spawn(function()
     end
 end)
 local function spawnAnimal(a,pos,zone,owner,finder,lock)
-    local height=3.4+C.Animals[a[1]][4]*.34
+    local height=(3.4+C.Animals[a[1]][4]*.34)*C.PetScale
     local m=animal(a,pos,height)
     local info={animal=a,zone=zone,untilTime=clock()+C.Lifetime,pos=pos,owner=owner or finder,release=clock()+(owner and C.Reserve or 1.15),lock=clock()+(lock or 0)}
     loose[m]=info
