@@ -14,6 +14,12 @@ end
 -- Bake the Blender drills before the HUD and the held tool ask for them.
 local ToolMesh=require(R:WaitForChild("Content"):WaitForChild("ToolMesh"))
 for _,key in {"Bumble","Surge"} do ToolMesh.warm(key) end
+-- Later drills bake in the background, so shop portraits and other players' tools upgrade as they finish.
+task.spawn(function()
+    for i=3,#C.Drills do
+        if R.Content.Tools:FindFirstChild(C.Drills[i][1]) then ToolMesh.warm(C.Drills[i][1]) task.wait() end
+    end
+end)
 local U=require(R:WaitForChild("Interface"))
 local F=require(R:WaitForChild("Motion"))
 local V,hex=Vector3.new,Color3.fromHex

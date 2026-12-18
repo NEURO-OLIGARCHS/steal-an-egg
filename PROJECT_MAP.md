@@ -12,7 +12,7 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ReplicatedStorage.Amount, Balance | Decimal arithmetic, phases, prices and content registration |
 | ReplicatedStorage.EggMesh | Client-only bevelled voxel eggs baked per biome theme into EditableMesh MeshParts (Body, Glow, Glass). Motion swaps them over the server part eggs and uses them for the hatch |
 | ReplicatedStorage.Specimens, EggArt, RanchStyle, Cutter | Actors, deposits and shells, free placement and drill visuals. Cutter builds drills procedurally, except Blender-authored ones |
-| ReplicatedStorage.Content.ToolMesh, Tools | Bakes exported Blender drill data (tools/ExportDrill.py: Bumble, Surge) into MeshParts, ParticleEmitters and a PointLight |
+| ReplicatedStorage.Content.ToolMesh, Tools | Bakes drill data (tools/ExportDrill.py: Bumble, Surge; tools/BuildDrills.py: drills 3-17) into MeshParts, ParticleEmitters and a PointLight |
 | ReplicatedStorage.Content.Rig, Rigs | Runtime for Blender-authored rigged creatures (CreaturePipeline/ output in Content.Rigs.<Name>): EditableMesh bake, Motor6D rig, clip player, FX. Crownfang (guardian 1) uses it; Motion drives it via Rig.update |
 | ReplicatedStorage.Interface, Motion | HUD, index, shops, upgrade SurfaceGuis, effects and grip/hatch animation |
 | ReplicatedStorage.UiKit | Shared UI style: candy surfaces with a bottom lip, navy pills, patterned fields, rarity shimmer, counting numbers |

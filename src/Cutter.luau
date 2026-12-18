@@ -3,10 +3,11 @@ local C=require(R.Balance)
 local V,CF,A=Vector3.new,CFrame.new,CFrame.Angles
 local pi=math.pi
 local ToolMesh=require(R.Content.ToolMesh)
--- Drills authored in Blender. Others, and any drill whose mesh is not baked yet, use the procedural build below.
-local authored={[1]="Bumble",[2]="Surge"}
+-- Drills with a mesh module in Content.Tools (Bumble and Surge from Blender scenes, 3-17 from
+-- tools/BuildDrills.py). Any drill whose mesh is not baked yet uses the procedural build below.
+local tools=R.Content:WaitForChild("Tools")
 return function(tier)
-    local key=authored[tier]
+    local key=C.Drills[tier] and tools:FindFirstChild(C.Drills[tier][1]) and C.Drills[tier][1]
     local custom=key and ToolMesh.build(key,C.Drills[tier][1])
     if custom then return custom end
     local model=Instance.new("Model")

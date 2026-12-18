@@ -13,6 +13,8 @@
 
 ## Implemented
 
+- Playtest stage 4 drills (2026-12-19): tools/BuildDrills.py builds drills 3-17 headlessly in Blender (shared rear grip; bodies barrel, boxy, rocket, orb or twin tanks; bits spiral, tri, auger, crown, plasma, fang or gem cone; props such as glow rings, fins, ice spikes, coils, exhaust, halo, disc, crown and gem) and writes Content.Tools modules in the Bumble/Surge format with coloured core, tip and chip emitters and a light. Cutter uses any Content.Tools module by drill name; the client bakes 3-17 in the background after Bumble and Surge. Contact sheet reviews/Drills3-17-stage4.png.
+
 - Playtest stage 4 mutations (2026-12-19): stronger looks in Models.looks (Golden metal with reflectance, see-through Crystal glass, charred Infernal and dark Shadow bodies that also darken vertex-coloured pet meshes) and client props via Models.dress, called from Motion.register: Golden glints, Crystal back shards, Sakura head blossom, Rainbow hue cycling plus a floating arc, Frozen icicles, Infernal ember crest with flickering light, Shadow shoulder wisps, Celestial halo with orbiting stars; each adds a coloured light. Server mutation Highlight fill lightened (.82) with a strong outline so the material shows.
 
 - Playtest stage 4 roster expansion (2026-12-19): shared kit CreaturePipeline/creatures/chibi.py (Fluffkit proportions with selectable ears, tails, mane, horns, accessories and glow eyes for top tiers) and 21 original species, ids 83-103, two per biome so every biome has 8: Mossbun; Capcub, Gigglehorn; Stitchpaw, Yarnbear; Hexkit, Gloomhorn; Cogpup, Pistonhog; Cometpup, Halolynx; Dunecub, Sunmane; Snowkit, Glacibear; Laurelpup, Marblehorn; Glitchpup, Pixelynx; Coincub, Gemhorn. Each uses its biome's economy rank, joins one egg pool (lower tier in the common egg, top tier in the rare egg) and has exports/pets/<Name>/preview.png; contact sheet reviews/NewPets-stage4.png.
@@ -47,6 +49,8 @@
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- Drills: all 15 modules imported byte-identical; in Play every drill bakes (0.3 s total) into an authored model with three emitters and a light, and the Drill Shop shows them at Bumble/Surge scale. The held drill in hand and the bit spin are not checked (no paid drill in a temporary Studio profile).
 
 - Mutations: Studio Play built all eight variants on Fluffkit with the right material and props and no console errors (a first attempt broke server start because the new RenderStepped loop ran on the server; fixed with an IsClient guard). Not seen by eye: Studio was minimized while the developer used the PC.
 
