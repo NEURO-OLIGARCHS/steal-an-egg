@@ -147,8 +147,8 @@ function S.populate(world)
         local pos=S.guardPost(zone)
         local g=S.creature(z.guardian,pos,y)
         g.Name=tostring(zone)
-        local gui=S.label(g,pos+V(0,y+3,0),z.title,z.color,105,184)
-        gui.Detail.Text=z.name
+        -- Motion fills Title with a difficulty face and Detail with the chase state.
+        S.label(g,pos+V(0,y+3,0),"",z.color,105,184)
         g:SetAttribute("Zone",zone)
         g.Parent=world.Guardians
         g:SetAttribute("State","Idle")

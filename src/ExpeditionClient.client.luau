@@ -26,6 +26,57 @@ local function pickupText(model)
     if not expires then return "Pick up" end
     return "Pick up ("..math.max(0,math.ceil(expires-workspace:GetServerTimeNow())).."s)"
 end
+-- Compact world-space pickup badge (key plus countdown) replacing the old wide plate.
+-- Touch keeps the on-screen buttons because they are the tap targets.
+local pickTag=Instance.new("BillboardGui")
+pickTag.Name="PickupTag"
+pickTag.Size=UDim2.fromOffset(64,62)
+pickTag.AlwaysOnTop=true
+pickTag.LightInfluence=0
+pickTag.Enabled=false
+pickTag.ResetOnSpawn=false
+local pickKey=Instance.new("TextLabel",pickTag)
+pickKey.AnchorPoint=Vector2.new(.5,0)
+pickKey.Position=UDim2.fromScale(.5,0)
+pickKey.Size=UDim2.fromOffset(38,38)
+pickKey.BackgroundColor3=Color3.fromHex("ffffff")
+pickKey.TextColor3=Color3.fromHex("2a1b3d")
+pickKey.Font=Enum.Font.FredokaOne
+pickKey.TextSize=24
+Instance.new("UICorner",pickKey).CornerRadius=UDim.new(.3,0)
+local keyStroke=Instance.new("UIStroke",pickKey)
+keyStroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+keyStroke.Color=Color3.fromHex("2a1b3d")
+keyStroke.Thickness=2.5
+local pickTime=Instance.new("TextLabel",pickTag)
+pickTime.AnchorPoint=Vector2.new(.5,1)
+pickTime.Position=UDim2.fromScale(.5,1)
+pickTime.Size=UDim2.fromOffset(64,20)
+pickTime.BackgroundTransparency=1
+pickTime.TextColor3=Color3.fromHex("ffffff")
+pickTime.Font=Enum.Font.FredokaOne
+pickTime.TextSize=17
+local timeStroke=Instance.new("UIStroke",pickTime)
+timeStroke.Color=Color3.fromHex("2a1b3d")
+timeStroke.Thickness=2
+pickTag.Parent=p:WaitForChild("PlayerGui")
+local pickModel,pickHeight
+local function showPickup(model,keyName)
+    if model~=pickModel then
+        pickModel=model
+        pickHeight=model and model:GetExtentsSize().Y*.5+1.2 or 0
+    end
+    local host=model and (model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart"))
+    pickTag.Adornee=host
+    pickTag.Enabled=host~=nil
+    if not host then return end
+    pickTag.StudsOffsetWorldSpace=Vector3.new(0,pickHeight-(host.Position.Y-model:GetPivot().Position.Y),0)
+    pickKey.Text=keyName
+    local expires=model:GetAttribute("Expires")
+    pickTime.Text=expires and math.max(0,math.ceil(expires-workspace:GetServerTimeNow())).."s" or ""
+    local left=expires and expires-workspace:GetServerTimeNow() or 99
+    pickTime.TextColor3=Color3.fromHex(left<6 and "ff6b5e" or "ffffff")
+end
 U.secondary=function()
     if not U.menu and nearPet then signal:FireServer("Pick",nearPet) end
 end
@@ -312,6 +363,7 @@ local function nearest(folder,pos,limit)
     local result
     for _,m in folder:GetChildren() do
         if m:GetAttribute("Reserved") and m:GetAttribute("Reserved")~=p.UserId and m:GetAttribute("Release")>workspace:GetServerTimeNow() then continue end
+        if (m:GetAttribute("Locked") or 0)>workspace:GetServerTimeNow() then continue end
         -- Hatchlings measure on the ground and subtract their size reach (big pets pivot high up).
         local d=(m:GetPivot().Position-pos).Magnitude
         if folder==W.Hatchlings then d=((m:GetPivot().Position-pos)*V(1,0,1)).Magnitude-C.reach(m:GetAttribute("SizeId")) end
@@ -361,6 +413,7 @@ signal.OnClientEvent:Connect(function(event,a,b,...)
     elseif event=="Message" then
         U.message(a)
         if b=="secured" or b=="upgrade" then F.chime(b) else F.sound(b) end
+        if b=="secured" then F.secured() end
     elseif event=="Milestone" then U.milestone(C.Biomes[a],F.chime)
     elseif event=="Upgrade" then
         if a==p and (b=="Ranch" or b=="Mill") then U.close() end
@@ -577,13 +630,20 @@ air.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSeque
 air.Color=ColorSequence.new(hex("fff6b8"))
 air.Parent=motes
 local currentZone=0
-local lighting=game.Lighting
 local TS=game:GetService("TweenService")
-local ambience
 local mix=C.ChaseMusic
 local background=Instance.new("SoundGroup")
 background.Name="ExpeditionBackground"
 background.Parent=game.SoundService
+-- One map-wide track; biomes no longer swap music, lighting or weather.
+local music=Instance.new("Sound")
+music.Name="BackgroundMusic"
+music.SoundId="rbxassetid://"..C.Music.asset
+music.Volume=C.Music.volume
+music.Looped=true
+music.SoundGroup=background
+music.Parent=game.SoundService
+music:Play()
 local chase=Instance.new("Sound")
 chase.Name="GuardianChase"
 chase.SoundId="rbxassetid://"..mix.asset
@@ -615,28 +675,6 @@ local function transition(index)
     if currentZone==index then return end
     currentZone=index
     local zone=C.Zones[index]
-    local style=zone and zone.lighting or {hour=15.15,density=.245,tint="fffbf6"}
-    air.Color=ColorSequence.new(zone and hex(zone.color) or hex("fff6b8"))
-    local info=TweenInfo.new(.82)
-    if ambience then
-        TS:Create(ambience,info,{Volume=0}):Play()
-        game:GetService("Debris"):AddItem(ambience,1)
-        ambience=nil
-    end
-    if zone and zone.ambience then
-        ambience=Instance.new("Sound")
-        ambience.Name="BiomeAmbience"
-        ambience.SoundId="rbxassetid://"..zone.ambience
-        ambience.Volume=0
-        ambience.Looped=true
-        ambience.SoundGroup=background
-        ambience.Parent=game.SoundService
-        ambience:Play()
-        TS:Create(ambience,info,{Volume=.052}):Play()
-    end
-    TS:Create(lighting,info,{ClockTime=style.hour,ExposureCompensation=style.hour>=18 and .11 or -.12}):Play()
-    TS:Create(lighting:FindFirstChildOfClass("ColorCorrectionEffect"),info,{TintColor=hex(style.tint)}):Play()
-    TS:Create(lighting:FindFirstChildOfClass("Atmosphere"),info,{Density=style.density}):Play()
     if zone then
         U.message(zone.name.."  •  "..N.fmt(zone.recommended).." Speed")
         F.sound("pluck",.066,zone.soundPitch)
@@ -885,9 +923,12 @@ local function frame(dt)
         end
     end
     U.hint.Text=(os.clock()<revealing or U.toast.Text~="") and "" or hint
-    U.extra.Visible=not U.menu and not carry and nearPet~=nil
-    U.extraText.Text=(Input.PreferredInput==Enum.PreferredInput.Touch and "" or "[Q]  ")..pickupText(nearPet)
-    U.action.Visible=active~=nil and not U.menu
+    local touch=Input.PreferredInput==Enum.PreferredInput.Touch
+    local pickTarget=active=="Pick" and subject or nearPet
+    showPickup(not touch and not U.menu and not carry and pickTarget or nil,active=="Pick" and "E" or "Q")
+    U.extra.Visible=touch and not U.menu and not carry and nearPet~=nil
+    U.extraText.Text=pickupText(nearPet)
+    U.action.Visible=active~=nil and not U.menu and not (active=="Pick" and not touch)
     U.runes.Visible=attr("Offer")~=nil and not carry
     if U.menu=="Runes" and not U.runes.Visible then U.close() end
     U.verb.Text=(Input.PreferredInput==Enum.PreferredInput.Touch and "" or "[E]  ")..(active=="Mine" and "Hold to drill" or active=="Pick" and pickupText(subject) or active=="Pet" and "Pet animal" or "Place animal")

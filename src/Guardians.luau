@@ -1,10 +1,14 @@
 local C=require(game.ReplicatedStorage.Balance)
 local V=Vector3.new
+local T=C.Chase
 local function transition(g,name,now)
     g.phase=name
     g.since=now
     g.model:SetAttribute("State",name)
 end
+-- States: Idle -> Alert -> Chase -> Attack -> Recovery (short stun) -> Return
+-- (fast, retargets carriers) -> Idle. Only carriers of this zone are targets, so a
+-- player who lost the pet is never pursued again.
 return function(world,states,character,onCatch)
     local group={}
     for i,zone in C.Zones do
@@ -13,18 +17,19 @@ return function(world,states,character,onCatch)
         group[i]={model=m,home=home,pos=home.Position,phase="Idle",since=0,speed=0,zone=zone}
         m:SetAttribute("State","Idle")
         m:SetAttribute("BasePose",home)
+        m:SetAttribute("ChaseSpeed",zone.speed)
     end
     local function target(g,i)
-        local best,dist,goal=nil,math.huge,nil
+        local best,dist,goal,root=nil,math.huge,nil,nil
         for p,s in states do
             if s.zone~=i then continue end
-            local root=character(p)
-            if not root or root.Position.Z>=0 then continue end
-            local point=V(root.Position.X,g.pos.Y,root.Position.Z)
+            local r=character(p)
+            if not r or r.Position.Z>=0 then continue end
+            local point=V(r.Position.X,g.pos.Y,r.Position.Z)
             local length=(point-g.pos).Magnitude
-            if length<dist then best,dist,goal=p,length,point end
+            if length<dist then best,dist,goal,root=p,length,point,r end
         end
-        return best,dist,goal
+        return best,dist,goal,root
     end
     local function move(g,goal,dt)
         local delta=goal-g.pos
@@ -46,18 +51,18 @@ return function(world,states,character,onCatch)
             if age>=.54 then transition(g,"Recovery",now) end
             return
         end
-        local p,dist,goal=target(g,i)
+        local p,dist,goal,root=target(g,i)
         if g.phase=="Recovery" then
-            g.speed=z.speed*1.35
-            move(g,g.home.Position,dt)
-            if age>=z.recovery then transition(g,"Return",now) end
+            -- Short stun after a catch; then chase another carrier or rush home.
+            g.speed=0
+            if age>=T.stun then transition(g,p and "Alert" or "Return",now) end
             return
         end
         if not p then
             pursue(g,i,nil)
             if g.phase=="Idle" then return end
             if g.phase~="Return" then transition(g,"Return",now) end
-            g.speed=z.speed*1.45
+            g.speed=z.speed*T.returnBoost
             move(g,g.home.Position,dt)
             if (g.pos-g.home.Position).Magnitude<.2 then
                 g.speed=0
@@ -71,14 +76,29 @@ return function(world,states,character,onCatch)
         elseif g.phase=="Alert" then
             if age>=.38 then transition(g,"Chase",now) pursue(g,i,p) end
         elseif g.phase=="Chase" then
-            g.speed=math.min(z.speed,g.speed+dt*z.accel)
+            -- Rubber band: falling behind raises the top speed, so outrunning needs
+            -- real speed rather than the alert delay or a re-pick head start.
+            local band=1+math.clamp((dist-T.near)*T.pull,0,T.cap)
+            local top=z.speed*band
+            g.speed=math.min(top,g.speed+dt*z.accel*band)
             if dist<=z.reach and states[p].deadline<=now then
                 pursue(g,i,nil)
                 transition(g,"Attack",now)
-                onCatch(p,states[p],i,z,now)
+                onCatch(p,states[p],i,z,now,g.pos)
             else
                 pursue(g,i,p)
-                move(g,V(goal.X,goal.Y,math.min(-4,goal.Z)),dt)
+                -- Light interception: aim slightly ahead of the runner.
+                local v=root.AssemblyLinearVelocity*V(1,0,1)
+                local lead=math.min(T.lead,dist/math.max(g.speed,1))
+                local aim=goal+v*lead
+                if states[p].deadline>now then
+                    -- Pickup protection: shadow the runner instead of sitting on them,
+                    -- so the chase after it is decided by speed, not by the route.
+                    local gap=z.reach+T.shadow
+                    local away=g.pos-goal
+                    if dist<gap+2 and away.Magnitude>.1 then aim=goal+away.Unit*gap end
+                end
+                move(g,V(aim.X,goal.Y,math.min(-4,aim.Z)),dt)
             end
         end
     end

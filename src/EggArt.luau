@@ -1,4 +1,4 @@
--- Voxel biome eggs resting on themed nests. All coordinates are relative to the deposit.
+-- Voxel biome eggs resting on the ground. All coordinates are relative to the deposit.
 -- E.egg is shared by the static deposit and the client hatch animation, so it keeps
 -- the stepped ellipsoid (SHELL 1.69 x 1.98) and the Scale / Speckle part names.
 local R=game.ReplicatedStorage
@@ -20,22 +20,6 @@ local palettes={
     vault={"fff0b0","ffc531","1f8a50","45ff9e","fff8d8"},
     event={"ffe3f5","ac52ce","5933ad","fb65ad","ffe5fd"},
     jackpot={"fff6c8","ffcf3d","ff3dd5","ffffff","fff9e0"}
-}
--- Nest material per theme: base color, alternate color, material, glow color for the rim.
-local nests={
-    jungle={"8a5a2b","6b4120",Enum.Material.Wood},
-    valley={"9a5a7d","6d3c64",Enum.Material.Wood},
-    plush={"ffc2dc","ff9cc8",Enum.Material.Fabric},
-    cursed={"3b2a4d","25183a",Enum.Material.Wood,"9a5cff"},
-    factory={"5a5f6e","3b3f4c",Enum.Material.DiamondPlate,"ff9a3c"},
-    celestial={"ffffff","e3f1ff",Enum.Material.SmoothPlastic,"ffe27a"},
-    savanna={"c98a46","a4692e",Enum.Material.Wood},
-    frost={"cfeeff","a6dcff",Enum.Material.Ice,"bff3ff"},
-    marble={"f4efe6","d8cfc0",Enum.Material.Marble,"ffd75a"},
-    neon={"24264f","15163a",Enum.Material.SmoothPlastic,"3dfbff"},
-    vault={"ffcf3d","e6a91c",Enum.Material.Metal,"45ff9e"},
-    event={"8a5a2b","6b4120",Enum.Material.Wood,"fb65ad"},
-    jackpot={"ffd24a","e6a91c",Enum.Material.Metal,"ff4fd8"}
 }
 local function themeOf(id)
     if C.Rocks[id].jackpot then return "jackpot" end
@@ -278,50 +262,31 @@ function E.egg(id)
     egg.WorldPivot=base
     return egg
 end
--- Woven nest of crossing twigs. Returns the nest model and its foot part.
-local function nest(parent,center,size,id)
-    local theme=themeOf(id)
-    local spec=nests[theme] or nests.jungle
+-- Nests were removed (playtest 2026-12-18): only an invisible foot remains as the
+-- query target and fracture scale reference.
+-- The egg rests directly on the ground (bottom at SHELL_Y*1.15*size, about 2.3*size).
+E.Rest=2.3
+local function foot(parent,center,size)
     local m=Instance.new("Model")
     m.Name="Shell"
     m:SetAttribute("Scale",size)
     m.Parent=parent
-    local foot=block(m,"Foot",center*CF(0,.12*size,0),V(7.7,.24,7.7)*size,spec[2],spec[3])
-    foot.Shape=Enum.PartType.Cylinder
-    foot.CFrame=center*CF(0,.12*size,0)*A(0,0,math.pi/2)
-    foot.Size=V(.24*size,5.2*size,5.2*size)
-    foot.CanQuery=true
-    local rng=Random.new(id*31+7)
-    for ring=0,2 do
-        local count=14+ring*3
-        local radius=(1.75+ring*.38)*size
-        local y=(.3+ring*.28)*size
-        for j=1,count do
-            local a=(j+rng:NextNumber(-.3,.3))*math.pi*2/count
-            local cf=center*A(0,a,0)*CF(0,y,radius)*A(rng:NextNumber(-.35,.35),rng:NextNumber(-.9,.9)+math.pi/2,rng:NextNumber(-.25,.25))
-            local twig=block(m,"Twig",cf,V(.3,.26,rng:NextNumber(1.9,2.7))*size,j%3==0 and spec[2] or spec[1],spec[3])
-            twig.CanQuery=true
-        end
-    end
-    if spec[4] then
-        for j=0,11 do
-            local a=j*math.pi/6
-            local glow=neon(block(m,"RimGlow",center*A(0,a,0)*CF(0,1.1*size,2.2*size),V(1.05,.14,.2)*size,spec[4]))
-            glow.Transparency=.2
-        end
-    end
-    return m,foot
+    local f=block(m,"Foot",center*CF(0,.12*size,0)*A(0,0,math.pi/2),V(.24*size,5.2*size,5.2*size),"ffffff")
+    f.Shape=Enum.PartType.Cylinder
+    f.Transparency=1
+    f.CanQuery=true
+    return m,f
 end
 function E.deposit(m,pos,id)
     local size=1+(C.Rocks[id][2]-1)*.056
     local center=CF(pos)
-    local shell,foot=nest(m,center,size,id)
+    local shell=foot(m,center,size)
     local egg=E.egg(id)
     egg:ScaleTo(size*1.15)
-    egg:PivotTo(center*CF(0,2.75*size,0)*A(0,.17*id,0))
+    egg:PivotTo(center*CF(0,E.Rest*size,0)*A(0,.17*id,0))
     egg.Parent=m
     -- Static glow: a soft light under the egg and an anchor for sparkles.
-    local core=block(shell,"Core",center*CF(0,2.75*size,0),V(.2,.2,.2),"ffffff")
+    local core=block(shell,"Core",center*CF(0,E.Rest*size,0),V(.2,.2,.2),"ffffff")
     core.Transparency=1
     local light=Instance.new("PointLight",core)
     light.Color=hex(E.palette(id)[4])

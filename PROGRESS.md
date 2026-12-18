@@ -9,6 +9,10 @@
 
 ## Implemented
 
+- Playtest stage 2, reference loop (2026-12-19): nests removed (EggArt keeps an invisible Foot; 99 placed deposits lowered to the ground, 5805 nest parts deleted). Egg auras scale with rarity (Common: theme wisps only; ring from Uncommon, bubbles and shockwave from Rare, vortex from Epic, one orb per tier above Uncommon). Drill contact squashes the egg mesh; crits add an orange flare, burst, sound, FOV punch and a CRIT number. Hatchlings pop up, hover and land over C.HatchLock (1.75 s) with server-side pickup lock, a rarity glow behind Rare+ pets and a small fading local tag (rarity, size, mutation); the screen-wide size and mutation banners are gone. The neon bar from drill tip to egg is replaced by a contact glow with a light and sparks thrown back toward the drill. Extraction flash (F.secured), stronger purchase feedback, and a compact world pickup badge ([E]/[Q] with countdown) replace the old plate on keyboard; touch keeps its buttons.
+
+- Playtest stage 1, guardians and atmosphere (2026-12-19): 3 s pickup protection (C.Grace) during which the guardian shadows at reach+3; guardian top speed is walk(recommended)/1.05 with a distance rubber band (C.Chase); a caught pet returns beside the guard post with a 3 s pickup lock, so catch/re-pick chains no longer carry runs forward; knockback pushes away from the guardian; fast return home after a 0.6 s stun. Biome name signs and guardian names removed; guardians show a difficulty face from local speed vs chase speed. Per-biome lighting, ambience and weather changes removed; one map-wide track (C.Music, Marimba Sunshine).
+
 - Egg update 4 (2026-12-17): Titanic ×12 and Extra Giant ×15 sizes, ground-based pickup reach for big pets (fixes unpickable giants), egg aura spheres removed, x128+ jackpot hatch tier and x1000 grand finale, new licensed hatch sounds, stray generated deer model removed from Workspace. EggMesh now bakes only themes near the player and releases them, fixing invisible guardians 7–11 and sculpt pets caused by the EditableMesh memory budget.
 
 - Egg update 3 (2026-12-17): sizes up to ×9.5 (Giant), higher luck weights with a 6% per-biome boost, luck counter above the egg, shaking/strobing hatch with chained blasts, and a single Jackpot Egg in Gilded Vault (always ×1000, Giant Celestial).
@@ -27,6 +31,10 @@
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- Playtest stage 2: Studio Play broke a real egg, the hatchling spawned locked for 1.72 s, rose ~2.5 studs and settled, carried its rarity aura, showed the pickup badge, was picked up and secured with the flash. No console errors or warnings. Mirrors verified by size, saved locally. Not seen by eye: captures render the 3D view dark here, so crit effects, auras, egg squash and the hatch tag need a visual review. Rare-drop sequence (video 03) and the 1000x animation are unchanged.
+
+- Playtest stage 1: Studio Play chases in Cursed Hollow (recommended 3000): walk 37 (Speed ~200) caught at 3.4 s, walk 42 (Speed ~1000) caught at 4.4 s, walk 46 (recommended) escaped with the guardian ~20 studs behind. Caught pet appeared by the post with a lock; guardian returned Idle. Music loads and plays. FPS ~60 across zones 3–11 with one 33–37 ms spike per zone entry (likely EggMesh baking or model warm-up, not weather; unprofiled). Mirrors verified, saved locally. Full BalanceCheck not rerun (economy untouched); guardian asserts passed. Multiplayer sequential pickup and Bounce knockback untested.
 
 - Egg update 4: full Studio Play tour of all 11 zones showed every guardian rendered and no mesh-budget warnings; an Extra Giant was picked up; all eight new sounds loaded; the x1000 finale ran without errors. BalanceCheck passed.
 

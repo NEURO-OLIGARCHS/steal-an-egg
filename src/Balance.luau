@@ -53,9 +53,21 @@ C.SignRange=16
 C.StartSpeed=18
 C.SpeedSlope=7.5
 C.SpeedCap=100
+-- One background track for the whole map ("Marimba Sunshine", Creator Store, DistrokidOfficial).
+-- Alternatives verified to load: 97559387448648 Azure Island, 112135643561867 Calmed Down Mind Adventuring.
+C.Music={asset=86098854099019,volume=.12}
 C.ChaseMusic={asset=9041995870,volume=.19,playback=1.09,duck=.23,fade=.32}
 C.TrainSeconds=1
-C.Grace=1.35
+-- Pickup protection: a carried pet cannot be knocked loose for this long.
+C.Grace=3
+-- Pursuit tuning. Rubber band: beyond near studs the guardian gains pull*v per
+-- stud up to cap*v, so a slower player cannot farm a head start; a faster one
+-- still escapes. A caught pet goes back beside the guard post, locked for
+-- catchLock, and the guardian returns home at returnBoost after a short stun.
+-- While the pickup protection lasts the guardian shadows at reach+shadow studs.
+-- A fresh hatchling hops, hovers and lands; it cannot be picked up meanwhile.
+C.HatchLock=1.75
+C.Chase={margin=1.05,near=14,pull=.012,cap=.3,lead=.25,shadow=3,catchLock=3,stun=.6,returnBoost=2.2}
 C.Reserve=4
 C.Lifetime=35
 C.Respawn=15
@@ -198,11 +210,10 @@ C.Rewards={}
 for zone,z in C.Zones do
     assert(#z.animals>0 and #z.fossils>0,"Empty biome "..z.id)
     assert(zone==1 or C.Zones[zone-1].order~=z.order,"Duplicate biome order "..tostring(z.order))
-    -- Retain the original escape margin at the recommended training level.
-    local previous=18+5*math.log10((tonumber(z.recommended)+3)/3)
-    local chaseBonus=C.walk(z.recommended,0)-previous
-    z.accel*=(z.speed+chaseBonus)/z.speed
-    z.speed+=chaseBonus
+    -- A player at the recommended speed is C.Chase.margin faster than the guardian.
+    local chase=C.walk(z.recommended,0)/C.Chase.margin
+    z.accel*=chase/z.speed
+    z.speed=chase
     z.nodes={}
     for _,id in z.animals do
         assert(not registered[id],"Species "..id.." already belongs to "..tostring(registered[id]))

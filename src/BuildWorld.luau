@@ -665,8 +665,6 @@ for zone,def in C.Zones do
         end
     end
     block(ground,"Threshold",V(138,.08,.56),CF(0,.02,top-.4),colors[6],"Light")
-    local zoneInfo=C.Zones[zone]
-    sign(world,"Zone"..zone,V(40,19,top-18),zoneInfo.name..(zone==1 and "  •  EASY" or "  •  "..require(R.Amount).fmt(zoneInfo.recommended).." SPD"),zoneInfo.color,25,76)
     task.wait()
 end
 ground,foliage=plazaGround,plazaFoliage

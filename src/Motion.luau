@@ -222,6 +222,7 @@ end
 local actors={}
 local guards={}
 local poses={}
+local eggFx={}
 -- Tuned wood and plucked strings. Spread the same energy over a longer
 -- resolving phrase for rare finds instead of stacking simultaneous accents.
 local lastReward=-1
@@ -583,6 +584,30 @@ local function banner(screen,text,color,y,size,life)
     return label,gradient
 end
 F.banner=banner
+-- Successful extraction: a short bright flash, a gold ring at the feet and a light camera punch.
+function F.secured()
+    local root=p.Character and p.Character.PrimaryPart
+    local screen=Instance.new("ScreenGui")
+    screen.Name="SecuredFlash"
+    screen.IgnoreGuiInset=true
+    screen.ResetOnSpawn=false
+    screen.DisplayOrder=4
+    screen.Parent=p.PlayerGui
+    Debris:AddItem(screen,.5)
+    screenFlash(screen,hex("fff6d6"),.55)
+    if not root then return end
+    burst(root.Position,"ffd75a",F.reduced and 3 or 22)
+    halo(root.Position-V(0,2.6,0),V(0,1,0),V(1,0,0),7,hex("ffe27a"),.55,true)
+    if F.reduced or F.zooming then return end
+    local cam=workspace.CurrentCamera
+    local fov=cam.FieldOfView
+    F.zooming=true
+    tween(cam,.08,{FieldOfView=fov+4})
+    task.delay(.09,function()
+        tween(cam,.3,{FieldOfView=fov}).Completed:Wait()
+        F.zooming=false
+    end)
+end
 -- x1000 grand finale: light pillar, particle fountain, fireworks and a gold rain on screen.
 function F.grandFinale(center,base,grow,own)
     if F.reduced then return end
@@ -737,6 +762,29 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     local stage=stageFor(hp,maximum)
     local advanced=stage>0 and (stage==4 or stage>stageFor(N.add(hp,damage),maximum))
     local audible=contact(player,point,stage,advanced)
+    -- Contact punch: the nearest dressed egg squashes briefly, harder on a crit.
+    for _,fx in eggFx do
+        if fx.egg.Parent and ((fx.egg:GetPivot().Position-pos)*V(1,0,1)).Magnitude<3.5 then
+            fx.hitAt=os.clock()
+            fx.hitCrit=crit
+            break
+        end
+    end
+    if crit and not F.reduced then
+        flare(point,1.25*k,hex("ff8a2b"),false)
+        burst(point,"ffb347",10)
+    end
+    if crit and audible then F.sound("impact",player==p and .2 or .09,1.32) end
+    if crit and player==p and not F.reduced and not F.zooming then
+        local cam=workspace.CurrentCamera
+        local fov=cam.FieldOfView
+        F.zooming=true
+        tween(cam,.05,{FieldOfView=fov-2.2})
+        task.delay(.06,function()
+            tween(cam,.16,{FieldOfView=fov}).Completed:Wait()
+            F.zooming=false
+        end)
+    end
     if player==p then
         local touch=part(point,crit and "ffae47" or "fff4be",V(.22,.22,.22))
         touch.Shape=Enum.PartType.Ball
@@ -753,12 +801,12 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         hits[gui]={pos=pos,scale=sizing,expires=os.clock()+.53}
         local number=Instance.new("TextLabel",gui)
         number.AnchorPoint=Vector2.new(.5,.5)
-        number.Size=UDim2.fromOffset(echo and 166 or 112,crit and 41 or 31)
+        number.Size=UDim2.fromOffset((echo or crit) and 166 or 112,crit and 44 or 31)
         number.BackgroundTransparency=1
         number.Font=Enum.Font.FredokaOne
         number.TextColor3=hex(crit and "ff552b" or "ffffff")
         number.TextScaled=true
-        number.Text=(echo and "ECHO -" or "-")..N.fmt(damage)..(crit and "!" or "")
+        number.Text=(crit and "CRIT -" or echo and "ECHO -" or "-")..N.fmt(damage)..(crit and "!" or "")
         local border=Instance.new("UIStroke",number)
         border.Color=hex("201527")
         border.Thickness=crit and 3.6 or 2.9
@@ -1226,38 +1274,13 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     dot:Destroy()
     egg:Destroy()
 end
--- Post-break trait reveal for the finder: size, mutation and rarity in one stack.
+-- Post-break cue for the finder. Size, mutation and rarity are read from the pet
+-- itself (aura and a small local tag from register), never from screen banners.
 function F.result(size,mutation,rarity,luck)
-    local sizeRank=C.sizeRank(size)
     local mutated=mutation and mutation>1
-    if not mutated and sizeRank<=1 and (rarity or 1)<4 and luck<8 then return end
-    local screen=Instance.new("ScreenGui")
-    screen.Name="HatchResult"
-    screen.IgnoreGuiInset=true
-    screen.ResetOnSpawn=false
-    screen.DisplayOrder=4
-    screen.Parent=p.PlayerGui
-    Debris:AddItem(screen,3.2)
-    local y=.2
-    if sizeRank>1 then
-        local tint=({"ffffff","9dff6a","4fe3ff","c77dff","ffd23a","ff7a3d","ff3dd5"})[sizeRank]
-        banner(screen,string.upper(C.Sizes[size][1]).."!",hex(tint),y,.085+sizeRank*.008,2.3)
-        y+=.1
-    end
-    if mutated then
-        local m=C.Mutations[mutation]
-        task.delay(sizeRank>1 and .22 or 0,function()
-            if not screen.Parent then return end
-            banner(screen,string.upper(m[1]),mutation==5 and "rainbow" or hex(m[3]),y,.095+m[6]*.006,2.1)
-            screenFlash(screen,hex(m[3]),.28)
-            if m[6]>=5 then confetti(screen,26,1.1) end
-        end)
-        y+=.1
-    end
-    if sizeRank>=4 or (mutated and C.Mutations[mutation][6]>=6) or luck>=256 then
+    if C.sizeRank(size)>=4 or (mutated and C.Mutations[mutation][6]>=6) or luck>=256 then
         F.sound("pluck",.09,1.2)
         task.delay(.18,function() F.sound("coin",.05,1.3) end)
-        confetti(screen,34,1.2)
     end
 end
 function F.gain(amount,level)
@@ -1300,9 +1323,22 @@ function F.upgrade(player,kind,slot)
     local mill=kind=="Mill"
     local center=ranch and pen.Gate.Position or mill and pen.Mill.Belt.Position or root.Position
     if (center-workspace.CurrentCamera.CFrame.Position).Magnitude>115 then return end
+    burst(center+V(0,2,0),"ffda35",33)
+    halo(center-V(0,ranch and 0 or 2.5,0),V(0,1,0),V(1,0,0),ranch and 14 or 8,hex("ffda35"),.6,true)
+    if player==p then F.sound("win",.12,1.12) end
     -- Ranch upgrades apply instantly without camera moves or rising decor.
     if ranch then return end
-    burst(center+V(0,2,0),"ffda35",33)
+    if not mill and player==p and not F.reduced and not F.zooming then
+        -- Drill and trail purchases: a short punch so the new tool reads as a step up.
+        local cam=workspace.CurrentCamera
+        local fov=cam.FieldOfView
+        F.zooming=true
+        tween(cam,.1,{FieldOfView=fov-5})
+        task.delay(.12,function()
+            tween(cam,.35,{FieldOfView=fov}).Completed:Wait()
+            F.zooming=false
+        end)
+    end
     if F.reduced or not mill then return end
     local cam=workspace.CurrentCamera
     local saved=cam.FieldOfView-(F.runFov or 0)
@@ -1538,27 +1574,157 @@ local function updateActor(player,now,dt)
         end
     end
     if player==p then
-        if drilling then
-            local tip=(pos*CF(0,0,-1.875)).Position
-            local length=(tip-a.target).Magnitude
-            if length>.6 then
-                if not a.ray then
-                    a.ray=part(tip,C.Drills[a.tier][4])
-                    a.ray.Parent=a.model
-                end
-                a.ray.Size=V(.11,.11,length)
-                a.ray.CFrame=CF(tip,a.target)*CF(0,0,-length*.5)
-                a.ray.Transparency=.25
-            elseif a.ray then a.ray.Transparency=1 end
-        elseif a.ray then a.ray.Transparency=1 end
+        -- Contact glow on the egg surface (replaces the old neon bar from tip to egg):
+        -- a light, a soft flicker and sparks thrown back toward the drill.
+        local tint=hex(C.Drills[a.tier][4])
+        if a.contact and not a.contact.Parent then a.contact=nil end
+        if drilling and not a.contact then
+            local c=part(a.target,"ffffff",V(.2,.2,.2))
+            c.Name="DrillContact"
+            c.Transparency=1
+            local light=Instance.new("PointLight",c)
+            light.Range=7
+            light.Shadows=false
+            local glow=Instance.new("ParticleEmitter",c)
+            glow.Name="Glow"
+            glow.Texture="rbxasset://textures/particles/forcefield_glow_main.dds"
+            glow.LightEmission=1
+            glow.LightInfluence=0
+            glow.LockedToPart=true
+            glow.Speed=NumberRange.new(0)
+            glow.Lifetime=NumberRange.new(.12,.2)
+            glow.Rate=30
+            glow.Size=NumberSequence.new(1.3,.6)
+            glow.Transparency=NumberSequence.new(.2,1)
+            local sparks=Instance.new("ParticleEmitter",c)
+            sparks.Name="Sparks"
+            sparks.Texture="rbxasset://textures/particles/sparkles_main.dds"
+            sparks.LightEmission=1
+            sparks.LightInfluence=0
+            sparks.Speed=NumberRange.new(7,14)
+            sparks.SpreadAngle=Vector2.new(38,38)
+            sparks.Acceleration=V(0,-30,0)
+            sparks.Lifetime=NumberRange.new(.18,.36)
+            sparks.Rate=55
+            sparks.Size=NumberSequence.new(.28,0)
+            c.Parent=a.model
+            a.contact=c
+            a.contactParts={light=light,glow=glow,sparks=sparks}
+        end
+        local c=a.contact
+        if c then
+            local on=drilling and a.rpm>.2 and not F.reduced
+            local q=a.contactParts
+            if on then
+                local tip=(pos*CF(0,0,-1.875)).Position
+                local back=tip-a.target
+                c.CFrame=CF(a.target,a.target+(back.Magnitude>.05 and back.Unit or V(0,1,0)))*A(-math.pi/2,0,0)
+                q.light.Color=tint
+                q.light.Brightness=1.4+.6*math.sin(now*40)
+                q.glow.Color=ColorSequence.new(hex("ffffff"),tint)
+                q.sparks.Color=ColorSequence.new(hex("fff6d8"),tint)
+            end
+            if q.glow.Enabled~=on then
+                q.glow.Enabled=on
+                q.sparks.Enabled=on
+                q.light.Enabled=on
+            end
+        end
     end
+end
+-- Loose pets: a soft rarity glow behind the body, and for a fresh notable hatch a
+-- compact local tag (rarity, size, mutation) that fades. Rare and up only.
+local AURA="rbxasset://textures/particles/forcefield_glow_main.dds"
+local function dressHatchling(m)
+    local spec=C.Animals[m:GetAttribute("Animal")]
+    local mut=m:GetAttribute("Mutation") or 1
+    local sizeId=m:GetAttribute("SizeId") or 2
+    local rarity=spec[4]
+    local cf,extent=m:GetBoundingBox()
+    local tint=hex(mut>1 and C.Mutations[mut][3] or C.Colors[rarity])
+    local anchor
+    if rarity>=3 or mut>1 then
+        anchor=Instance.new("Part")
+        anchor.Name="RarityAura"
+        anchor.Transparency=1
+        anchor.Anchored=true
+        anchor.CanCollide=false
+        anchor.CanQuery=false
+        anchor.CanTouch=false
+        anchor.Size=V(.2,.2,.2)
+        anchor.CFrame=CF(cf.Position)
+        local glow=Instance.new("ParticleEmitter")
+        glow.Texture=AURA
+        glow.Color=ColorSequence.new(tint)
+        glow.LightEmission=.7
+        glow.LightInfluence=0
+        glow.LockedToPart=true
+        glow.Speed=NumberRange.new(0)
+        glow.Lifetime=NumberRange.new(1.4)
+        glow.Rate=2.2
+        glow.ZOffset=-3
+        glow.Rotation=NumberRange.new(0,360)
+        glow.RotSpeed=NumberRange.new(-20,20)
+        local r=math.max(extent.X,extent.Y)*(.95+rarity*.07)
+        glow.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,r*.82),NumberSequenceKeypoint.new(.5,r),NumberSequenceKeypoint.new(1,r*.9)})
+        local base=math.clamp(.86-rarity*.06,.5,.8)
+        glow.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.35,base),NumberSequenceKeypoint.new(1,1)})
+        glow.Enabled=not F.reduced
+        glow.Parent=anchor
+        if rarity>=5 then
+            local motes=S.particles(anchor,tint:ToHex(),2+rarity)
+            motes.ZOffset=-1
+        end
+        anchor.Parent=m
+    end
+    local notable=rarity>=3 or mut>1 or C.sizeRank(sizeId)>=2
+    if not (m:GetAttribute("Fresh") and notable) then return end
+    local host=anchor or m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
+    if not host then return end
+    local words={C.Tiers[rarity]}
+    if C.sizeRank(sizeId)>=2 then table.insert(words,C.Sizes[sizeId][1]) end
+    if mut>1 then table.insert(words,C.Mutations[mut][1]) end
+    local tag=Instance.new("BillboardGui")
+    tag.Name="HatchTag"
+    tag.Size=UDim2.fromOffset(190,28)
+    tag.StudsOffsetWorldSpace=V(0,extent.Y*.5+1.4,0)
+    tag.MaxDistance=70
+    tag.LightInfluence=0
+    local label=Instance.new("TextLabel",tag)
+    label.Size=UDim2.fromScale(1,1)
+    label.BackgroundTransparency=1
+    label.Font=Enum.Font.FredokaOne
+    label.TextSize=22
+    label.Text=table.concat(words,"  •  ")
+    label.TextColor3=hex("ffffff")
+    local gradient=Instance.new("UIGradient",label)
+    gradient.Color=ColorSequence.new(hex("ffffff"),tint)
+    gradient.Rotation=90
+    local stroke=Instance.new("UIStroke",label)
+    stroke.Color=hex("1d1030")
+    stroke.Thickness=2.2
+    local pop=Instance.new("UIScale",label)
+    pop.Scale=.4
+    tag.Parent=host
+    task.delay(C.HatchLock*.55,function()
+        if not label.Parent then return end
+        TS:Create(pop,TweenInfo.new(.28,Enum.EasingStyle.Back),{Scale=1}):Play()
+    end)
+    task.delay(3.4,function()
+        if not label.Parent then return end
+        tween(label,.4,{TextTransparency=1})
+        tween(stroke,.4,{Transparency=1})
+        Debris:AddItem(tag,.45)
+    end)
 end
 local function register(m)
     if not m:IsA("Model") then return end
     Models.attach(m)
     if not m.Parent then return end
     local initial=m:GetPivot()
-    poses[m]={base=initial,offset=rand:NextNumber(0,6),start=os.clock(),scale=m:GetScale()}
+    poses[m]={base=initial,offset=rand:NextNumber(0,6),start=os.clock(),scale=m:GetScale(),
+        hatch=m.Parent==W.Hatchlings and m:GetAttribute("Fresh") and not F.reduced}
+    if m.Parent==W.Hatchlings then dressHatchling(m) end
     if m.Parent==W.Hatchlings and (m:GetAttribute("Fresh") or not m:GetAttribute("Reserved")) and (initial.Position-workspace.CurrentCamera.CFrame.Position).Magnitude<82 then
         local spec=C.Animals[m:GetAttribute("Animal")]
         local mut=m:GetAttribute("Mutation")
@@ -1632,6 +1798,14 @@ local function sampleGuardian(m,cf,moving,now,dt)
     g.weight+=((moving and 1 or 0)-g.weight)*(1-math.exp(-10*dt))
     g.phase+=dt*(2.4+g.weight*8.6)
     return g.draw,g.phase,g.weight
+end
+-- Difficulty face: the local walk speed against this guardian's chase speed.
+local faces={{1.08,"😎","5cf27a"},{1,"🙂","b8f25c"},{.93,"😬","ffd84a"},{.85,"😨","ff9a3c"},{0,"💀","ff4c46"}}
+local function difficulty(m)
+    local ratio=(p:GetAttribute("Effective") or C.StartSpeed)/math.max(1,m:GetAttribute("ChaseSpeed") or 1)
+    for _,f in faces do
+        if ratio>=f[1] then return f[2],hex(f[3]) end
+    end
 end
 local function guardian(m)
     local outline=Instance.new("Highlight",m)
@@ -1723,7 +1897,6 @@ end
 -- (EggMesh) and gain a shimmering aura bubble, orbiting light orbs with swoosh trails, a
 -- spinning ground ring, theme particles and a white outline on the closest few.
 -- Far eggs keep only their static glow; every animated piece pauses beyond 95 studs.
-local eggFx={}
 local EggArt=require(R.EggArt)
 local EggMesh=require(R.EggMesh)
 local PARTICLE="rbxasset://textures/particles/"
@@ -1824,15 +1997,20 @@ local function dressEgg(m)
         if v.Name=="Scale" then narrow=math.min(narrow,v.Size.X) end
     end
     local k=narrow<math.huge and narrow/1.44 or 1
-    local accent=hex(pal[4])
-    local fx={egg=egg,k=k,rings={},beams={},emitters={},orbs={},on=true,seed=rand:NextNumber(0,6),accent=accent,glow={},rainbow=theme=="jackpot"}
+    -- Theme colour stays on the wisps; the aura reads rarity, and grows with it.
+    local themeTint=hex(pal[4])
+    local accent=hex(C.Colors[math.clamp(tier,1,#C.Colors)])
+    local jackpot=theme=="jackpot"
+    local fx={egg=egg,k=k,rings={},beams={},emitters={},orbs={},on=true,seed=rand:NextNumber(0,6),accent=accent,glow={},rainbow=jackpot}
     eggFx[m]=fx
     m.Destroying:Once(function() eggFx[m]=nil end)
-    local ground,beams=orbitRing(m,2.6*k,accent,(.3+tier*.04)*k)
-    table.insert(fx.rings,{pivot=ground,tilt=0,speed=1.2,bob=0,ground=true})
-    for _,b in beams do table.insert(fx.beams,b) end
-    -- Orbiting light orbs leave curved swoosh trails.
-    for i=1,theme=="jackpot" and 6 or tier>=3 and 3 or 2 do
+    if tier>=2 or jackpot then
+        local ground,beams=orbitRing(m,2.6*k,accent,(.18+tier*.05)*k)
+        table.insert(fx.rings,{pivot=ground,tilt=0,speed=1.2,bob=0,ground=true})
+        for _,b in beams do table.insert(fx.beams,b) end
+    end
+    -- Orbiting light orbs leave curved swoosh trails: none below Rare, one per tier above.
+    for i=1,jackpot and 6 or math.max(0,tier-2) do
         local orb=anchorPart("EggOrb",m,V(.58,.58,.58)*k)
         orb.Shape=Enum.PartType.Ball
         orb.Material=Enum.Material.Neon
@@ -1868,9 +2046,11 @@ local function dressEgg(m)
     local core=anchorPart("EggWisps",m,V(1,1,1)*k)
     core.CFrame=egg:GetPivot()
     fx.core=core
-    table.insert(fx.emitters,emitter(core,THEME_FX[theme] or THEME_FX.event,accent,k))
-    local bubbles=emitter(core,{"forcefield_glow_main.dds",4,1.1,.6,3+tier,1.1,.7},accent,k)
-    table.insert(fx.emitters,bubbles)
+    table.insert(fx.emitters,emitter(core,THEME_FX[theme] or THEME_FX.event,themeTint,k))
+    if tier>=3 or jackpot then
+        local bubbles=emitter(core,{"forcefield_glow_main.dds",4,1.1,.6,tier,1.1,.7},accent,k)
+        table.insert(fx.emitters,bubbles)
+    end
     -- Ground vortex and a pulsing shockwave ring lying flat under the egg.
     local base=anchorPart("EggBase",m,V(.2,.2,.2))
     base.CFrame=CF(egg:GetPivot().Position-V(0,1.6*k,0))
@@ -1894,8 +2074,8 @@ local function dressEgg(m)
         e.Parent=base
         table.insert(fx.emitters,e)
     end
-    flat("forcefield_vortex_main.dds",1.6,1.4,3.4,3.9,140)
-    flat("explosion01_shockwave_main.dds",.55,1.3,1.5,4.6,0)
+    if tier>=4 or jackpot then flat("forcefield_vortex_main.dds",1.6,1.4,3.4,3.9,140) end
+    if tier>=3 or jackpot then flat("explosion01_shockwave_main.dds",.4+tier*.06,1.3,1.5,4.6,0) end
     fx.kind=kind
     fx.m=m
     m.Destroying:Once(function()
@@ -1976,6 +2156,15 @@ local function updateEggs(now)
             if fx.rainbow then fx.accent=Color3.fromHSV((t*.18)%1,.75,1) end
             fx.core.CFrame=CF(center)
             if fx.body then fx.body.Color=white:Lerp(fx.accent,.07+.08*pulse) end
+            if fx.mesh and fx.hitAt then
+                local e=(now-fx.hitAt)/.22
+                if e<1 then
+                    fx.mesh:ScaleTo(k*(1-(fx.hitCrit and .13 or .065)*math.sin(e*math.pi)*(1-e*.4)))
+                else
+                    fx.mesh:ScaleTo(k)
+                    fx.hitAt=nil
+                end
+            end
             for i,g in fx.glow do
                 local hue=(t*.08+i*.1)%1
                 g.Color=white:Lerp(Color3.fromHSV(hue,.35,1),.35*pulse)
@@ -2127,6 +2316,23 @@ function F.step(dt)
                 roll+=.17*math.sin(t*13)
             end
         end
+        if pose.hatch and age<C.HatchLock+.25 then
+            -- Fresh hatch: pop up, hover with a bob, settle to the ground, small landing bounce.
+            local height=1.9+.5*math.min(3,pose.scale)
+            local lift
+            if age<.38 then
+                local u=age/.38
+                lift=height*(1-(1-u)^3)*(1+.12*math.sin(u*math.pi))
+            elseif age<1.12 then
+                lift=height+.22*math.sin((age-.38)*7.5)
+            elseif age<C.HatchLock then
+                lift=height*(1-smooth((age-1.12)/(C.HatchLock-1.12)))
+            else
+                lift=.18*math.sin(math.pi*(age-C.HatchLock)/.25)
+            end
+            hop+=lift
+            turn+=math.pi*2*smooth(age/1.05)
+        end
         if petting then
             local lean=math.sin(math.pi*petAge/.7)
             nod+=.15*lean
@@ -2159,8 +2365,11 @@ function F.step(dt)
         if tag then
             local danger=state=="Chase" or state=="Alert" or state=="Attack"
             if m:FindFirstChild("Danger") then m.Danger.Enabled=danger end
-            tag.Detail.Text=danger and string.upper(state).."!" or state=="Recovery" and "RESTING" or C.Zones[tonumber(m.Name)].name
-            tag.Detail.TextColor3=hex(danger and "ff4c46" or "ffffff")
+            tag.Detail.Text=danger and string.upper(state).."!" or ""
+            tag.Detail.TextColor3=hex("ff4c46")
+            local face,tint=difficulty(m)
+            tag.Title.Text=face
+            tag.Title.TextColor3=tint
         end
         if distant and state=="Idle" then
             pursuit[m]=nil

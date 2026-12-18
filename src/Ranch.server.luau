@@ -224,12 +224,13 @@ task.spawn(function()
         end
     end
 end)
-local function spawnAnimal(a,pos,zone,owner,finder)
+local function spawnAnimal(a,pos,zone,owner,finder,lock)
     local height=3.4+C.Animals[a[1]][4]*.34
     local m=animal(a,pos,height)
-    local info={animal=a,zone=zone,untilTime=clock()+C.Lifetime,pos=pos,owner=owner or finder,release=clock()+(owner and C.Reserve or 1.15)}
+    local info={animal=a,zone=zone,untilTime=clock()+C.Lifetime,pos=pos,owner=owner or finder,release=clock()+(owner and C.Reserve or 1.15),lock=clock()+(lock or 0)}
     loose[m]=info
     m:SetAttribute("Expires",info.untilTime)
+    if lock then m:SetAttribute("Locked",info.lock) end
     if info.owner then
         m:SetAttribute("Fresh",finder~=nil)
         m:SetAttribute("Reserved",info.owner.UserId)
@@ -300,7 +301,7 @@ local function mine(p,s,root,m)
     local deadlineAt=clock()+duration
     signal:FireAllClients("Hit",p,pos+V(0,2,0),id,hp,damage,crit,luck,duration,power,tint,echo,deadlineAt,a[3],a[2],C.Animals[a[1]][4],eggSize)
     task.delay(duration,function()
-        spawnAnimal(a,pos,zone,nil,p)
+        spawnAnimal(a,pos,zone,nil,p,C.HatchLock)
     end)
     if C.Rocks[id].event then return end
     local deadline=math.max(clock()+C.Respawn,refill[zone])
@@ -315,6 +316,7 @@ local function pick(p,s,root,m)
     if ((root.Position-info.pos)*V(1,0,1)).Magnitude>10+C.reach(info.animal[3]) then return end
     if root.Position.Z>=0 and not info.testSpawn then return end
     if info.owner and info.owner~=p and clock()<info.release then return end
+    if clock()<info.lock then return end
     if #s.profile.data.Bag>=C.BagLimit then notify(p,"Pack full • Place or trade in a pet","pop") return end
     loose[m]=nil
     m:Destroy()
@@ -476,14 +478,17 @@ local function purchase(p,s,kind,index)
     if upgrade then signal:FireAllClients("Upgrade",p,kind,s.slot) end
     notify(p,(kind=="Mill" and "Treadmill" or kind)..(upgrade and " upgraded!" or " equipped!"),upgrade and "upgrade" or "coin")
 end
-local function bounce(root,speed)
+local function bounce(root,speed,from)
     if root:CanSetNetworkOwnership() then root:SetNetworkOwner(nil) end
     local h=root.Parent:FindFirstChildOfClass("Humanoid")
     h:ChangeState(Enum.HumanoidStateType.Freefall)
     local anchor=Instance.new("Attachment",root)
     local impulse=Instance.new("LinearVelocity")
     impulse.Attachment0=anchor
-    impulse.VectorVelocity=V(-root.Position.X*.15,20,speed)
+    -- Push away from the source when known, otherwise toward the plaza.
+    local away=from and (root.Position-from)*V(1,0,1)
+    away=away and away.Magnitude>.1 and away.Unit or V(-root.Position.X*.15/speed,0,1)
+    impulse.VectorVelocity=away*speed+V(0,20,0)
     impulse.MaxForce=root.AssemblyMass*950
     impulse.Parent=root
     task.delay(.18,function()
@@ -561,7 +566,7 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision)
             spawnAnimal(victim.carry,V(pos.X,0,pos.Z),victim.zone,nil)
             clearCarry(nearest,victim)
             victim.knockUntil=clock()+.55
-            bounce(character(nearest),C.Bounce.kick)
+            bounce(character(nearest),C.Bounce.kick,root.Position)
             signal:FireAllClients("Bounce",nearest,root.Position)
         end
         return
@@ -637,15 +642,18 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision)
         notify(p,C.Runes[arg][1].." activated!","upgrade")
     end
 end)
-local function capture(p,s,i,z,now)
+local function capture(p,s,i,z,now,from)
     local root=character(p)
-    local pos=root.Position
-    spawnAnimal(s.carry,V(pos.X,0,pos.Z),i,p)
+    -- The guardian takes the pet back to its post, so a caught run cannot be
+    -- chained forward by re-picking at the catch point.
+    local post=S.guardPost(i)
+    local spot=V(post.X*.35+random:NextNumber(-4,4),0,post.Z-11+random:NextNumber(-3,3))
+    spawnAnimal(s.carry,spot,i,p,nil,C.Chase.catchLock)
     clearCarry(p,s)
     s.knockUntil=now+.65
-    bounce(root,z.kick)
+    bounce(root,z.kick,from)
     signal:FireAllClients("Caught",i,p)
-    notify(p,"Dropped!  Return to recover your animal","whoosh")
+    notify(p,"Caught!  The guardian took your animal back","whoosh")
 end
 local guardians=require(script.Parent.Guardians)(W,states,character,capture)
 local function train(p,s,dt,h)
