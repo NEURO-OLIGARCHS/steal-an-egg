@@ -133,7 +133,10 @@ end
 for rank=1,#C.Drills do assert(byRank[rank],"No deposit for rank "..rank) end
 local liveRanks=#C.Drills
 local auditBiomes=15
-local longDepth=224
+local longDepth=C.Depth
+local function roundTrip(walk,distance)
+    return 2*(89+distance/C.RouteScale)/walk
+end
 local last=C.Zones[#C.Zones]
 local routeRanks={}
 for rank,rock in byRank do
@@ -231,7 +234,8 @@ local function route(seed,limit,boostedRunes,projected)
                 hp=C.eggHP(id,egg)
             end
             local hits=math.ceil(N.ratio(hp,rank.level.damage)-1e-5)
-            local travel=2*(89+(zone-1)*depth+(level==1 and C.FirstDepth+6 or depth/2))/C.walk(speed,0)
+            local site=level==1 and C.FirstDepth+6*C.RouteScale or depth/2
+            local travel=roundTrip(C.walk(speed,0),(zone-1)*depth+site)
             local success=chase:NextNumber()<math.max(.70,.92-.02*zone)
             advance(math.ceil(travel+(hits-1)/6+C.reveal(pet,luck)+6+(success and 0 or 3)))
             if not success then
@@ -448,6 +452,8 @@ local lastWalk=C.StartSpeed
 local specimens=require(R.Specimens)
 -- Longer-route scenario only. Future zones inherit the last guardian's movement profile.
 local function escapes(zone,profile,walk,chase,fraction)
+    walk*=C.RouteScale
+    chase*=C.RouteScale
     local depth=longDepth*fraction
     local player=Vector3.new(0,0,-depth)
     local guard=specimens.guardPost(zone,longDepth)+Vector3.zAxis*((zone-1)*longDepth)
@@ -496,11 +502,11 @@ for i=1,horizon do
     assert(chance.top>=.00025 and chance.top<.0025 and chance.high<.02 and chance.combined>=1 and chance.combined<=64)
     local rate=N.scale(level.income,math.min(10,rank))
     local seconds=N.ratio(level.price,rate)
-    local travel=2*(89+(i-.5)*C.Depth)/walk
+    local travel=roundTrip(walk,(i-.5)*C.Depth)
     local hits=math.ceil(N.ratio(hp,level.damage)-1e-5)
     local perHour=3600/(travel+(hits-1)*C.Tick+chance.hatch+6)
     if i<=15 then
-        local longTravel=2*(89+(i-.5)*longDepth)/walk
+        local longTravel=roundTrip(walk,(i-.5)*longDepth)
         local cycle=longTravel+(hits-1)*C.Tick+chance.hatch+6
         assert(escapes(i,roster,walk,guardian,.5),"Midpoint escape failed in zone "..i)
         local expectedRate=chance.rate*(C.Expansion.income/10000)^math.max(0,i-#C.Zones)

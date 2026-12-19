@@ -36,7 +36,15 @@ local function character(p)
     if h and root and h.Health>0 then return root,h end
 end
 local function movementSpeed(s,d)
-    return s.testSpeed or (s.slow and C.StartSpeed or C.walk(d.Speed,d.Runes[3]))
+    local base=s.testSpeed or (s.slow and C.StartSpeed or C.walk(d.Speed,d.Runes[3]))
+    return base*(s.inExpedition and C.RouteScale or 1)
+end
+local function setRoute(p,s,h,inside)
+    if s.inExpedition==inside then return end
+    s.inExpedition=inside
+    s.speed=movementSpeed(s,s.profile.data)
+    h.WalkSpeed=s.speed
+    p:SetAttribute("Effective",s.speed)
 end
 local tutorial
 local function stats(p,state)
@@ -170,6 +178,7 @@ local function home(p,state)
     local spawnAt=state.pen.Gate.Position+V(0,3.4,-9)
     root.CFrame=CFrame.lookAt(spawnAt,V(0,spawnAt.Y,-30))
     root.AssemblyLinearVelocity=Vector3.zero
+    setRoute(p,state,h,false)
     h.WalkSpeed=state.speed
     state.last=root.Position
     state.credit=8
@@ -738,13 +747,14 @@ local function update(p,s,dt)
     local knocked=clock()<(s.knockUntil or 0)
     local limit=knocked and C.Fling.maxSpeed or s.speed
     s.credit=math.min(limit*.65+6,s.credit+limit*dt*1.14)-distance
-    if s.credit<0 or pos.Y>(knocked and C.Fling.maxHeight or 23) or pos.Y< -5 or math.abs(pos.X)>(pos.Z<0 and 85 or C.Plaza.width/2) or pos.Z>C.Plaza.depth-1 or pos.Z< -C.Depth*#C.Zones-1 then
+    if s.credit<0 or pos.Y>(knocked and C.Fling.maxHeight or 23) or pos.Y< -5 or math.abs(pos.X)>(pos.Z<0 and 103 or C.Plaza.width/2) or pos.Z>C.Plaza.depth-1 or pos.Z< -C.Depth*#C.Zones-1 then
         root.CFrame=CF(s.last)
         root.AssemblyLinearVelocity=V()
         s.credit=4
         return
     end
     s.last=pos
+    setRoute(p,s,h,pos.Z<0)
     if s.zone and pos.Z>=0 then secure(p,s) end
     local on=not s.carry and Style.beltContact(s.pen.Mill.Belt,root,h)
     if on then train(p,s,dt,h) end

@@ -1,6 +1,8 @@
 local C=require(game.ReplicatedStorage.Balance)
 local V=Vector3.new
 local T=C.Chase
+-- Steering uses the original course units. Only longitudinal distances were stretched.
+local route=V(1,1,C.RouteScale)
 local function transition(g,name,now)
     g.phase=name
     g.since=now
@@ -16,10 +18,10 @@ return function(world,states,character,onCatch)
         -- BasePose travels while the replicated bounds stay at the post.
         m.ModelStreamingMode=Enum.ModelStreamingMode.PersistentPerPlayer
         local home=m:GetPivot()
-        group[i]={model=m,home=home,pos=home.Position,phase="Idle",since=0,speed=0,zone=zone}
+        group[i]={model=m,home=home,pos=home.Position/route,phase="Idle",since=0,speed=0,zone=zone}
         m:SetAttribute("State","Idle")
         m:SetAttribute("BasePose",home)
-        m:SetAttribute("ChaseSpeed",zone.speed)
+        m:SetAttribute("ChaseSpeed",zone.speed*C.RouteScale)
     end
     local function target(g,i)
         local best,dist,goal,root=nil,math.huge,nil,nil
@@ -27,7 +29,7 @@ return function(world,states,character,onCatch)
             if s.zone~=i then continue end
             local r=character(p)
             if not r or r.Position.Z>=0 then continue end
-            local point=V(r.Position.X,g.pos.Y,r.Position.Z)
+            local point=V(r.Position.X,g.pos.Y,r.Position.Z/C.RouteScale)
             local length=(point-g.pos).Magnitude
             if length<dist then best,dist,goal,root=p,length,point,r end
         end
@@ -38,7 +40,7 @@ return function(world,states,character,onCatch)
         if delta.Magnitude<.15 then return end
         local dir=delta.Unit
         g.pos+=dir*math.min(delta.Magnitude,g.speed*dt)
-        g.model:SetAttribute("BasePose",CFrame.lookAt(g.pos,g.pos-dir))
+        g.model:SetAttribute("BasePose",CFrame.lookAt(g.pos*route,(g.pos-dir)*route))
     end
     local function pursue(g,i,p)
         if g.listener==p then return end
@@ -65,10 +67,10 @@ return function(world,states,character,onCatch)
             if g.phase=="Idle" then return end
             if g.phase~="Return" then transition(g,"Return",now) end
             g.speed=z.speed*T.returnBoost
-            move(g,g.home.Position,dt)
-            if (g.pos-g.home.Position).Magnitude<.2 then
+            move(g,g.home.Position/route,dt)
+            if (g.pos-g.home.Position/route).Magnitude<.2 then
                 g.speed=0
-                g.pos=g.home.Position
+                g.pos=g.home.Position/route
                 g.model:SetAttribute("BasePose",g.home)
                 transition(g,"Idle",now)
             end
@@ -83,14 +85,14 @@ return function(world,states,character,onCatch)
             local band=1+math.clamp((dist-T.near)*T.pull,0,T.cap)
             local top=z.speed*band*(states[p].chaseScale or 1)
             g.speed=math.min(top,g.speed+dt*z.accel*band)
-            if dist<=z.reach and states[p].deadline<=now then
+            if ((goal-g.pos)*route).Magnitude<=z.reach and states[p].deadline<=now then
                 pursue(g,i,nil)
                 transition(g,"Attack",now)
-                onCatch(p,states[p],i,z,now,g.pos)
+                onCatch(p,states[p],i,z,now,g.pos*route)
             else
                 pursue(g,i,p)
                 -- Light interception: aim slightly ahead of the runner.
-                local v=root.AssemblyLinearVelocity*V(1,0,1)
+                local v=root.AssemblyLinearVelocity*V(1,0,1)/route
                 local lead=math.min(T.lead,dist/math.max(g.speed,1))
                 local aim=goal+v*lead
                 if states[p].deadline>now then
@@ -100,7 +102,7 @@ return function(world,states,character,onCatch)
                     local away=g.pos-goal
                     if dist<gap+2 and away.Magnitude>.1 then aim=goal+away.Unit*gap end
                 end
-                move(g,V(aim.X,goal.Y,math.min(-4,aim.Z)),dt)
+                move(g,V(aim.X,goal.Y,math.min(-4/C.RouteScale,aim.Z)),dt)
             end
         end
     end

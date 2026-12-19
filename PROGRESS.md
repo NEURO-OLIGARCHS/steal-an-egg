@@ -2,6 +2,8 @@
 
 ## Developer-approved
 
+- The developer approved the Primal Jungle visual direction and requested it across the remaining biomes. The full set awaits visual review.
+
 - Fluffkit's chibi style approved 2026-12-19 as the template for new species.
 
 - Pet scale x1.5 (C.PetScale) approved 2026-12-19; ranch spacing (Style.radius) follows it.
@@ -12,6 +14,8 @@
 - Aim for roughly four seconds for a normal hatch. Game Feel videos and developer feedback guide presentation. Art and final polish await review.
 
 ## Implemented
+
+- All 11 landscapes now have themed banks, channels, cascades, terraces, silhouettes and local particles. One static cloud sky and global lighting. The plaza junction is staggered, floor sections meet edge to edge, and the builder separates aligned decorative faces. Each stretch is 220 studs long and 176 wide. Seeded sites and posts retain X and proportional Z. Route speed and longitudinal guardian motion scale by 220/168. The later widening pass removes entrance gates, moves functional boards to plaza walls, raises floating landmarks and thins mirrored scenery. See reviews/Wider-Valley.jpg and reviews/Wider-Biomes.jpg.
 
 - Integrated optimization economy and rendering changes with the latest playtest main. Decimal luck display, 88 species, per-species Index, training boost and themed assets are retained. The planned ceiling is 15 biomes and a future seasonal event; the calendar is empty.
 
@@ -58,6 +62,12 @@
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- Width pass in Studio Edit. All 11 floors cover 176 × 220 studs. The final planar overlap check found no coincident block faces. Reviewed Valley, Cursed Lands and Neon Circuit. No new Play benchmark.
+
+- Checked all 11 in Edit. 18,469 floor rays passed and the rectangular face check found no overlapping coplanar faces. BalanceCheck passed. Direct escape counts matched the previous course per biome at 70%, 100% and 115% of target walk speed (297 simulated runs each way of comparing the two builds). Play confirmed speed switching across the red line. The developer stopped further profiling. Later render counters were stale, and physical mobile FPS remains unverified.
+
+- Primal Jungle Studio Play on PC, 1185x764, 120 frames each at entrance, side and exit. Mean 60 FPS, p95 17.7–18.0 ms. Non-shadow draws 396/139/427 vs 434/150/449 before. Jungle BaseParts 1751 to 1641, colliders unchanged at 168, no scenery shadows, collisions, touches or queries. Edit view checked. Play capture returned a white background behind the HUD. Physical mobile performance untested.
 
 - Integrated BalanceCheck passed across 16 seeds for the live 11 zones and the 15-zone projection. First drill median 27 s, Valley readiness 141 s, active Vault target 10,444 s. Studio Play fresh profile: first drill at 21 s, Drill IV and Breeze at 89 s. Index displayed all eight claims for Jungle. Ranch II and mill II purchased with earned income; the active training boost triggered. Console had no errors during the route. A separate Play-only fixed-luck egg verified 37 observed counter states from exactly 1.00x to 2.22x. All edited runtime sources match the saved Studio place, with 99 deposit HP values verified.
 

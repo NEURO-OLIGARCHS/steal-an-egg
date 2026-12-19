@@ -819,6 +819,13 @@ air.Acceleration=V(.22,0,-.07)
 air.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.4,.48),NumberSequenceKeypoint.new(1,1)})
 air.Color=ColorSequence.new(hex("fff6b8"))
 air.Parent=motes
+-- One bounded, viewer-local layer. No weather or lighting controllers per landscape.
+local dustStyles={
+    jungle={"fff8a0",1.08,1.1}, valley={"ffbbfc",1.26,.55}, plush={"fff0bf",1.4,-.78},
+    cursed={"63ffcd",1.18,1.48}, factory={"ff943a",.78,2.4}, celestial={"fff5a8",1.34,.38},
+    savanna={"ffdc82",.85,.25}, frost={"edffff",.72,-2.1}, marble={"fff3cc",.94,-.66},
+    neon={"30fff9",.76,1.88}, vault={"ffde46",1.14,-1.25},
+}
 local currentZone=0
 local TS=game:GetService("TweenService")
 local mix=C.ChaseMusic
@@ -865,6 +872,14 @@ local function transition(index)
     if currentZone==index then return end
     currentZone=index
     local zone=C.Zones[index]
+    local style=zone and dustStyles[zone.id]
+    air.Color=ColorSequence.new(hex(style and style[1] or "fff6b8"))
+    air.Size=NumberSequence.new(style and style[2] or .15)
+    air.Rate=style and (zone.theme=="frost" and 14 or 7) or 3
+    air.EmissionDirection=style and style[3]<0 and Enum.NormalId.Bottom or Enum.NormalId.Top
+    local drift=style and math.abs(style[3]) or .72
+    air.Speed=NumberRange.new(drift*.6,drift*1.35)
+    air.Acceleration=V(zone and zone.theme=="savanna" and 1.65 or .22,0,-.07)
     U.zone(index)
     if zone then
         F.sound("pluck",.066,zone.soundPitch)

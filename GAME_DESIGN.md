@@ -22,11 +22,11 @@ The mechanics and numbers below describe the current build and simulation assump
 
 ### World and pursuit
 
-Eleven consecutive 168-stud zones each start with nine fossils. Sites are scattered with 24 studs of clearance within each biome. Jungle sites are at least 50 studs from the red line. A beginner fossil stays in rotation near the approach. Guardians start nearer the return path. Regeneration starts after 15 seconds and staggers simultaneous losses at four-second intervals.
+Eleven consecutive 220-stud zones each start with nine fossils. Sites are scattered with 24 studs of clearance within each biome. Jungle sites are at least 65.47 studs from the red line. A beginner fossil stays in rotation near the approach. Guardians start nearer the return path. Regeneration starts after 15 seconds and staggers simultaneous losses at four-second intervals.
 
 Each guardian prioritizes the nearest active carrier from its zone. Idle → Alert → Chase → Attack → Recovery → Return. The attack drops the animal where the carrier was caught and applies a brief physical impulse toward safety. The carrier keeps health. The drop has a fresh 35-second lifetime and a four-second reservation. A pickup has 3 seconds of grace. A returning guardian can turn back after recovery. Bounce can dislodge a nearby opposing carrier outside safety with an eight-second cooldown and five seconds of target protection.
 
-| Biome | Base income per animal | Recommended speed | Effective walk | Guardian top speed | Reach | Recovery |
+| Biome | Base income per animal | Recommended speed | Base walk | Base guardian speed | Reach | Recovery |
 | --- | --- | --- | --- | --- | --- | --- |
 | Primal Jungle | $2–150/s | 5 | 23.90 | 17.14 | 5.2 | 3.60 s |
 | Freak Valley | $70–2.5K/s | 30 | 30.36 | 28.92 | 5.45 | 3.38 s |
@@ -40,7 +40,7 @@ Each guardian prioritizes the nearest active carrier from its zone. Idle → Ale
 | Neon Circuit | $200M–800M/s | 43T | 93.50 | 89.05 | 7.45 | 1.82 s |
 | Gilded Vault | $1B–6B/s | 1.6Qa | 98.21 | 93.53 | 7.7 | 1.70 s |
 
-Guardian speeds include the training curve adjustment at each biome recommendation. Acceleration scales proportionally. Only the current target hears the chase loop.
+The table uses base speeds. The server multiplies player WalkSpeed by 220/168 beyond the red line and restores base speed on the plaza. Guardian steering, acceleration, lead and return use the original course units, mapping longitudinal movement back into world space. Capture reach stays in physical studs. Only the current target hears the chase loop.
 
 | Egg | Spawn | Scale | Size-roll luck factor |
 | --- | --- | --- | --- |
@@ -60,7 +60,7 @@ For mutation chance, let p be 4% plus eight percentage points per Prism stack. M
 
 The clover counter floats above the egg and slides down when the shell reaches the top of the screen. It starts at 1.00x and counts up to the rolled value in about 1.4–2.4 s. Tier milestones keep the slot ticks, colored rings and banners. From ×128 the hatch uses the full jackpot treatment with stronger shake, strobe, blasts and coin sounds. ×1000 adds a light pillar, particle fountain, twelve fireworks, gold rain and a JACKPOT banner. The hatch lasts 4 s plus 0.42 s per step above ×8. Pet rarity, size and mutation appear above the revealed pet. Intermediate numbers have no effect on loot. Gilded Vault holds one Jackpot Egg (fossil 24, large shell, 400% HP) that always rolls ×1000 and respawns as a Jackpot Egg.
 
-Harvest adds 35% income per stack. Bedrock, Overdrive and Fault Line affect damage, drill rate and critical chance. With Bedrock, every fourth valid strike also echoes for 35% additional damage. Tailwind adds three physical speed units per stack. Let d = log10((Speed + 2)/2). Walk speed is 18 + 4 × Speed/(Speed + 6) + 7.5 × min(d, 7) + 3 × max(d − 7, 0) + 3 × Tailwind stacks, capped at 132. The run animation plays at clamp(1.12 + 0.031 × (walk − 18), 1.12, 3.2), scaled by partial input in the field and at least 1.18 on the treadmill.
+Harvest adds 35% income per stack. Bedrock, Overdrive and Fault Line affect damage, drill rate and critical chance. With Bedrock, every fourth valid strike also echoes for 35% additional damage. Tailwind adds three physical speed units per stack. Let d = log10((Speed + 2)/2). Base walk speed is 18 + 4 × Speed/(Speed + 6) + 7.5 × min(d, 7) + 3 × max(d − 7, 0) + 3 × Tailwind stacks, capped at 132. The run animation plays at clamp(1.12 + 0.031 × (walk − 18), 1.12, 3.2), scaled by partial input in the field and at least 1.18 on the treadmill.
 
 #### Reproducible checks
 

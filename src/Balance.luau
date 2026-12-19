@@ -49,10 +49,12 @@ end
 table.sort(C.Zones,function(a,b) return a.order<b.order end)
 C.Tiers={"Common","Uncommon","Rare","Epic","Legendary","Mythic","Secret"}
 C.Colors={"f4ffe4","82ff55","45dfff","d488ff","ffce35","ff579e","ff415b"}
-C.Depth=168
+C.Depth=220
+-- World distance per original route stud. Plaza and training keep base WalkSpeed.
+C.RouteScale=C.Depth/168
 C.Nodes=9
 C.FossilSpacing=24
-C.FirstDepth=50
+C.FirstDepth=50*C.RouteScale
 C.SignRange=16
 C.StartSpeed=18
 C.SpeedSlope=7.5

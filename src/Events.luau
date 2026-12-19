@@ -1,7 +1,6 @@
 local C=require(game.ReplicatedStorage.Balance)
 local S=require(game.ReplicatedStorage.Specimens)
--- Overhead sign across the biome entrance for luck events (developer screenshot): rainbow title and a
--- live countdown, built at runtime so the world builder stays unchanged.
+-- Keep the event countdown on the plaza wall, clear of the playable entrance.
 local function luckSign(world,event)
     local old=world:FindFirstChild("LuckSign")
     if old then old:Destroy() end
@@ -14,6 +13,7 @@ local function luckSign(world,event)
         p.CanCollide=false
         p.CanQuery=false
         p.CanTouch=false
+        p.CastShadow=false
         p.Size=size
         p.CFrame=cf
         p.Color=Color3.fromHex(color)
@@ -22,12 +22,9 @@ local function luckSign(world,event)
         p.Parent=sign
         return p
     end
-    local base=CFrame.new(0,19,-2)*CFrame.Angles(0,math.pi,0)
+    local base=CFrame.new(130,26,1)*CFrame.Angles(0,math.pi,0)
     local board=block("Board",Vector3.new(30,8,.9),base,"a5602f")
     block("Frame",Vector3.new(31.4,9.4,.6),base*CFrame.new(0,0,.3),"6b3a1c")
-    for side=-1,1,2 do
-        block("Chain",Vector3.new(.35,8,.35),base*CFrame.new(side*12,8,0),"3b2a22").Material=Enum.Material.Metal
-    end
     local gui=Instance.new("SurfaceGui")
     gui.Name="SurfaceGui"
     gui.Face=Enum.NormalId.Front
