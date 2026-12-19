@@ -745,6 +745,28 @@ hitLayer.IgnoreGuiInset=true
 hitLayer.ResetOnSpawn=false
 hitLayer.DisplayOrder=3
 hitLayer.Parent=p.PlayerGui
+-- Short camera shake through Humanoid.CameraOffset (keeps the default camera in control).
+local shakeUntil,shakeStrength,shakeConn=0,0,nil
+local function shake(strength,duration)
+    if F.reduced then return end
+    shakeStrength=math.max(shakeStrength,strength)
+    shakeUntil=math.max(shakeUntil,os.clock()+duration)
+    if shakeConn then return end
+    shakeConn=game:GetService("RunService").RenderStepped:Connect(function()
+        local h=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+        local left=shakeUntil-os.clock()
+        if left<=0 or not h then
+            if h then h.CameraOffset=V() end
+            shakeConn:Disconnect()
+            shakeConn=nil
+            shakeStrength=0
+            return
+        end
+        local a=shakeStrength*math.min(1,left*8)
+        h.CameraOffset=V(rand:NextNumber(-a,a),rand:NextNumber(-a,a)*.7,0)
+    end)
+end
+local lastTick=0
 function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,deadline,size,mutation,rarity,eggSize)
     if (workspace.CurrentCamera.CFrame.Position-pos).Magnitude>100 then return end
     local tint=C.Rocks[id][6]
@@ -770,9 +792,19 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
             break
         end
     end
+    if player==p and not F.reduced then
+        -- Every local hit throws a few chips from the contact point and ticks (drilling reference).
+        chips(point,crit and 8 or 3,tint,crit,k*(crit and 1 or .8))
+        if os.clock()-lastTick>.07 then
+            lastTick=os.clock()
+            F.sound("tap",crit and .09 or .05,rand:NextNumber(1.08,1.3))
+        end
+    end
     if crit and not F.reduced then
-        flare(point,1.25*k,hex("ff8a2b"),false)
-        burst(point,"ffb347",10)
+        flare(point,1.9*k,hex("ffb02b"),true)
+        burst(point,"ffd35a",18)
+        halo(point,(workspace.CurrentCamera.CFrame.Position-point).Unit,workspace.CurrentCamera.CFrame.RightVector,3.4*k,hex("fff1a8"),.32,false)
+        if player==p then shake(.22,.16) end
     end
     if crit and audible then F.sound("impact",player==p and .2 or .09,1.32) end
     if crit and player==p and not F.reduced and not F.zooming then
@@ -801,18 +833,23 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         hits[gui]={pos=pos,scale=sizing,expires=os.clock()+.53}
         local number=Instance.new("TextLabel",gui)
         number.AnchorPoint=Vector2.new(.5,.5)
-        number.Size=UDim2.fromOffset((echo or crit) and 166 or 112,crit and 44 or 31)
+        number.Size=UDim2.fromOffset((echo or crit) and 196 or 116,crit and 56 or 32)
         number.BackgroundTransparency=1
         number.Font=Enum.Font.FredokaOne
-        number.TextColor3=hex(crit and "ff552b" or "ffffff")
+        number.TextColor3=hex("ffffff")
         number.TextScaled=true
         number.Text=(crit and "CRIT -" or echo and "ECHO -" or "-")..N.fmt(damage)..(crit and "!" or "")
+        if crit then
+            local g=Instance.new("UIGradient",number)
+            g.Rotation=90
+            g.Color=ColorSequence.new(hex("fff27a"),hex("ff7a1f"))
+        end
         local border=Instance.new("UIStroke",number)
         border.Color=hex("201527")
         border.Thickness=crit and 3.6 or 2.9
         local pop=Instance.new("UIScale",number)
-        pop.Scale=.52
-        TS:Create(pop,TweenInfo.new(.135,Enum.EasingStyle.Back),{Scale=1}):Play()
+        pop.Scale=crit and 1.7 or .52
+        TS:Create(pop,TweenInfo.new(crit and .2 or .135,Enum.EasingStyle.Back),{Scale=1}):Play()
         -- Screen-space lanes stay separated even when the camera rotates.
         local x=side*((echo and 155 or 113)+(high and 23 or 0))
         local y=high and -61 or 4
@@ -884,7 +921,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     text.BackgroundTransparency=1
     text.Font=Enum.Font.FredokaOne
     text.TextScaled=true
-    text.Text="×1 LUCK"
+    text.Text=steps==0 and C.luckText(luck) or "×1 LUCK"
     local textStroke=Instance.new("UIStroke",text)
     textStroke.Thickness=screen and 4 or 2.4
     textStroke.Color=hex("1d1030")
@@ -1042,7 +1079,8 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
             lastTick=sec
             lastChange=sec
             fortune=hex(palette[stage])
-            text.Text=string.format("×%d LUCK",value)
+            -- The last climb step lands on the exact fractional roll (x2.22), earlier steps show tiers.
+            text.Text=stage==steps+1 and C.luckText(luck) or string.format("×%d LUCK",value)
             textGradient.Color=stage>=11 and rainbowSequence(0) or ColorSequence.new(hex("ffffff"),fortune)
             local k=stage-1
             if audible and player==p then
@@ -1895,13 +1933,25 @@ local function sampleGuardian(m,cf,moving,now,dt)
     g.phase+=dt*(2.4+g.weight*8.6)
     return g.draw,g.phase,g.weight
 end
--- Difficulty face: the local walk speed against this guardian's chase speed.
-local faces={{1.08,"😎","5cf27a"},{1,"🙂","b8f25c"},{.93,"😬","ffd84a"},{.85,"😨","ff9a3c"},{0,"💀","ff4c46"}}
-local function difficulty(m)
-    local ratio=(p:GetAttribute("Effective") or C.StartSpeed)/math.max(1,m:GetAttribute("ChaseSpeed") or 1)
-    for _,f in faces do
-        if ratio>=f[1] then return f[2],hex(f[3]) end
-    end
+-- Guardian difficulty (developer screenshot): a big emoji over a coloured English label, rising by biome.
+local function dressDifficulty(m,tag)
+    if tag:GetAttribute("Dressed") then return end
+    tag:SetAttribute("Dressed",true)
+    local row=C.difficulty(m:GetAttribute("Zone") or tonumber(m.Name) or 1)
+    tag.Size=UDim2.fromOffset(250,128)
+    tag.Title.Position=UDim2.fromScale(0,0)
+    tag.Title.Size=UDim2.fromScale(1,.5)
+    tag.Title.Text=row[2]
+    tag.Title.UIStroke.Thickness=0
+    tag.Detail.Position=UDim2.fromScale(0,.5)
+    tag.Detail.Size=UDim2.fromScale(1,.46)
+    tag.Detail.Font=Enum.Font.LuckiestGuy
+    tag.Detail.Text=string.upper(row[1])
+    tag.Detail.TextColor3=hex(row[3])
+    tag.Detail.Rotation=-4
+    tag.Detail.UIStroke.Thickness=4
+    tag.Detail.UIStroke.Color=hex("1c1328")
+    Instance.new("UIScale",tag.Detail).Name="Beat"
 end
 local function guardian(m)
     local outline=Instance.new("Highlight",m)
@@ -2255,7 +2305,10 @@ local function updateEggs(now)
             if fx.mesh and fx.hitAt then
                 local e=(now-fx.hitAt)/.22
                 if e<1 then
-                    fx.mesh:ScaleTo(k*(1-(fx.hitCrit and .13 or .065)*math.sin(e*math.pi)*(1-e*.4)))
+                    -- Squash then a small overshoot, so every hit reads as a springy impact.
+                    local squash=(fx.hitCrit and .2 or .09)*math.sin(e*math.pi)*(1-e*.4)
+                    local rebound=e>.55 and (fx.hitCrit and .06 or .03)*math.sin((e-.55)/.45*math.pi) or 0
+                    fx.mesh:ScaleTo(k*(1-squash+rebound))
                 else
                     fx.mesh:ScaleTo(k)
                     fx.hitAt=nil
@@ -2461,11 +2514,9 @@ function F.step(dt)
         if tag then
             local danger=state=="Chase" or state=="Alert" or state=="Attack"
             if m:FindFirstChild("Danger") then m.Danger.Enabled=danger end
-            tag.Detail.Text=danger and string.upper(state).."!" or ""
-            tag.Detail.TextColor3=hex("ff4c46")
-            local face,tint=difficulty(m)
-            tag.Title.Text=face
-            tag.Title.TextColor3=tint
+            dressDifficulty(m,tag)
+            local beat=tag.Detail:FindFirstChild("Beat")
+            if beat then beat.Scale=danger and 1+.08*math.abs(math.sin(now*9)) or 1 end
         end
         if distant and state=="Idle" then
             pursuit[m]=nil

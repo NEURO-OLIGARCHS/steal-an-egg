@@ -118,13 +118,9 @@ local function animal(a,pos,height)
     end
     local traits=(C.sizeRank(a[3])>1 and size[1].." " or "")..(a[2]>1 and mut[1].." " or "")
     local gui=S.label(m,pos+V(0,height+2.25,0),traits..spec[2],a[2]>1 and mut[3] or "fff7ec",58,194+#traits*4)
+    -- Developer request: no "1 in X" probability line above pets; the slot stays for layout.
     gui.Detail.Name="Odds"
-    local chance=a[8]
-    if type(chance)=="number" and chance>0 and chance<=1 then
-        local divisor=1/chance
-        local formatted=string.format("%.2f",divisor):gsub("%.?0+$","")
-        gui.Odds.Text="1 in "..formatted
-    end
+    gui.Odds.Text=""
     gui.Odds.Position=UDim2.fromScale(0,.66)
     gui.Odds.TextColor3=hex("ffdc87")
     local value=gui.Title:Clone()
@@ -322,16 +318,18 @@ local function mine(p,s,root,m)
     end
     local eggSize=m:GetAttribute("EggSize")
     local starter=m:GetAttribute("Starter")==true
+    local fixedLuck=m:GetAttribute("LuckBoost")
+    local eventEgg=m:GetAttribute("EventEgg")==true
     m:Destroy()
     if d.Tutorial<=2 then s.tut.cracked=true tutorial(p,s) end
-    local a,luck=Roll.draw(random,id,d.Runes[6],eggSize)
+    local a,luck=Roll.draw(random,id,d.Runes[6],eggSize,fixedLuck)
     local duration,power,tint=C.reveal(a,luck)
     local deadlineAt=clock()+duration
     signal:FireAllClients("Hit",p,pos+V(0,2,0),id,hp,damage,crit,luck,duration,power,tint,echo,deadlineAt,a[3],a[2],C.Animals[a[1]][4],eggSize)
     task.delay(duration,function()
         spawnAnimal(a,pos,zone,nil,p,C.HatchLock)
     end)
-    if C.Rocks[id].event then return end
+    if C.Rocks[id].event or eventEgg then return end
     local deadline=math.max(clock()+C.Respawn,refill[zone])
     refill[zone]=deadline+C.Refill/(C.Nodes-1)
     task.delay(deadline-clock(),restore,starter,zone,C.Rocks[id].jackpot and id or nil)
@@ -526,27 +524,6 @@ local function bounce(root,speed,from)
         if root.Parent and root:CanSetNetworkOwnership() then root:SetNetworkOwnershipAuto() end
     end)
 end
-local function fling(root,from,kick)
-    local F=C.Fling
-    if root:CanSetNetworkOwnership() then root:SetNetworkOwner(nil) end
-    local h=root.Parent:FindFirstChildOfClass("Humanoid")
-    h:ChangeState(Enum.HumanoidStateType.Freefall)
-    local away=from and (root.Position-from)*V(1,0,1) or V()
-    away=away.Magnitude>.1 and away.Unit or V()
-    -- Mostly toward the plaza (+Z), bent a little away from the guardian.
-    local dir=(V(0,0,1)+V(away.X,0,0)*.35).Unit
-    local anchor=Instance.new("Attachment",root)
-    local impulse=Instance.new("LinearVelocity")
-    impulse.Attachment0=anchor
-    impulse.VectorVelocity=dir*kick*F.horizontal+V(0,F.lift+kick*F.liftPerKick,0)
-    impulse.MaxForce=root.AssemblyMass*2600
-    impulse.Parent=root
-    task.delay(F.push,function()
-        impulse:Destroy()
-        anchor:Destroy()
-        if root.Parent and root:CanSetNetworkOwnership() then root:SetNetworkOwnershipAuto() end
-    end)
-end
 local function studioAction(p,s,command,value)
     if clock()<(s.nextTest or 0) then return end
     s.nextTest=clock()+.1
@@ -723,8 +700,13 @@ local function capture(p,s,i,z,now,from)
     local d=s.profile.data
     if d.Tutorial==4 then d.Tutorial=3 tutorial(p,s) end
     s.knockUntil=now+C.Fling.flight
-    fling(root,from,z.kick)
-    signal:FireAllClients("Caught",i,p)
+    -- Immediate knockback: the runner's own client applies the launch the moment Caught arrives, so
+    -- nothing waits for a network-ownership swap or the attack clip.
+    local away=from and (root.Position-from)*V(1,0,1) or V()
+    away=away.Magnitude>.1 and away.Unit or V()
+    local dir=(V(0,0,1)+V(away.X,0,0)*.35).Unit
+    local launch=dir*z.kick*C.Fling.horizontal+V(0,C.Fling.lift+z.kick*C.Fling.liftPerKick,0)
+    signal:FireAllClients("Caught",i,p,launch)
     notify(p,"Caught!  The guardian took your animal back","whoosh")
 end
 local guardians=require(script.Parent.Guardians)(W,states,character,capture)

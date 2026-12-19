@@ -220,8 +220,6 @@ function U.message(text)
     toastId+=1
     local id=toastId
     U.toast.Text=text
-    toastFrame.Position=UDim2.new(.5,0,0,U.menu and 4 or 60)
-    tween(toastFrame,.18,{Position=UDim2.new(.5,0,0,U.menu and 4 or 96)})
     task.delay(2.1,function() if toastId==id then U.toast.Text="" end end)
 end
 U.action=button(canvas,"Interact","ffb332",UDim2.new(.5,-111,1,-127),offset(222,50),function() end)
@@ -1036,14 +1034,15 @@ function U.unlock(kind,index)
     local item=trail and C.Trails[index] or C.Drills[index]
     if not item then return end
     if unlockCard then unlockCard:Destroy() end
-    local card=create("Frame",canvas,{Name="Unlock",AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-14,1,-14),
+    local card=create("Frame",canvas,{Name="Unlock",AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,70),
         Size=offset(430,172),BackgroundColor3=K.ink,BorderSizePixel=0,ZIndex=20})
     K.corner(card,18)
+    local cardPop=create("UIScale",card,{Scale=.6})
     unlockCard=card
     local function close()
         if unlockCard==card then unlockCard=nil end
-        tween(card,.18,{Position=UDim2.new(1,-14,1,40)})
-        task.delay(.19,function() card:Destroy() end)
+        tween(cardPop,.16,{Scale=0})
+        task.delay(.17,function() card:Destroy() end)
     end
     local head=create("Frame",card,{Position=offset(4,4),Size=UDim2.new(1,-8,0,54)})
     finish(head,"b458f0",15)
@@ -1081,11 +1080,47 @@ function U.unlock(kind,index)
     K.corner(barBack,4)
     local bar=create("Frame",barBack,{Size=scale(1,1),BackgroundColor3=hex("ff9a2e"),BorderSizePixel=0})
     K.corner(bar,4)
-    card.Position=UDim2.new(1,-14,1,190)
-    TS:Create(card,TweenInfo.new(.32,Enum.EasingStyle.Back),{Position=UDim2.new(1,-14,1,-14)}):Play()
+    TS:Create(cardPop,TweenInfo.new(.3,Enum.EasingStyle.Back),{Scale=1}):Play()
     TS:Create(bar,TweenInfo.new(9,Enum.EasingStyle.Linear),{Size=scale(0,1)}):Play()
     task.delay(9,function() if unlockCard==card then close() end end)
 end
+-- Biome header (developer video): top centre, difficulty emoji and biome name in its colour, with the
+-- recommended Speed below. The top-centre stack (header, unlock card, objective, toast) is laid out every
+-- frame so nothing overlaps.
+local zoneFrame=create("Frame",canvas,{Name="Zone",AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,6),
+    Size=offset(560,58),BackgroundTransparency=1,Visible=false})
+local zoneTitle=label(zoneFrame,"",0,0,1,.58)
+local zoneSpeed=label(zoneFrame,"",0,.6,1,.4)
+local zonePop=create("UIScale",zoneFrame,{})
+function U.zone(index)
+    local z=C.Zones[index]
+    zoneFrame.Visible=z~=nil
+    if not z then return end
+    zoneTitle.Text=C.difficulty(index)[2].."  "..z.name
+    zoneTitle.TextColor3=hex(z.color)
+    zoneSpeed.Text="Recommended Speed:  👟 "..(z.recommended=="0" and "any" or N.fmt(z.recommended))
+    zonePop.Scale=.7
+    TS:Create(zonePop,TweenInfo.new(.3,Enum.EasingStyle.Back),{Scale=1}):Play()
+end
+game:GetService("RunService").RenderStepped:Connect(function()
+    if U.menu then
+        toastFrame.Position=UDim2.new(.5,0,0,4)
+        zoneFrame.Position=UDim2.new(.5,0,0,-200)
+        if unlockCard then unlockCard.Visible=false end
+        return
+    end
+    local y=6
+    zoneFrame.Position=UDim2.new(.5,0,0,y)
+    if zoneFrame.Visible then y+=64 end
+    if unlockCard then
+        unlockCard.Visible=true
+        unlockCard.Position=UDim2.new(.5,0,0,y)
+        y+=unlockCard.Size.Y.Offset+8
+    end
+    hintFrame.Position=UDim2.new(.5,0,0,math.max(46,y))
+    if hintFrame.Visible then y=math.max(46,y)+48 else y=math.max(46,y) end
+    toastFrame.Position=UDim2.new(.5,0,0,math.max(96,y))
+end)
 resize()
 refresh()
 money()

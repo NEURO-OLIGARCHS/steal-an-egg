@@ -101,10 +101,10 @@ function Roll.mutation(rng,luck,prism,common)
     if not sure and rng:NextNumber()>=chance then return 1 end
     return tilted(rng,mutationRows,luck,mutationRank,math.max(1,minimum))
 end
-function Roll.draw(rng,id,prism,eggSize)
+function Roll.draw(rng,id,prism,eggSize,fixedLuck)
     local rock=C.Rocks[id]
     local zone=rock[7] or 1
-    local luck=rock.jackpot and C.Luck[#C.Luck][1] or Roll.tier(rng:NextNumber(),zone)
+    local luck=rock.jackpot and C.Luck[#C.Luck][1] or fixedLuck or C.spreadLuck(rng,Roll.tier(rng:NextNumber(),zone))
     local species=Roll.species(rng,rock[5],luck)
     local variant=Roll.mutation(rng,luck,prism,C.Animals[species][4]==1)
     local size=Roll.size(rng,luck,eggSize,zone)

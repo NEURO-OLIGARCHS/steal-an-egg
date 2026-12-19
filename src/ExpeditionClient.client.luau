@@ -433,6 +433,20 @@ signal.OnClientEvent:Connect(function(event,a,b,...)
         if event=="Caught" then
             -- Rainbow streak behind the launched runner (developer video reference).
             local root=b and b.Character and b.Character:FindFirstChild("HumanoidRootPart")
+            local launch=...
+            if root and b==p and typeof(launch)=="Vector3" then
+                -- Immediate knockback on contact: this client owns its character, so it launches at once.
+                local h=b.Character:FindFirstChildOfClass("Humanoid")
+                if h then h:ChangeState(Enum.HumanoidStateType.Freefall) end
+                local anchor=Instance.new("Attachment",root)
+                local push=Instance.new("LinearVelocity")
+                push.Attachment0=anchor
+                push.VectorVelocity=launch
+                push.MaxForce=root.AssemblyMass*2600
+                push.Parent=root
+                root.AssemblyLinearVelocity=launch
+                task.delay(C.Fling.push,function() push:Destroy() anchor:Destroy() end)
+            end
             if root then
                 local a0,a1=Instance.new("Attachment"),Instance.new("Attachment")
                 a0.Position,a1.Position=V(0,.9,0),V(0,-.9,0)
@@ -703,6 +717,41 @@ local function registerStripe(v)
     end
 end
 W.Pens.DescendantAdded:Connect(registerStripe)
+-- Developer request: every uncollected pet shows a live despawn countdown above it (C.Lifetime, 35 s).
+task.spawn(function()
+    local folder=W:WaitForChild("Hatchlings")
+    while true do
+        local now=workspace:GetServerTimeNow()
+        for _,m in folder:GetChildren() do
+            local expires=m:GetAttribute("Expires")
+            local marker=m:FindFirstChild("Marker")
+            if not expires or not marker then continue end
+            local tag=marker:FindFirstChild("Despawn")
+            if not tag then
+                tag=Instance.new("BillboardGui")
+                tag.Name="Despawn"
+                tag.Size=UDim2.fromOffset(92,30)
+                tag.StudsOffset=V(0,2.3,0)
+                tag.MaxDistance=60
+                tag.LightInfluence=0
+                local t=Instance.new("TextLabel",tag)
+                t.Name="Time"
+                t.BackgroundTransparency=1
+                t.Size=UDim2.fromScale(1,1)
+                t.Font=Enum.Font.FredokaOne
+                t.TextScaled=true
+                local s=Instance.new("UIStroke",t)
+                s.Thickness=2.4
+                s.Color=hex("201527")
+                tag.Parent=marker
+            end
+            local left=math.max(0,math.ceil(expires-now))
+            tag.Time.Text="⏱ "..left.."s"
+            tag.Time.TextColor3=hex(left<=10 and "ff5a4a" or "ffffff")
+        end
+        task.wait(.2)
+    end
+end)
 -- Playtest stage 6: active treadmill bonus. Clicks/taps while running fill a charge bar (the server
 -- counts and caps them); a full bar gives a timed training multiplier.
 local K=require(R.UiKit)
@@ -816,8 +865,8 @@ local function transition(index)
     if currentZone==index then return end
     currentZone=index
     local zone=C.Zones[index]
+    U.zone(index)
     if zone then
-        U.message(zone.name.."  •  "..N.fmt(zone.recommended).." Speed")
         F.sound("pluck",.066,zone.soundPitch)
         task.spawn(function()
             for _,id in zone.animals do require(R.Content.Models).warm(C.Animals[id][1]) end

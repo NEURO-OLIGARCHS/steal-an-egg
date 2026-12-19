@@ -119,10 +119,27 @@ function C.luckWeights(zone)
     luckTables[zone]=list
     return list
 end
+-- Highest tier at or below the luck value, so fractional luck (x2.22) climbs to x2, not x4.
 function C.luckStep(luck)
-    for i,pair in C.Luck do if luck<=pair[1] then return i end end
-    return #C.Luck
+    local step=1
+    for i,pair in C.Luck do if luck>=pair[1]-1e-6 then step=i end end
+    return step
 end
+-- Developer request: fractional egg luck. A rolled tier is spread log-symmetrically inside its band
+-- (x1 only upward), so x1.5 rolls slightly better than x1.4 through the same continuous loot formula.
+function C.spreadLuck(rng,luck)
+    if luck>=C.Luck[#C.Luck][1] then return luck end
+    local u=luck<=1 and rng:NextNumber()*.5 or rng:NextNumber()-.5
+    return math.max(1,math.floor(luck*2^u*100+.5)/100)
+end
+function C.luckText(luck)
+    return luck%1==0 and string.format("×%d LUCK",luck) or string.format("×%.2f LUCK",luck)
+end
+-- Guardian difficulty ladder by biome (developer screenshot): emoji, English label, colour.
+C.Difficulty={{"Easy","😄","5cf27a"},{"Normal","🙂","a8f04c"},{"Medium","😐","ffe14a"},{"Tricky","😬","ffc23a"},
+    {"Hard","😣","ff9a3c"},{"Insane","😡","ff5a3c"},{"Extreme","🤬","ff3f6e"},{"Brutal","😈","d65cff"},
+    {"Nightmare","👹","a35cff"},{"Deadly","💀","ff2f2f"},{"Impossible","☠️","ff1a8c"}}
+function C.difficulty(zone) return C.Difficulty[math.clamp(zone,1,#C.Difficulty)] end
 function C.reveal(a,luck)
     luck=luck or 1
     local rarity=C.Animals[a[1]][4]
@@ -287,7 +304,10 @@ local eventIds={}
 for _,event in C.Events do
     assert(not eventIds[event.id],"Duplicate event "..event.id)
     eventIds[event.id]=true
-    assert(event.interval>0 and event.duration>0 and #event.drops>0,"Invalid schedule or drops for "..event.id)
+    assert(event.interval>0 and event.duration>0,"Invalid schedule for "..event.id)
+    -- Luck events (x50 Egg) spawn a regular biome egg with fixed luck, so they need no fossil or drops.
+    if event.luck then continue end
+    assert(#event.drops>0,"Invalid drops for "..event.id)
     for _,id in event.drops do assert(C.Animals[id],"Invalid event species "..tostring(id)) end
     if event.enabled then
         table.insert(C.Rewards,{key="event_"..event.id,zone=0,ids=event.drops,any=true,
