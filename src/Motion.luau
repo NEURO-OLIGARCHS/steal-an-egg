@@ -1283,37 +1283,73 @@ function F.result(size,mutation,rarity,luck)
         task.delay(.18,function() F.sound("coin",.05,1.3) end)
     end
 end
+-- Playtest stage 6: one stacking Speed tally above the runner instead of a new popup every second.
+-- Each gain adds to the total and pulses it; the colour climbs with the treadmill level; it fades
+-- out once training pauses.
+local tally={total="0",last=0,id=0}
+local function tallyColor(level)
+    return hex(level>=13 and "ff7ad9" or level>=9 and "ffe825" or level>=5 and "7aff54" or "62ffff")
+end
 function F.gain(amount,level)
-    local root=p.Character and p.Character.PrimaryPart
-    if not root then return end
-    local obj=part(root.Position+workspace.CurrentCamera.CFrame.RightVector*(rand:NextNumber(2.2,3.8)*(rand:NextInteger(0,1)*2-1)),"ffffff")
-    obj.Transparency=1
-    local gui=Instance.new("BillboardGui",obj)
-    gui.AlwaysOnTop=false
-    gui.Size=UDim2.fromOffset(78,33)
-    local icon=Instance.new("ImageLabel",gui)
-    icon.BackgroundTransparency=1
-    icon.Image=R.Library.Icons:GetAttribute("Speed")
-    icon.ScaleType=Enum.ScaleType.Fit
-    icon.Size=UDim2.fromScale(.39,1)
-    local label=Instance.new("TextLabel",gui)
-    label.Size=UDim2.fromScale(.61,.86)
-    label.Position=UDim2.fromScale(.39,.07)
-    label.Font=Enum.Font.FredokaOne
-    label.BackgroundTransparency=1
-    label.TextScaled=true
-    label.TextColor3=hex(level>6 and "ffe825" or "62ffff")
-    label.Text="+"..N.fmt(amount)
-    local outline=Instance.new("UIStroke",label)
-    outline.Thickness=3
-    tween(gui,.23,{Size=UDim2.fromOffset(139+level*3,63)})
-    tween(obj,1.17,{Position=obj.Position+V(0,5,0)})
-    task.delay(.67,function()
-        tween(icon,.42,{ImageTransparency=1})
-        tween(label,.42,{TextTransparency=1})
-        tween(outline,.42,{Transparency=1})
+    local char=p.Character
+    local head=char and (char:FindFirstChild("Head") or char.PrimaryPart)
+    if not head then return end
+    local now=os.clock()
+    local g=tally.gui
+    if not g or not g.Parent or g.Adornee~=head or now-tally.last>1.8 then
+        if g then g:Destroy() end
+        g=Instance.new("BillboardGui")
+        g.Name="SpeedTally"
+        g.Adornee=head
+        g.Size=UDim2.fromOffset(200,56)
+        g.StudsOffset=V(0,3.4,0)
+        g.AlwaysOnTop=true
+        g.LightInfluence=0
+        local icon=Instance.new("ImageLabel",g)
+        icon.Name="Icon"
+        icon.BackgroundTransparency=1
+        icon.Image=R.Library.Icons:GetAttribute("Speed")
+        icon.ScaleType=Enum.ScaleType.Fit
+        icon.Size=UDim2.fromScale(.26,.9)
+        icon.Position=UDim2.fromScale(0,.05)
+        local label=Instance.new("TextLabel",g)
+        label.Name="Value"
+        label.Size=UDim2.fromScale(.74,.9)
+        label.Position=UDim2.fromScale(.26,.05)
+        label.Font=Enum.Font.FredokaOne
+        label.BackgroundTransparency=1
+        label.TextScaled=true
+        label.TextXAlignment=Enum.TextXAlignment.Left
+        local outline=Instance.new("UIStroke",label)
+        outline.Thickness=3
+        outline.Color=hex("1c1730")
+        Instance.new("UIScale",g).Name="Pop"
+        g.Parent=p:FindFirstChildOfClass("PlayerGui")
+        tally.gui=g
+        tally.total="0"
+    end
+    tally.total=N.add(tally.total,tostring(amount))
+    tally.last=now
+    tally.id+=1
+    local id=tally.id
+    local label=g.Value
+    label.Text="+"..N.fmt(tally.total).." Speed"
+    label.TextColor3=tallyColor(level or 1)
+    label.TextTransparency=0
+    label.UIStroke.Transparency=0
+    g.Icon.ImageTransparency=0
+    local pop=g:FindFirstChild("Pop",true)
+    if pop then
+        pop.Scale=1.28
+        tween(pop,.22,{Scale=1})
+    end
+    task.delay(1.8,function()
+        if tally.id~=id or not g.Parent then return end
+        tween(label,.35,{TextTransparency=1})
+        tween(label.UIStroke,.35,{Transparency=1})
+        tween(g.Icon,.35,{ImageTransparency=1})
+        task.delay(.36,function() if tally.id==id then g:Destroy() end end)
     end)
-    Debris:AddItem(obj,1.18)
 end
 function F.upgrade(player,kind,slot)
     local pen=W.Pens:FindFirstChild(tostring(slot))

@@ -1,5 +1,9 @@
 # Asset catalog
 
+## Treadmills (playtest stage 6)
+
+ServerStorage.Treadmills holds 11 themed treadmill models from the free Creator Store pack [Free Treadmills](https://create.roblox.com/store/asset/96977339184797) (uploader blezzlin). The pack's meshes are named "Steal an Egg Treadmills"; the developer confirmed on 2026-12-19 that they hold the rights. Templates are named 1-11 by tier (Classic, Sci-Fi, Golden, Flame, The Freeze, Hacker, Lucky Block, Demonic, Angelic, Celebrity, Astral) with a TreadAnchor primary part on the tread top facing the console and TreadHeight/Scale attributes. Removed on import: BillboardGui price tags, BoundingBoxPart, SwapLeft/SwapRight; no scripts were present. RanchStyle.apply maps treadmill level 1-17 onto the 11 themes.
+
 ## Live ranch imports
 
 ReplicatedStorage.Library.RanchPets contains 39 free ValorDoesRB Creator Store models for use in Roblox. Templates use the stable asset keys below. The client attaches them to the existing bounds, with the original guardian branch kept separate. The remaining 27 biome slots retain their previous visuals. Older Blender exports and CC0 adaptations below are historical sources. No active biome relies on Quaternius geometry.

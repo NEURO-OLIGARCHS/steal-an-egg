@@ -63,6 +63,9 @@ C.SpeedCap=100
 C.Music={asset=86098854099019,volume=.12}
 C.ChaseMusic={asset=9041995870,volume=.19,playback=1.09,duck=.23,fade=.32}
 C.TrainSeconds=1
+-- Playtest stage 6: optional active training bonus. Clicks or taps on the belt fill a charge (server
+-- caps the accepted rate), the charge leaks when idle, and a full charge doubles training for a while.
+C.Boost={need=40,duration=10,mult=2,maxRate=8,leak=3}
 -- Pickup protection: a carried pet cannot be knocked loose for this long.
 C.Grace=3
 -- Pursuit tuning. Rubber band: beyond near studs the guardian gains pull*v per

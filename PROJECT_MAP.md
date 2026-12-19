@@ -22,6 +22,7 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ServerScriptService.HatchRoll, Roaming | Predetermined reward draws and resident paths. RanchStyle.sample shares travel positions with Motion |
 | ServerScriptService.Profiles, Rankings | Profile migration, leases, saves and global scores |
 | ServerScriptService.Guardians, Events | Pursuit and special deposits |
+| ServerStorage.Treadmills | Themed treadmill skins by tier (see ASSET_CATALOG.md). RanchStyle.apply places one on each pen's invisible Mill/Belt |
 | Workspace.Expedition | Terrain, biome scenery, stalls, Standings, Fossils and Guardians. Pens/<slot> holds Lawn, Mill/Belt, RanchBoard and MillBoard |
 
 Run `src/BuildWorld.luau` in Edit only to regenerate the Expedition hierarchy after structural world changes. Move any manually placed custom art into the builder first. Run `src/BalanceCheck.luau` in Edit for diagnostics. Neither script ships at runtime.

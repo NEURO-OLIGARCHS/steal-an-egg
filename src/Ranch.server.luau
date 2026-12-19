@@ -604,6 +604,21 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision)
     if action=="Mine" then mine(p,s,root,arg) return end
     if action=="Pick" and typeof(arg)=="Instance" then pick(p,s,root,arg) return end
     if action=="Slow" then s.slow=not s.slow stats(p,s) return end
+    if action=="Pump" then
+        -- Active treadmill bonus: only on the belt, rate-capped so an autoclicker gains nothing extra.
+        local B,now=C.Boost,clock()
+        if not s.onBelt or now<(s.boostUntil or 0) or now-(s.lastPump or 0)<1/B.maxRate then return end
+        s.lastPump=now
+        s.charge=(s.charge or 0)+1
+        if s.charge>=B.need then
+            s.charge=0
+            s.boostUntil=now+B.duration
+            p:SetAttribute("Boost",s.boostUntil)
+            notify(p,"x"..B.mult.." TRAINING BOOST!","upgrade")
+        end
+        p:SetAttribute("BoostCharge",s.charge/B.need)
+        return
+    end
     if action=="Tutor" then
         if d.Tutorial==steps then s.tut.seen=true tutorial(p,s) end
         return
@@ -698,6 +713,7 @@ local function train(p,s,dt,h)
     if s.training<C.TrainSeconds then return end
     s.training-=C.TrainSeconds
     local multiplier=100+(d.Trail>0 and C.Trails[d.Trail][3] or 0)
+    if clock()<(s.boostUntil or 0) then multiplier*=C.Boost.mult end
     local raw=N.scale(C.Economy[d.Mill].gain,multiplier)
     raw=N.add(raw,tostring(d.Carryover))
     local amount=N.scale(raw,1,100)
@@ -732,6 +748,10 @@ local function update(p,s,dt)
     if s.zone and pos.Z>=0 then secure(p,s) end
     local on=not s.carry and Style.beltContact(s.pen.Mill.Belt,root,h)
     if on then train(p,s,dt,h) end
+    if (s.charge or 0)>0 and clock()-(s.lastPump or 0)>1 then
+        s.charge=math.max(0,s.charge-C.Boost.leak*dt)
+        p:SetAttribute("BoostCharge",s.charge/C.Boost.need)
+    end
     if on~=s.onBelt then s.onBelt=on s.pen:SetAttribute("Running",on or nil) p:SetAttribute("Training",on or nil) end
 end
 local tickTime,bank=0,0

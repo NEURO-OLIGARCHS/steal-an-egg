@@ -439,12 +439,73 @@ local function cadence(walk)
     return math.clamp(1.12+(walk-C.StartSpeed)*.031,1.12,3.2)
 end
 local style=require(R.RanchStyle)
-local runTrack,runner
+local runTrack,runner,runId
 local running,entryMove,walkingOut,jumpExit,autoRotate
+-- Playtest stage 6: an athletic run on the belt, a full sprint from treadmill level 9, plus local dust
+-- behind the feet and speed streaks that sweep back along the tread while training.
+local RUN_R15,SPRINT_R15,RUN_R6="rbxassetid://2510198475","rbxassetid://656118852","rbxassetid://180426354"
+local beltFx
+local function stopBeltFx()
+    if beltFx then beltFx:Destroy() beltFx=nil end
+end
+local function startBeltFx(belt)
+    stopBeltFx()
+    local holder=Instance.new("Folder")
+    holder.Name="BeltFx"
+    local function emitterPart(name,size,offset)
+        local part=Instance.new("Part")
+        part.Name=name
+        part.Size=size
+        part.Transparency=1
+        part.Anchored=true
+        part.CanCollide=false
+        part.CanQuery=false
+        part.CanTouch=false
+        part.CFrame=belt.CFrame*CFrame.new(0,belt.Size.Y/2,0)*offset
+        part.Parent=holder
+        return part
+    end
+    local dust=Instance.new("ParticleEmitter")
+    dust.Name="Dust"
+    dust.Texture="rbxasset://textures/particles/smoke_main.dds"
+    dust.Color=ColorSequence.new(hex("f4ead8"))
+    dust.LightInfluence=.6
+    dust.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.35),NumberSequenceKeypoint.new(1,1.4)})
+    dust.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.55),NumberSequenceKeypoint.new(1,1)})
+    dust.Lifetime=NumberRange.new(.35,.6)
+    dust.Speed=NumberRange.new(3,6)
+    dust.SpreadAngle=Vector2.new(25,15)
+    dust.EmissionDirection=Enum.NormalId.Back
+    dust.Acceleration=V(0,2.5,0)
+    dust.Rate=14
+    dust.Parent=emitterPart("Dust",V(1.6,.2,.4),CFrame.new(0,.15,1.3))
+    local streak=Instance.new("ParticleEmitter")
+    streak.Name="Streak"
+    streak.Texture="rbxasset://textures/particles/sparkles_main.dds"
+    streak.Color=ColorSequence.new(hex("ffffff"),hex("9ff3ff"))
+    streak.LightEmission=.8
+    streak.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.18),NumberSequenceKeypoint.new(1,.05)})
+    streak.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.2),NumberSequenceKeypoint.new(1,1)})
+    streak.Lifetime=NumberRange.new(.35,.5)
+    streak.Speed=NumberRange.new(16,22)
+    streak.SpreadAngle=Vector2.new(0,0)
+    streak.EmissionDirection=Enum.NormalId.Back
+    streak.Rate=22
+    streak.Parent=emitterPart("Streak",V(belt.Size.X*.65,.05,.3),CFrame.new(0,.08,-belt.Size.Z*.42))
+    holder.Parent=workspace
+    beltFx=holder
+end
+local function tuneBeltFx(rate)
+    if not beltFx then return end
+    local dust,streak=beltFx:FindFirstChild("Dust"),beltFx:FindFirstChild("Streak")
+    if dust then dust.Dust.Rate=8+rate*6 end
+    if streak then streak.Streak.Rate=10+rate*12 streak.Streak.Speed=NumberRange.new(10+rate*5,14+rate*6) end
+end
 local function release(h)
     if running then
         h.AutoRotate=autoRotate
         if runTrack then runTrack:Stop(.09) end
+        stopBeltFx()
     end
     running=false
     F.localTraining=false
@@ -456,11 +517,18 @@ local function training(h,root,belt,carry,dt)
         runner=h
         runTrack,walkingOut,jumpExit=nil,false,false
     end
+    local want=h.RigType==Enum.HumanoidRigType.R15 and ((attr("Mill") or 1)>=9 and SPRINT_R15 or RUN_R15) or RUN_R6
+    if runTrack and runId~=want then
+        runTrack:Stop(.1)
+        runTrack:Destroy()
+        runTrack=nil
+    end
     if not runTrack then
         local animator=h:FindFirstChildOfClass("Animator")
         if animator then
             local anim=Instance.new("Animation")
-            anim.AnimationId=h.RigType==Enum.HumanoidRigType.R15 and "rbxassetid://507767714" or "rbxassetid://180426354"
+            anim.AnimationId=want
+            runId=want
             runTrack=animator:LoadAnimation(anim)
             runTrack.Priority=Enum.AnimationPriority.Action2
             runTrack.Looped=true
@@ -505,11 +573,13 @@ local function training(h,root,belt,carry,dt)
         running=true
         U.training(true)
         F.localTraining=true
+        startBeltFx(belt)
     end
     if runTrack then
         -- Training raises WalkSpeed on every gain. Retime the belt stride live.
         local rate=math.max(1.18,cadence(h.WalkSpeed))
         if not runTrack.IsPlaying then runTrack:Play(.045,1,rate) else runTrack:AdjustSpeed(rate) end
+        tuneBeltFx(rate)
     end
     h:Move(Vector3.zero,false)
     local aim=V(belt.Position.X,pos.Y,belt.Position.Z)
@@ -612,6 +682,47 @@ local function registerStripe(v)
     end
 end
 W.Pens.DescendantAdded:Connect(registerStripe)
+-- Playtest stage 6: active treadmill bonus. Clicks/taps while running fill a charge bar (the server
+-- counts and caps them); a full bar gives a timed training multiplier.
+local K=require(R.UiKit)
+local boostOuter,boostInner=K.pill(U.gui,UDim2.new(.5,0,1,-150),UDim2.fromOffset(300,40),K.navy)
+boostOuter.AnchorPoint=Vector2.new(.5,1)
+boostOuter.Visible=false
+local boostFill=Instance.new("Frame",boostInner)
+boostFill.BackgroundColor3=hex("45dfff")
+boostFill.BorderSizePixel=0
+boostFill.Size=UDim2.fromScale(0,1)
+Instance.new("UICorner",boostFill).CornerRadius=UDim.new(1,0)
+local boostText=K.text(boostInner,{Size=UDim2.fromScale(1,1),Text="",ZIndex=2})
+local boostPop=Instance.new("UIScale",boostOuter)
+local lastPump=0
+Input.InputBegan:Connect(function(io,processed)
+    if processed or not running then return end
+    local t=io.UserInputType
+    if t~=Enum.UserInputType.MouseButton1 and t~=Enum.UserInputType.Touch and io.KeyCode~=Enum.KeyCode.ButtonR2 then return end
+    if os.clock()-lastPump<.11 or (attr("Boost") or 0)>workspace:GetServerTimeNow() then return end
+    lastPump=os.clock()
+    signal:FireServer("Pump")
+    boostPop.Scale=1.07
+    game:GetService("TweenService"):Create(boostPop,TweenInfo.new(.12),{Scale=1}):Play()
+end)
+Run.RenderStepped:Connect(function()
+    local left=(attr("Boost") or 0)-workspace:GetServerTimeNow()
+    local boosting=left>0
+    boostOuter.Visible=(running or boosting) and not U.menu
+    if not boostOuter.Visible then return end
+    if boosting then
+        boostFill.Size=UDim2.fromScale(math.clamp(left/C.Boost.duration,0,1),1)
+        boostFill.BackgroundColor3=hex("ffd23f")
+        boostText.Text="x"..C.Boost.mult.." BOOST  "..math.ceil(left).."s"
+    else
+        local charge=attr("BoostCharge") or 0
+        boostFill.Size=UDim2.fromScale(math.clamp(charge,0,1),1)
+        boostFill.BackgroundColor3=hex("45dfff")
+        local verb=Input.PreferredInput==Enum.PreferredInput.Touch and "TAP" or "CLICK"
+        boostText.Text=verb.." TO CHARGE  x"..C.Boost.mult
+    end
+end)
 W.Pens.DescendantRemoving:Connect(function(v) stripes[v]=nil end)
 for _,pen in W.Pens:GetChildren() do
     local mill=pen:FindFirstChild("Mill")

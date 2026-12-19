@@ -114,14 +114,37 @@ function Style.apply(pen,tier,mill,trail)
             end
         elseif v.Name=="Trim" or v.Name=="Cap" or v.Name=="Gate" then v.Color=color end
     end
-    local machine=hex(mill==1 and "43ef53" or palette[(mill-1)%#palette+1])
-    for _,part in pen.Mill:GetChildren() do
-        if part.Name=="Part" then part.Color=machine
-        elseif part.Name=="Stripe" then part.Color=machine:Lerp(hex("19ba32"),.36) end
-    end
-    for i=1,mill do
-        local cf=CF(pen.Mill.Belt.Position+V(-2.28+(i-1)*.41,4.28,-3.75))
-        trim("Power",V(.29,.34,.68),cf,machine).Material=Enum.Material.Neon
+    -- Playtest stage 6: themed treadmill models (ServerStorage.Treadmills, one per theme, ordered by tier)
+    -- replace the procedural machine. The procedural Belt stays as the invisible authoritative contact
+    -- zone and is lowered so its top matches the model's tread.
+    local skins=game:GetService("ServerStorage"):FindFirstChild("Treadmills")
+    local count=skins and #skins:GetChildren() or 0
+    local skin=count>0 and skins:FindFirstChild(tostring(math.clamp(math.ceil(mill*count/#C.Economy),1,count)))
+    local belt=pen.Mill.Belt
+    if skin then
+        for _,part in pen.Mill:GetDescendants() do
+            if part:IsA("BasePart") then
+                part.Transparency=1
+                part.CanCollide=part==belt
+            end
+        end
+        local foot=pen.Mill.Foot
+        local ground=foot.Position.Y-foot.Size.Y/2
+        belt.CFrame=belt.CFrame.Rotation+V(belt.Position.X,ground+skin:GetAttribute("TreadHeight")-belt.Size.Y/2,belt.Position.Z)
+        local model=skin:Clone()
+        model.Name="Treadmill"
+        model:PivotTo(belt.CFrame*CF(0,belt.Size.Y/2,0))
+        model.Parent=decoration
+    else
+        local machine=hex(mill==1 and "43ef53" or palette[(mill-1)%#palette+1])
+        for _,part in pen.Mill:GetChildren() do
+            if part.Name=="Part" then part.Color=machine
+            elseif part.Name=="Stripe" then part.Color=machine:Lerp(hex("19ba32"),.36) end
+        end
+        for i=1,mill do
+            local cf=CF(belt.Position+V(-2.28+(i-1)*.41,4.28,-3.75))
+            trim("Power",V(.29,.34,.68),cf,machine).Material=Enum.Material.Neon
+        end
     end
     pen.Training.Sign.Title.Text="Lv. "..mill.."   +"..N.fmt(C.training(mill,trail or 0)).." Speed"
     if pen:FindFirstChild("Decor") then pen.Decor:Destroy() end
