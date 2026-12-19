@@ -94,7 +94,10 @@ task.spawn(function()
     if not root.Parent then return end
     local cam=workspace.CurrentCamera
     local focus=root.Position+V(0,1.5,0)
-    cam.CFrame=CFrame.lookAt(focus+V(0,7.5,14.2),focus)
+    -- Look past the player toward the biome entrance, whichever ranch slot they spawned in.
+    local dir=(V(0,0,-30)-root.Position)*V(1,0,1)
+    dir=dir.Magnitude>1 and dir.Unit or V(0,0,-1)
+    cam.CFrame=CFrame.lookAt(focus-dir*14.2+V(0,7.5,0),focus)
     local minimum=p.CameraMinZoomDistance
     p.CameraMinZoomDistance=16
     task.wait(.18)
@@ -836,7 +839,9 @@ local function frame(dt)
     nearPet=nil
     active=nil
     subject=nil
-    local hint="Cross the red line • Find a fossil!"
+    -- While the first-session guide runs its step card carries the objective, so the default line stays quiet.
+    local guided=(attr("Tutorial") or 99)<=#C.Tutorial.steps
+    local hint=guided and "" or "Cross the red line • Find an egg!"
     U.hint.TextColor3=hex("ffffff")
     if carry then
         if attr("Danger") then
@@ -911,13 +916,13 @@ local function frame(dt)
         local step=attr("Tutorial") or 99
         local pen=W.Pens:FindFirstChild(tostring(attr("Pen")))
         if step==6 and pen and pen:FindFirstChild("Mill") then
-            hint="Step on the treadmill to train Speed"
+            hint=""
             guide(root,pen.Mill.Belt.Position)
         elseif step==7 and wasNear~="Shop" then
-            hint="Visit the Drill Shop"
+            hint=""
             guide(root,V(-39,2,17))
         elseif step==8 and wasNear~="Trails" then
-            hint="Visit the Trail Shop, then open the Index"
+            hint=""
             guide(root,V(39,2,17))
         elseif attr("Income")~="0" then
             local nextTier=C.Drills[attr("Drill")+1]

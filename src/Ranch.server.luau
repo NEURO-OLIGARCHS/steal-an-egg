@@ -170,7 +170,9 @@ local function home(p,state)
     local root,h=character(p)
     if not root then return end
     clearCarry(p,state)
-    root.CFrame=CF(state.pen.Gate.Position+V(0,3.4,-9))
+    -- Face the biome entrance (playtest stage 5: a clear first view from every ranch slot).
+    local spawnAt=state.pen.Gate.Position+V(0,3.4,-9)
+    root.CFrame=CFrame.lookAt(spawnAt,V(0,spawnAt.Y,-30))
     root.AssemblyLinearVelocity=Vector3.zero
     h.WalkSpeed=state.speed
     state.last=root.Position

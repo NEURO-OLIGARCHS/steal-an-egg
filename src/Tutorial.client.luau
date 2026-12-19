@@ -39,6 +39,10 @@ local function intro()
     local pen=W.Pens:WaitForChild(tostring(attr("Pen")))
     local gate=pen:WaitForChild("Gate").Position
     local post=S.guardPost(2)
+    local spawn=gate+V(0,3.4,-9)
+    local dir=(V(0,0,-30)-spawn)*V(1,0,1)
+    dir=dir.Magnitude>1 and dir.Unit or V(0,0,-1)
+    local finish=CFrame.lookAt(spawn+V(0,9,0)-dir*14.2,spawn+V(0,1.5,0))
     task.spawn(function() pcall(function() p:RequestStreamAroundAsync(post,4) end) end)
     local layer=create("Frame",gui,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ZIndex=20})
     local bars={}
@@ -65,7 +69,8 @@ local function intro()
     local shots={
         {CF(V(0,70,40),V(0,0,-260)),CF(V(0,52,-70),V(0,0,-380)),2.6},
         {CF(post+V(26,15,26),post+V(0,6,0)),CF(post+V(-24,11,24),post+V(0,6,0)),2.4},
-        {CF(gate+V(0,40,-55),gate+V(0,0,20)),CF(gate+V(0,9,-24),gate+V(0,2,6)),2},
+        -- Sweep down over the ranch into the start view (behind the spawn, facing the biomes) so the cut is seamless.
+        {CF(gate+V(0,46,58),gate+V(0,0,-30)),finish,2.2},
     }
     for _,shot in shots do
         if skipped then break end
@@ -82,12 +87,8 @@ local function intro()
     for i in bars do tween(bars[i],.3,{Size=UDim2.fromScale(1,0)}) end
     for _,t in {title,line,skip} do tween(t,.25,{TextTransparency=1}) end
     cam.CameraType=Enum.CameraType.Custom
-    local char=p.Character
-    local root=char and char:FindFirstChild("HumanoidRootPart")
-    if root then
-        local focus=root.Position+V(0,1.5,0)
-        cam.CFrame=CFrame.lookAt(focus+root.CFrame.LookVector*-14.2+V(0,7.5,0),focus)
-    end
+    -- Same framing as the game's start view: behind the player, facing the biome entrance.
+    cam.CFrame=finish
     U.gui.Enabled=true
     task.delay(.35,function() layer:Destroy() end)
 end
@@ -111,6 +112,8 @@ local barFill=create("Frame",barBack,{Size=UDim2.fromScale(0,1),BackgroundColor3
 K.corner(barFill,3)
 local pop=create("UIScale",card,{})
 local shown=attr("Tutorial")
+local completeUntil=0
+local ready=false -- set after the intro, so the card never shows empty over the flyover
 local function render(animate)
     local step=attr("Tutorial")
     if step>steps then
@@ -118,7 +121,7 @@ local function render(animate)
             stepLabel.Text="GUIDE COMPLETE"
             stepText.Text="You know the basics. Go find rarer eggs!"
             tween(barFill,.3,{Size=UDim2.fromScale(1,1)})
-            task.delay(4,function() if attr("Tutorial")>steps then card.Visible=false end end)
+            completeUntil=os.clock()+4
         else
             card.Visible=false
         end
@@ -148,11 +151,22 @@ local tips={
     Training="Speed makes you faster. Match a biome's recommended Speed to escape its guardian",
 }
 local told={}
-local tipOuter,tipInner=K.pill(gui,UDim2.new(.5,0,1,-196),UDim2.fromOffset(560,46),K.navy)
-tipOuter.AnchorPoint=Vector2.new(.5,1)
+-- Tips sit top right under the step card; while a menu is open the card hides and the tip moves to the
+-- free bottom-right corner, so neither covers shop cards or the close button.
+local tipOuter,tipInner=K.pill(gui,UDim2.new(1,-12,0,190),UDim2.fromOffset(330,62),K.navy)
+tipOuter.AnchorPoint=Vector2.new(1,0)
 tipOuter.Visible=false
+local tipCorner=tipOuter:FindFirstChildOfClass("UICorner")
+if tipCorner then tipCorner.CornerRadius=UDim.new(0,18) end
+local tipInnerCorner=tipInner:FindFirstChildOfClass("UICorner")
+if tipInnerCorner then tipInnerCorner.CornerRadius=UDim.new(0,15) end
 tipInner.UIStroke.Color=hex("7fd8ff")
-local tipText=text(tipInner,{Position=UDim2.fromOffset(16,6),Size=UDim2.new(1,-32,1,-12),Text=""})
+local tipText=text(tipInner,{Position=UDim2.fromOffset(12,6),Size=UDim2.new(1,-24,1,-12),Text="",TextWrapped=true,
+    TextXAlignment=Enum.TextXAlignment.Left})
+local function tipSlot(dx)
+    if U.menu then return UDim2.new(1,-12+(dx or 0),1,-12),Vector2.new(1,1) end
+    return UDim2.new(1,-12+(dx or 0),0,190),Vector2.new(1,0)
+end
 local tipId=0
 local function tip(key)
     if told[key] or attr("Tutorial")>steps then return end
@@ -161,9 +175,11 @@ local function tip(key)
     local id=tipId
     tipText.Text=tips[key]
     tipOuter.Visible=true
-    tipOuter.Position=UDim2.new(.5,0,1,-170)
-    tween(tipOuter,.25,{Position=UDim2.new(.5,0,1,-196)},Enum.EasingStyle.Back)
-    task.delay(5.5,function() if tipId==id then tipOuter.Visible=false end end)
+    local from,anchor=tipSlot(52)
+    tipOuter.AnchorPoint=anchor
+    tipOuter.Position=from
+    tween(tipOuter,.3,{Position=(tipSlot())},Enum.EasingStyle.Back)
+    task.delay(6,function() if tipId==id then tipOuter.Visible=false end end)
 end
 p:GetAttributeChangedSignal("Training"):Connect(function() if attr("Training") then tip("Training") end end)
 local opened={}
@@ -171,6 +187,9 @@ task.spawn(function()
     while true do
         task.wait(.25)
         local menu=U.menu
+        card.Visible=ready and not menu and (attr("Tutorial")<=steps or os.clock()<completeUntil)
+        local slot,anchor=tipSlot()
+        if tipOuter.Visible and tipOuter.AnchorPoint~=anchor then tipOuter.Position,tipOuter.AnchorPoint=slot,anchor end
         if menu and tips[menu] then tip(menu) end
         if menu then opened[menu]=true end
         if attr("Tutorial")==steps and opened.Trails and opened.Index then
@@ -230,3 +249,4 @@ end)
 
 if attr("Tutorial")==1 then intro() end
 render(false)
+ready=true
