@@ -5,7 +5,7 @@ return {
     ambience=127571072834968, soundPitch=1.16, theme="plush", recommended="1000",
     guardian="Buttonberry", title="Marshmallow", motion="hop", height=16,
     speed=27, accel=30, reach=5.7, recovery=3.16, kick=53,
-    incomePercent=100, hpPercent=100, animals={19,50,51,52,53,20,86,87},
+    incomePercent=100, hpPercent=100, animals={19,86,50,51,52,87,53,20},
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, species IDs (weights in Balance).
     fossils={
         {7,"Velvet",3,7,"LargeDiamond",{19,50,51,86}},

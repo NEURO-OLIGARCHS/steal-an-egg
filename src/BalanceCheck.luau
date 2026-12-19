@@ -11,50 +11,58 @@ assert(N.scale(N.scale(big,1234567),1,1234567)==big)
 assert(N.sub(big,"1")==string.rep("9",400))
 assert(C.walk(big,0)==C.SpeedCap)
 local roll=require(game.ServerScriptService.HatchRoll)
-local base=0
-for _,tier in C.Luck do base+=tier[2] end
-assert(base==1000000 and roll.odds(.075,1)==.075,"Luck base weights must sum to 1000000")
-local previous
+assert(C.MaxLuck==500 and roll.odds(.075,1)==.075)
 local horizon=math.max(15,#C.Zones)
+-- Check the exact ticket boundaries, including the last cent before x500.
+local function forcedLuck(zone,ticket,u)
+    return roll.luck({NextInteger=function(_,lo,hi)
+        assert(lo==1 and hi==1000000)
+        return ticket
+    end,NextNumber=function() return u end},zone)
+end
 for zone=1,horizon do
     local sum=0
     for i,row in C.luckWeights(zone) do
         sum+=row[2]
-        assert(row[1]==C.Luck[i][1])
+        assert(forcedLuck(zone,row.ppm,0)==row[1])
+        if row.upper then
+            local last=(row.upper[1]*100-1)/100
+            assert(forcedLuck(zone,row.upper.ppm+1,1)==last)
+            local previous=row[1]
+            for j=1,64 do
+                local value=C.luckAtFraction(row,j/64)
+                assert(value>=previous and value<=last,"Nonmonotone luck distribution")
+                previous=value
+            end
+        else
+            assert(row[1]==500 and row.ppm==100 and row[2]==.0001)
+        end
     end
     assert(math.abs(sum-1)<1e-9,"Luck weights must sum to one")
-    local top=C.luckWeights(zone)[#C.Luck][2]
-    if previous then assert(top>previous) end
-    previous=top
+    assert(forcedLuck(zone,1,0)==500 and forcedLuck(zone,101,1)==499.99)
 end
-assert(roll.tier(0,1)==1 and roll.tier(.999999999,1)==1000)
 do
     local check=Random.new(91)
     assert(math.abs(roll.mutation(nil,1,0)[1]-.96)<1e-10)
     assert(math.abs(roll.mutation(nil,1,3)[1]-.72)<1e-10)
     assert(roll.mutation(nil,32,0)[1]>.40 and roll.mutation(nil,32,0)[1]<.65)
+    for egg in C.EggSizes do
+        assert(roll.size(nil,1.01,egg)[2]<roll.size(nil,1,egg)[2],"Size roll has a flat start")
+    end
     for _,tier in C.Luck do
         local luck=tier[1]
         for egg in C.EggSizes do
             local sizes=roll.size(nil,luck,egg)
             for prism=0,C.Runes[6][6] do
                 local mutations=roll.mutation(nil,luck,prism)
-                if luck<C.MaxLuck then
-                    assert(sizes[2]>0 and mutations[1]>=1-C.MutationCap-1e-10)
-                    if luck==16 then assert(sizes[2]>.25) end
-                else
-                    assert(not sizes[2] and sizes[6]>.05 and sizes[8]>.05)
-                    assert(not mutations[1] and mutations[8]>.05 and mutations[9]>.05)
-                end
+                assert(sizes[2]>0 and mutations[1]>=1-C.MutationCap-1e-10)
+                if luck==16 then assert(sizes[2]>.25) end
             end
         end
         for _=1,40 do
             local size=roll.size(check,luck,2)
             local mutation=roll.mutation(check,luck,0)
             assert(C.Sizes[size] and size~=1 and C.Mutations[mutation])
-            if luck==C.MaxLuck then
-                assert(C.sizeRank(size)>=C.MaxLuckSizeRank and C.Mutations[mutation][6]>=C.MaxLuckMutationRank)
-            end
         end
     end
 end
@@ -72,8 +80,8 @@ for _,rock in C.Rocks do
     local sum,seen=0,{}
     for _,id in rock[5] do
         if seen[id] then continue end
-        local chance=roll.speciesChance(rock[5],id,rock[7],rock.jackpot)
-        assert(chance>=0 and chance<=1 and (rock.jackpot or chance>0))
+        local chance=roll.speciesChance(rock[5],id,rock[7])
+        assert(chance>0 and chance<=1)
         sum+=chance
         seen[id]=true
     end
@@ -225,7 +233,7 @@ local function route(seed,limit,boostedRunes,projected)
             local egg=C.eggSize(dice:NextInteger(1,100))
             local pet,luck,hp
             if rank.pool then
-                luck=C.spreadLuck(dice,roll.tier(dice:NextNumber(),zone))
+                luck=roll.luck(dice,zone)
                 pet={roll.species(dice,rank.pool,luck),roll.mutation(dice,luck,prism),roll.size(dice,luck,egg,zone)}
                 hp=N.scale(rank.hp,C.EggSizes[egg][5],100)
             else
@@ -237,7 +245,7 @@ local function route(seed,limit,boostedRunes,projected)
             local site=level==1 and C.FirstDepth+6*C.RouteScale or depth/2
             local travel=roundTrip(C.walk(speed,0),(zone-1)*depth+site)
             local success=chase:NextNumber()<math.max(.70,.92-.02*zone)
-            advance(math.ceil(travel+(hits-1)/6+C.reveal(pet,luck)+6+(success and 0 or 3)))
+            advance(math.ceil(travel+(hits-1)*C.Tick+C.reveal(pet,luck)+C.HatchLock+C.Encounter.overhead+(success and 0 or 3)))
             if not success then
                 failed+=1
                 assert(failed<10000)
@@ -325,7 +333,8 @@ for i=1,16 do
     task.wait()
 end
 local medians={training=median(trainingTimes),ready=median(ready),firstDrill=median(firstDrill),active=median(full),passive=median(idle),favorable=median(runes)}
-assert(medians.ready>=120 and medians.ready<=180 and medians.firstDrill<=60,"Opening pacing")
+assert(medians.ready>=120 and medians.ready<=180 and medians.firstDrill<=60,
+    string.format("Opening pacing: B2 %.1fs, first drill %.1fs",medians.ready,medians.firstDrill))
 local projectedMedians={active=median(projectedActive),passive=median(projectedIdle),waiting=median(projectedWait),
     training=median(projectedTraining),trips=median(projectedTrips)}
 assert(medians.active<medians.passive and medians.favorable<medians.active)
@@ -338,60 +347,103 @@ local saved=P.migrate(game.HttpService:JSONDecode(game.HttpService:JSONEncode(te
 assert(saved.Claims.r1 and saved.Cash==big and N.less(N.sub(big,"1"),saved.Cash))
 -- Enumerate species, mutation and size conditional on the SAME luck draw.
 -- Average the three shell sizes by their production spawn weights.
+-- Cache exact integer payouts once per animal instead of doing decimal-string
+-- arithmetic for every integration point.
+local payouts={}
+local function conditional(pool,zone,prism,luck)
+    local sizes={}
+    for egg,config in C.EggSizes do
+        for id,p in roll.size(nil,luck,egg,zone) do
+            sizes[id]=(sizes[id] or 0)+p*config[2]/100
+        end
+    end
+    local mutations=roll.mutation(nil,luck,prism)
+    local seen,total,rate={},0,0
+    for _,id in pool do
+        if seen[id] then continue end
+        seen[id]=true
+        local species=roll.speciesAtLuck(pool,id,luck)
+        if not payouts[id] then
+            payouts[id]={}
+            for m in mutations do
+                local row={}
+                for s in sizes do row[s]=tonumber(C.rate({id,m,s})) end
+                payouts[id][m]=row
+            end
+        end
+        for m,pm in mutations do
+            local row=payouts[id][m]
+            for s,ps in sizes do
+                local p=species*pm*ps
+                total+=p
+                rate+=p*row[s]
+            end
+        end
+    end
+    assert(math.abs(total-1)<1e-10)
+    return rate,sizes,mutations
+end
 local function odds(pool,featured,zone,prism)
-    local result={mutated=0,giant=0,combined=0,featured=0,combo=0,extreme=0,high=0,top=0,hatch=0,rate=0}
+    local result={mutated=0,giant=0,combined=0,featured=0,combo=0,extreme=0,x25=0,x50=0,top=0,hatch=0,rate=0}
     local previousRate=0
     for _,pair in C.luckSamples(zone) do
         local luck,w=pair[1],pair[2]
-        local sizes={}
-        for egg,config in C.EggSizes do
-            for id,p in roll.size(nil,luck,egg,zone) do
-                sizes[id]=(sizes[id] or 0)+p*config[2]/100
-            end
+        local tierRate,sizes,mutations=conditional(pool,zone,prism,luck)
+        local species=roll.speciesAtLuck(pool,featured,luck)
+        result.mutated+=w*(1-mutations[1])
+        result.featured+=w*species
+        result.combo+=w*species*(1-mutations[1])*(1-sizes[2])
+        result.extreme+=w*species*mutations[9]*sizes[8]
+        local sizeMean,mutationMean=0,0
+        for id,p in sizes do
+            if C.sizeRank(id)>=5 then result.giant+=w*p end
+            sizeMean+=p*C.Sizes[id][3]
         end
-        local seen,total,tierRate={},0,0
-        for _,id in pool do
-            if seen[id] then continue end
-            seen[id]=true
-            local species=roll.speciesAtLuck(pool,id,luck)
-            local mutations=roll.mutation(nil,luck,prism)
-            for mutation,pm in mutations do
-                for size,ps in sizes do
-                    local p=species*pm*ps
-                    total+=p
-                    tierRate+=p*tonumber(C.rate({id,mutation,size}))
-                    p*=w
-                    result.combined+=p*C.Mutations[mutation][2]*C.Sizes[size][3]/10000
-                    if mutation~=1 then result.mutated+=p end
-                    if C.sizeRank(size)>=5 then result.giant+=p end
-                    if id==featured then
-                        result.featured+=p
-                        if mutation~=1 and C.sizeRank(size)>=2 then result.combo+=p end
-                        if mutation==9 and size==8 then result.extreme+=p end
-                    end
-                end
-            end
-        end
-        assert(math.abs(total-1)<1e-10)
+        for id,p in mutations do mutationMean+=p*C.Mutations[id][2] end
+        result.combined+=w*sizeMean*mutationMean/10000
         assert(tierRate>=previousRate,"Expected pet value decreased with luck")
         previousRate=tierRate
         result.rate+=w*tierRate
-        if luck>=64 then result.high+=w end
-        if luck==1000 then result.top=w end
+        if luck>=25 then result.x25+=w end
+        if luck>=50 then result.x50+=w end
+        if luck==C.MaxLuck then result.top=w end
         result.hatch+=w*C.reveal(a,luck)
     end
     assert(math.abs(result.featured-roll.speciesChance(pool,featured,zone))<1e-10)
     return result
 end
+local function featuredSpecies(z)
+    local featured=z.animals[1]
+    for _,id in z.animals do
+        if N.less(C.Animals[featured][3],C.Animals[id][3]) then featured=id end
+    end
+    return featured
+end
 local dice=Random.new(3547)
+local incomeByEgg={}
 -- Check the analytic marginals against actual joint rolls. Very rare tails
 -- are validated by enumeration and forced tiers, not by a small sample.
-for _,z in C.Zones do
-    local featured=z.animals[#z.animals]
+for zone,z in C.Zones do
+    local featured=featuredSpecies(z)
     for _,id in z.nodes do
         local pool=C.Rocks[id][5]
-        local target=odds(pool,featured,C.Rocks[id][7],0)
-        local hits,count=0,2048
+        local target=odds(pool,featured,zone,0)
+        local report={id=id,mean=target.rate}
+        local previous=0
+        for _,luck in {1,1.25,1.5,2,4,8,16,25,50,100,250,500} do
+            local rate=conditional(pool,zone,0,luck)
+            assert(rate>previous,"No expected income gain for egg "..id.." at x"..luck)
+            previous=rate
+            if luck>=25 or luck==1 then report["x"..luck]=rate end
+            if luck>1 then
+                local below=conditional(pool,zone,0,luck-.01)
+                local above=conditional(pool,zone,0,math.min(C.MaxLuck,luck+.01))
+                assert(below<rate and above>=rate and above/below<1.02,"Income discontinuity at x"..luck)
+            end
+        end
+        assert(report.x50>2*report.x1 and report.x500>6*report.x1)
+        table.insert(incomeByEgg,report)
+        local hits,count=0,512
         for n=1,count do
             local pet=roll.draw(dice,id,0,C.eggSize(dice:NextInteger(1,100)))
             if pet[1]==featured and pet[2]~=1 and C.sizeRank(pet[3])>=2 then hits+=1 end
@@ -399,20 +451,14 @@ for _,z in C.Zones do
         local expected=count*target.combo
         assert(math.abs(hits-expected)<6*math.sqrt(expected*(1-target.combo))+1)
     end
-    if z.jackpotId then
-        local pet,luck=roll.draw(dice,z.jackpotId,0,3)
-        assert(luck==1000 and pet[2]==9 and pet[3]==8 and pet[8]>0)
-    end
     local regular=z.nodes[#z.nodes]
-    local forced={NextNumber=function() return .999999999 end}
-    local pet,luck=roll.draw(forced,regular,0,1)
-    assert(luck==C.MaxLuck and C.Mutations[pet[2]][6]>=C.MaxLuckMutationRank
-        and C.sizeRank(pet[3])>=C.MaxLuckSizeRank)
-    local baseRate=C.rate({pet[1],1,2})
-    assert(not N.less(C.rate(pet),N.scale(baseRate,81,10)) and not N.less(N.scale(baseRate,1656,100),C.rate(pet)))
+    for _,fixed in {1,2.22,25,50,100,499.99,500} do
+        local pet,luck=roll.draw(dice,regular,0,1,fixed)
+        assert(luck==fixed and table.find(C.Rocks[regular][5],pet[1]))
+    end
     task.wait()
 end
-local projection={zones={},players=6,sites=horizon*C.Nodes,residents=0,medians=projectedMedians}
+local projection={zones={},players=C.Encounter.players,sites=horizon*C.Nodes,residents=0,medians=projectedMedians}
 -- Six independent full profiles. Exercise real drops, income and migration
 -- without opening a store, adding instances or mutating any player state.
 for player=1,projection.players do
@@ -498,16 +544,23 @@ for i=1,horizon do
     local walk=C.walk(target,0)
     assert(walk>lastWalk and walk>guardian and C.walk(target,C.Runes[3][6])<C.SpeedCap)
     lastWalk=walk
-    local chance=odds(rock[5],roster.animals[#roster.animals],i,0)
-    assert(chance.top>=.00025 and chance.top<.0025 and chance.high<.02 and chance.combined>=1 and chance.combined<=64)
+    local chance=odds(rock[5],featuredSpecies(roster),i,0)
+    assert(chance.top==.0001 and chance.combined>=1 and chance.combined<2)
     local rate=N.scale(level.income,math.min(10,rank))
     local seconds=N.ratio(level.price,rate)
     local travel=roundTrip(walk,(i-.5)*C.Depth)
     local hits=math.ceil(N.ratio(hp,level.damage)-1e-5)
-    local perHour=3600/(travel+(hits-1)*C.Tick+chance.hatch+6)
+    local cycleTime=(hits-1)*C.Tick+chance.hatch+C.HatchLock+C.Encounter.overhead
+    local perHour=3600/(travel+cycleTime)
+    local perMinute=z and C.spawnRate(i,chance.hatch) or perHour*projection.players/60
+    local minutes25,minutes50=1/(perMinute*chance.x25),1/(perMinute*chance.x50)
+    if z then
+        assert(minutes25>=2 and minutes25<=5 and minutes50>=10 and minutes50<=15,
+            "Natural egg encounter times in "..z.id)
+    end
     if i<=15 then
         local longTravel=roundTrip(walk,(i-.5)*longDepth)
-        local cycle=longTravel+(hits-1)*C.Tick+chance.hatch+6
+        local cycle=longTravel+cycleTime
         assert(escapes(i,roster,walk,guardian,.5),"Midpoint escape failed in zone "..i)
         local expectedRate=chance.rate*(C.Expansion.income/10000)^math.max(0,i-#C.Zones)
         local mill,ranch,trail=purchases(rank)
@@ -521,14 +574,16 @@ for i=1,horizon do
             training=trainingSeconds,
             deep=escapes(i,roster,walk,guardian,.85)})
     end
-    assert(hits<=60 and perHour*chance.top>=.025 and perHour*chance.top<.085)
+    assert(hits<=60)
     if z or i<=15 or i==horizon then
         table.insert(projection.zones,{zone=i,rank=rank,walk=round(walk),lead=round(walk-guardian),roundTrip=round(travel),
             baseHours=round(seconds/3600),traitHours=round(seconds/chance.combined/3600),trainingSeconds=trainingSeconds,
-            hits=hits,hatches=round(perHour),x1000ppm=round(chance.top*1e6),x64Plus=round(chance.high),
+            hits=hits,hatches=round(perHour),spawnsPerMinute=round(perMinute),x500ppm=round(chance.top*1e6),
+            x25Minutes=round(minutes25),x50Minutes=round(minutes50),x500Hours=round(1/(60*perMinute*chance.top)),
+            x25Plus=round(chance.x25),x50Plus=round(chance.x50),
             mutated=round(chance.mutated),giant=round(chance.giant),combined=round(chance.combined),
             featured=round(chance.featured),combo=chance.combo,comboPerHour=round(chance.combo*perHour),extreme=chance.extreme})
     end
 end
 return game.HttpService:JSONEncode({drills=result,baseline=standard,mixed=mixed,boosted=boosted,
-    active=active,passive=passive,medians=medians,tiers=tiers,projection=projection})
+    active=active,passive=passive,medians=medians,tiers=tiers,projection=projection,incomeByEgg=incomeByEgg})

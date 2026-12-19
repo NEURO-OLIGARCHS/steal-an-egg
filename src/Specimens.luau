@@ -39,6 +39,32 @@ function S.label(model,offset,title,tint,range,width)
     line("Detail","","ffffff",.35,.27)
     return gui
 end
+function S.petLabel(gui,rarity,rate,loose)
+    gui.Size=UDim2.fromOffset(168,loose and 72 or 48)
+    local title=gui.Title
+    title.Position=UDim2.fromScale(0,loose and 1/3 or 0)
+    title.Size=UDim2.fromScale(1,loose and 1/3 or .5)
+    title.Text=C.Tiers[rarity]
+    title.TextColor3=hex(C.Colors[rarity])
+    local income=gui.Detail
+    income.Name="Yield"
+    income.Position=UDim2.fromScale(0,loose and 2/3 or .5)
+    income.Size=title.Size
+    income.Text="$"..rate.."/s"
+    income.TextColor3=hex("82ff39")
+    for _,line in {title,income} do
+        line.UIStroke.Thickness=2.35
+        line.UIStroke.Color=hex("1d1229")
+    end
+    if loose then
+        local time=title:Clone()
+        time.Name="Time"
+        time.Position=UDim2.fromScale(0,0)
+        time.TextColor3=hex("37ceff")
+        time.Text="⏳ "..C.Lifetime.."s"
+        time.Parent=gui
+    end
+end
 function S.particles(part,tint,rate)
     local e=Instance.new("ParticleEmitter")
     e.Texture="rbxasset://textures/particles/sparkles_main.dds"
@@ -55,13 +81,15 @@ end
 local eggRandom=Random.new()
 function S.prepareEgg(m)
     local rock=C.Rocks[m:GetAttribute("Kind")]
-    -- The Jackpot egg is always the large shell.
-    local eggSize=rock.jackpot and #C.EggSizes or C.eggSize(eggRandom:NextInteger(1,100))
+    local eggSize=C.eggSize(eggRandom:NextInteger(1,100))
     local egg=C.EggSizes[eggSize]
     m:SetAttribute("EggSize",eggSize)
     m:SetAttribute("HP",C.eggHP(m:GetAttribute("Kind"),eggSize))
     m:ScaleTo(egg[3])
-    m.Marker.Info.Title.Text=(eggSize==2 and "" or egg[1].." ")..rock[1].." Egg"
+    local ui=m.Marker.Info
+    ui.Detail.Text=C.Tiers[rock[2]]
+    ui.Detail.TextColor3=hex(C.Colors[rock[2]])
+    ui.Title.Text=(eggSize==2 and "" or egg[1].." ")..rock[1].." Egg"
 end
 function S.fossil(id,pos,zone)
     local spec=C.Rocks[id]
@@ -78,8 +106,6 @@ function S.fossil(id,pos,zone)
     sparkle.Speed=NumberRange.new(1.5,4)
     sparkle.SpreadAngle=Vector2.new(180,180)
     local ui=S.label(m,pos+V(0,markerHeight,0),spec[1].." Egg","ffffff",spec.event~=nil and 140 or 78,168)
-    ui.Detail.Text=C.Tiers[tier]
-    ui.Detail.TextColor3=hex(C.Colors[tier])
     local bar=Instance.new("Frame",ui)
     bar.Name="Bar"
     bar.BackgroundColor3=hex("321b3b")
@@ -163,7 +189,7 @@ function S.populate(world)
             local starter=zone==1 and slot==1
             local point=assert(S.scatter(random,zone,points,starter),"No clear fossil site in "..z.id)
             table.insert(points,point)
-            local id=(slot==C.Nodes and z.jackpotId) or z.nodes[1+(slot-1)%#z.nodes]
+            local id=z.nodes[1+(slot-1)%#z.nodes]
             local m=S.fossil(id,point,zone)
             m:SetAttribute("Starter",starter)
             m.Parent=world.Fossils

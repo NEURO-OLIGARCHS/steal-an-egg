@@ -2,6 +2,8 @@
 
 ## Developer-approved
 
+- Wickwing reveal and English labels approved. Keep the 1.75 s pickup lock and 35 full seconds after landing. Retain all 88 active species until the expansion. B10 has two each from Exotic through Ethereal. B11 has three Ethereal, three Absolute and two Prismatic. For six active players in one biome, target ×25+ every 2–5 min and ×50+ every 10–15 min. Keep ×500 at 0.01% and the 30-minute ×50 or ×100 event at 2 to 1.
+
 - The developer approved the Primal Jungle visual direction and requested it across the remaining biomes. The full set awaits visual review.
 
 - Fluffkit's chibi style approved 2026-12-19 as the template for new species.
@@ -15,9 +17,11 @@
 
 ## Implemented
 
+- The server rolls fractional luck at each spawn. The 15-tier roster, 22 loot pools, income, Index, labels and effects share the same rarity data. Existing IDs and discovery keys remain valid. HatchFX adds the egg aura and rarity-colored reveal. Motion limits the ×500 fountain and fireworks on touch devices. The entrance sign counts down to one extra event egg per server. The fixed Vault jackpot is retired. Earlier egg notes below describe previous builds.
+
 - All 11 landscapes now have themed banks, channels, cascades, terraces, silhouettes and local particles. One static cloud sky and global lighting. The plaza junction is staggered, floor sections meet edge to edge, and the builder separates aligned decorative faces. Each stretch is 220 studs long and 176 wide. Seeded sites and posts retain X and proportional Z. Route speed and longitudinal guardian motion scale by 220/168. The later widening pass removes entrance gates, moves functional boards to plaza walls, raises floating landmarks and thins mirrored scenery. See reviews/Wider-Valley.jpg and reviews/Wider-Biomes.jpg.
 
-- Integrated optimization economy and rendering changes with the latest playtest main. Decimal luck display, 88 species, per-species Index, training boost and themed assets are retained. The planned ceiling is 15 biomes and a future seasonal event; the calendar is empty.
+- Integrated optimization economy and rendering changes with the latest playtest main. Decimal luck display, 88 species, per-species Index, training boost and themed assets are retained. The planned ceiling is 15 biomes and a future seasonal event; the seasonal event remains deferred.
 
 - Developer feedback pass (2026-12-19, screenshots and three reference videos): uncollected pets show a live despawn countdown (C.Lifetime 35 s, red under 10 s); the 1 in X line is gone. Egg luck is fractional: C.spreadLuck spreads each rolled tier log-symmetrically inside its band (x1 only upward), and the continuous loot formula (species luck^1.5, size tilt, mutation odds) turns it into better drops; C.luckStep now means the highest tier at or below the value, and the hatch counter ends on the exact roll (x2.22 LUCK). Guardian catches launch the runner from their own client the moment Caught arrives (server sends the launch vector, keeps the movement allowance). Guardians show a big emoji over a coloured English difficulty label from C.Difficulty (Easy to Impossible by biome), pulsing in a chase. A top-centre biome header (difficulty emoji, name in biome colour, recommended Speed) replaces the entry toast; the unlock card sits directly below it, then the objective and toasts, laid out every frame. New luck event lucky50 (Calendar) reuses Events: every 5 min the biome's top regular egg spawns with LuckBoost 50 and no respawn, and a rainbow ??? x50 Egg sign over the biome entrance counts down or names the biome. Drilling: every local hit throws chips and ticks, the egg squash has a rebound, crits add a big flare, shockwave ring, more chips, a short CameraOffset shake and a larger gold CRIT number; mining speed is unchanged.
 - Developer fixes after stage 6 (2026-12-19, screenshot and video references): (1) drill and trail unlocks show a bottom-right card (NEW DRILL/TRAIL UNLOCKED!, close, portrait, YOU CAN NOW BUY, name, price, BUY, 9 s timer bar) once per item per session instead of ! badges over the shops; the ranch and treadmill signs keep their badges. (2) Ranch placement and roaming use Style.spacing, which ignores the size trait (capped 4.5 studs), so big pets fit beside others; Style.radius stays the visual ring. (3) Big sizes (rank 2+) roll with weight scaled by biome, C.BigSizeScale 0.25 in biome 1 to 1.0 in the last; Normal is unchanged. (4) A guardian catch flings the runner high and far toward the plaza (C.Fling, scaled by the zone kick) with a rainbow trail; movement checks allow the flight.
@@ -56,12 +60,15 @@
 
 - All 11 biome rosters now use 39 Creator Store replacements and 27 retained visuals. Display names changed for 25 slots. IDs, ranks, odds, motion profiles and guardian keys are unchanged. See ASSET_CATALOG.md for attribution.
 
-- 11 biomes, 17 economy ranks, centralized progression, an inactive calendar and tiered drilling. Balance and content locations are in PROJECT_MAP.md.
+- 11 biomes, 17 economy ranks, centralized progression, a scheduled rare egg and tiered drilling. Balance and content locations are in PROJECT_MAP.md.
 - Server-owned loot, pickup, pursuit, extraction, free ranch placement, sales, runes and collection rewards. Saved IDs remain stable. Live hatch timing is about 4 s, with 1.85 s added from ×25. Gold and Crystal apply to the visible mesh.
 - Physical owner-validated upgrade signs, centered treadmill entry, sliding Speed HUD, hit lanes, route guidance and rear drill grip. Phase history is in CHANGELOG.md.
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- Studio Edit verified 24 script mirrors, 99 ordinary sites and 88 unique species. BalanceCheck passed across all 22 pools and six test profiles. Estimated mean waits with six active players in a single biome are 3.50 min for ×25+ and 12.51–12.52 min for ×50+. The ×500 boundary is exact in every zone. Median active progression was 10,396.5 s across 16 seeds.
+- Studio Play matched natural ×58.35 in biome 6 to the displayed value and restored 99 sites. Forced ×50 and ×500 hatches blocked early pickup and allowed it after landing. Verified expiry, Prismatic ranch labels, the ten moving gradients and reduced effects. Two accelerated event cycles announced locations and replaced the prior egg. Play stopped and the local place was saved.
 
 - Width pass in Studio Edit. All 11 floors cover 176 × 220 studs. The final planar overlap check found no coincident block faces. Reviewed Valley, Cursed Lands and Neon Circuit. No new Play benchmark.
 
@@ -110,6 +117,8 @@
 
 ## Needs polish and review
 
+- Check encounter times and income with live traffic, plus frame time on physical mobile devices. The full rollout awaits visual review.
+
 - Review Giant ×9.5 pets in crowded ranches and on the carry pose, the faster economy from the luck boost, and hatch shake comfort. Studio captures do not show AlwaysOnTop billboards, so the luck counter was verified by state, not by image.
 
 - Review the new biome eggs, ring VFX density on low-end devices, casino effect comfort, Giant 2.3 scale in crowded ranches and the faster income curve from mutations.
@@ -122,9 +131,11 @@
 
 ## Deferred
 
+- Add four species to B10 later to reach three each of Exotic, Singularity, Sakura and Ethereal.
+
 - Add direct selection among loose creatures. Pickup currently selects the nearest eligible one.
 - Expand species only at comparable quality and add missing rig families as needed. Cube remains paused after the reactivation test rejection.
-- Measure real upgrade intervals, travel and late escapes. Improve late drill silhouettes and menu exit transitions. The balance simulation assumes successful trips and first-listed drops.
+- Measure real upgrade intervals, travel and late escapes. Improve late drill silhouettes and menu exit transitions. The route model samples drops and estimates failed escapes.
 - Version content separately from profiles, decouple positional upgrade IDs and validate the 15-biome target. Scene changes require an Edit rebuild.
 - Dedicated bat slot and extension interfaces for global encounters, fusion and Rebirth remain future scope. Bounce uses its own HUD action.
 - Verify all eight spawn routes, mixed inputs, mobile graphics and memory, touch signs, avatar proportions, hatch latency, stacked runes, dense roaming and multiplayer pickup, extraction, pursuit, Bounce, claims and stale sales.

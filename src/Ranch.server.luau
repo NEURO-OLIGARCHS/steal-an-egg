@@ -9,8 +9,26 @@ local W=workspace.Expedition
 local V,CF,hex=Vector3.new,CFrame.new,Color3.fromHex
 local random=Random.new()
 local Roll=require(script.Parent.HatchRoll)
--- Saved deposits keep their authored sites. Every server rolls fresh physical sizes.
-for _,m in W.Fossils:GetChildren() do S.prepareEgg(m) end
+-- Roll once at spawn. Keep ordinary rolls private until the shell breaks.
+local rolls={}
+local function seed(m)
+    local luck=Roll.luck(random,m:GetAttribute("Zone"))
+    rolls[m]=luck
+    m:SetAttribute("LuckBoost",luck>=25 and luck or nil)
+end
+for _,m in W.Fossils:GetChildren() do
+    -- Compatibility with older local scenes that still contain the retired jackpot site.
+    if m:GetAttribute("Kind")==24 then
+        local zone=m:GetAttribute("Zone")
+        local normal=S.fossil(C.Zones[zone].nodes[1],m:GetPivot().Position,zone)
+        m:Destroy()
+        m=normal
+        m.Parent=W.Fossils
+    else
+        S.prepareEgg(m)
+    end
+    seed(m)
+end
 local states,occupied,loose={},{},{}
 local N=require(R.Amount)
 local Style=require(R.RanchStyle)
@@ -92,7 +110,7 @@ local function appearance(state)
     local d=state.profile.data
     Style.apply(state.pen,d.Ranch,d.Mill,d.Trail)
 end
-local function animal(a,pos,height)
+local function animal(a,pos,height,loosePet)
     local spec=C.Animals[a[1]]
     local size=C.Sizes[a[3] or 2]
     height*=size[2]
@@ -115,7 +133,7 @@ local function animal(a,pos,height)
             end
             Models.aura(core,a[2],math.min(14,spec[4]+C.Mutations[a[2]][6]*1.5+2))
         else
-            S.particles(core,tint,spec[4])
+            S.particles(core,tint,C.petGrade(spec[4]))
         end
         if spec[4]>=5 or a[2]>1 then
             local light=Instance.new("PointLight",core)
@@ -124,27 +142,15 @@ local function animal(a,pos,height)
             light.Range=8
         end
     end
-    local traits=(C.sizeRank(a[3])>1 and size[1].." " or "")..(a[2]>1 and mut[1].." " or "")
-    local gui=S.label(m,pos+V(0,height+2.25,0),traits..spec[2],a[2]>1 and mut[3] or "fff7ec",58,194+#traits*4)
-    -- Developer request: no "1 in X" probability line above pets; the slot stays for layout.
-    gui.Detail.Name="Odds"
-    gui.Odds.Text=""
-    gui.Odds.Position=UDim2.fromScale(0,.66)
-    gui.Odds.TextColor3=hex("ffdc87")
-    local value=gui.Title:Clone()
-    value.Name="Yield"
-    value.Text="$"..N.fmt(C.rate(a)).."/s"
-    value.Position=UDim2.fromScale(0,.35)
-    value.Size=UDim2.fromScale(1,.29)
-    value.TextColor3=hex("7aff54")
-    value.Parent=gui
+    local gui=S.label(m,pos+V(0,height+(loosePet and 1.94 or 1.48),0),"","ffffff",58)
+    S.petLabel(gui,spec[4],N.fmt(C.rate(a)),loosePet)
     m:SetAttribute("Animal",a[1])
     m:SetAttribute("Mutation",a[2])
     return m
 end
 local function placeAnimal(state,i)
     local a=state.profile.data.Animals[i]
-    local m=animal(a,Style.position(state.pen,state.profile.data.Animals,i),(3.2+C.Animals[a[1]][4]*.28)*C.PetScale)
+    local m=animal(a,Style.position(state.pen,state.profile.data.Animals,i),(3.2+C.petGrade(C.Animals[a[1]][4])*.28)*C.PetScale)
     m:PivotTo(m:GetPivot()*CFrame.Angles(0,math.pi,0))
     m:SetAttribute("Owner",state.profile.key)
     m:SetAttribute("Home",m:GetPivot().Position)
@@ -256,9 +262,11 @@ task.spawn(function()
     end
 end)
 local function spawnAnimal(a,pos,zone,owner,finder,lock)
-    local height=(3.4+C.Animals[a[1]][4]*.34)*C.PetScale
-    local m=animal(a,pos,height)
-    local info={animal=a,zone=zone,untilTime=clock()+C.Lifetime,pos=pos,owner=owner or finder,release=clock()+(owner and C.Reserve or 1.15),lock=clock()+(lock or 0)}
+    local height=(3.4+C.petGrade(C.Animals[a[1]][4])*.34)*C.PetScale
+    local m=animal(a,pos,height,true)
+    local now=clock()
+    local lifetime=C.Lifetime+(finder and lock or 0)
+    local info={animal=a,zone=zone,untilTime=now+lifetime,pos=pos,owner=owner or finder,release=clock()+(owner and C.Reserve or 1.15),lock=now+(lock or 0)}
     loose[m]=info
     m:SetAttribute("Expires",info.untilTime)
     if lock then m:SetAttribute("Locked",info.lock) end
@@ -268,7 +276,7 @@ local function spawnAnimal(a,pos,zone,owner,finder,lock)
         m:SetAttribute("Release",info.release)
     end
     m.Parent=free
-    task.delay(C.Lifetime,function()
+    task.delay(lifetime,function()
         if loose[m] then loose[m]=nil m:Destroy() end
     end)
     return m
@@ -286,20 +294,21 @@ local function valid(pos,zone)
     for _,info in loose do if (info.pos-pos).Magnitude<10 then return false end end
     return true
 end
-local function restore(starter,zone,kind)
+local function restore(starter,zone)
     local points=occupiedSites(zone)
     for i=1,6 do
         local pos=S.scatter(random,zone,points,starter)
         if not pos then break end
         if not valid(pos,zone) then continue end
         local pool=C.Zones[zone].nodes
-        local m=S.fossil(kind or (starter and pool[1]) or choose(pool),pos,zone)
+        local m=S.fossil((starter and pool[1]) or choose(pool),pos,zone)
+        seed(m)
         m:SetAttribute("Born",clock())
         m:SetAttribute("Starter",starter)
         m.Parent=W.Fossils
         return
     end
-    task.delay(2,restore,starter,zone,kind)
+    task.delay(2,restore,starter,zone)
 end
 local function mine(p,s,root,m)
     if typeof(m)~="Instance" or m.Parent~=W.Fossils or s.carry or s.selected>0 or clock()<s.nextHit then return end
@@ -327,7 +336,8 @@ local function mine(p,s,root,m)
     end
     local eggSize=m:GetAttribute("EggSize")
     local starter=m:GetAttribute("Starter")==true
-    local fixedLuck=m:GetAttribute("LuckBoost")
+    local fixedLuck=rolls[m] or m:GetAttribute("LuckBoost")
+    rolls[m]=nil
     local eventEgg=m:GetAttribute("EventEgg")==true
     m:Destroy()
     if d.Tutorial<=2 then s.tut.cracked=true tutorial(p,s) end
@@ -341,7 +351,7 @@ local function mine(p,s,root,m)
     if C.Rocks[id].event or eventEgg then return end
     local deadline=math.max(clock()+C.Respawn,refill[zone])
     refill[zone]=deadline+C.Refill/(C.Nodes-1)
-    task.delay(deadline-clock(),restore,starter,zone,C.Rocks[id].jackpot and id or nil)
+    task.delay(deadline-clock(),restore,starter,zone)
 end
 local secure
 local function pick(p,s,root,m)

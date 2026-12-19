@@ -35,6 +35,9 @@ local function label(parent,text,x,y,w,h,tint)
     create("UIStroke",t,{Thickness=2.2,Color=K.ink})
     return t
 end
+local function rarityLabel(parent,rank,x,y,w,h)
+    return K.rarity(label(parent,C.Tiers[rank],x,y,w,h),rank)
+end
 local function icon(parent,name,x,y,w,h)
     local img=create("ImageLabel",parent,{BackgroundTransparency=1,Image=icons:GetAttribute(name) or "",
         ScaleType=Enum.ScaleType.Fit,Size=scale(w,h),Position=scale(x,y)})
@@ -259,10 +262,10 @@ local function hotbar()
             local view=a and petView(tile,a[1]) or portrait(tile,cutter(tier),true)
             view.Size=scale(1,.79)
             view.Position=scale(0,.01)
-            label(tile,danger and "ESCAPE!" or (a and spec[2] or C.Drills[tier][1]),.02,.73,.96,.24,a and C.Colors[spec[4]] or "ffffff")
-            if a and spec[4]>=3 and not U.reduced then
-                tile.UIStroke.Color=chosen and tile.UIStroke.Color or hex(C.Colors[spec[4]])
-                K.shimmer(tile,.22,.4)
+            local name=label(tile,danger and "ESCAPE!" or (a and spec[2] or C.Drills[tier][1]),.02,.73,.96,.24)
+            if a and not danger then
+                K.rarity(name,spec[4])
+                if spec[4]>=3 and not chosen then tile.UIStroke.Color=hex(C.Colors[spec[4]]) end
             end
             if a and a[2]>1 then label(tile,"★",.68,0,.32,.32,C.Mutations[a[2]][3]) end
         end
@@ -395,14 +398,14 @@ local function shop(f,w,h,trail)
     f.CanvasSize=offset(#list*width+18,0)
     f.ScrollingDirection=Enum.ScrollingDirection.X
     for i,item in list do
-        -- Drills pair into rarity tiers; every drill past the sixth tier stays Mythic.
+        -- Drills pair into rarity tiers, capped at Mythical.
         local rarity=trail and item[4] or math.min(6,math.ceil(i/2))
         local locked=trail and i>unlocked+1
         local owned=(trail and i<=unlocked) or (not trail and read("DrillSet")[tostring(i)])
         local card=tile(f,C.Colors[rarity],11+(i-1)*width,12,width-14,h-33)
         if rarity>=3 and not U.reduced then K.shimmer(card,.3,.35) end
         label(card,item[1],.035,.02,.93,.12)
-        label(card,C.Tiers[rarity],.08,.15,.84,.075,C.Colors[rarity])
+        rarityLabel(card,rarity,.08,.15,.84,.075)
         -- Upgrade size against what is equipped now, so a step up reads at a glance.
         if i>equipped and (not trail or equipped>0) then
             local gain=trail and string.format("%.2fx vs now",item[3]/(equipped>0 and list[equipped][3] or 1))
@@ -487,9 +490,15 @@ local function limited(f,w,y)
     end
     f.CanvasSize=offset(0,y)
 end
--- Index (playtest stage 3): collection progress on the frame, biome tabs, compact
--- cards (rarity colour, shimmer from Rare) and a selected-pet panel with a turning
--- model, rarity badge, stats and variant dots. Zone rewards sit under the grid.
+-- Keep the tier readable against both bright and dark card backgrounds.
+local function rarityBadge(parent,rank,x,y,w,h)
+    local badge=create("Frame",parent,{Name="Rarity",Position=scale(x,y),Size=scale(w,h),
+        BackgroundColor3=K.ink,BackgroundTransparency=.09,BorderSizePixel=0})
+    K.corner(badge,999)
+    local text=rarityLabel(badge,rank,.045,.06,.91,.88)
+    text.UIStroke.Thickness=1.6
+end
+-- Index: collection progress, biome tabs, cards and a selected-pet panel.
 local Run=game:GetService("RunService")
 local function index(field,cw,ch,f)
     local found,variants,claims=read("Found"),read("Variants"),read("Claims")
@@ -561,13 +570,9 @@ local function index(field,cw,ch,f)
         local tint=isKnown and C.Colors[spec[4]] or "3a3352"
         finish(detail,tint,16)
         K.pattern(detail,icons:GetAttribute("Studs"),.8,32)
-        if isKnown and spec[4]>=3 then K.shimmer(detail,.32,.3) end
         label(detail,isKnown and spec[2] or "???",.05,.02,.9,.09)
-        local badge=create("Frame",detail,{Position=scale(.28,.115),Size=scale(.44,.055),BackgroundColor3=K.white,BorderSizePixel=0})
-        K.corner(badge,999)
-        K.stroke(badge,K.ink,2.5)
-        label(badge,isKnown and C.Tiers[spec[4]] or "Undiscovered",.06,.08,.88,.84,isKnown and C.Colors[spec[4]] or "b8b0d8")
-        if isKnown and spec[4]>=4 then K.shimmer(badge,.6,.5) end
+        if isKnown then rarityBadge(detail,spec[4],.19,.112,.62,.063)
+        else label(detail,"Undiscovered",.13,.115,.74,.055,"b8b0d8") end
         local stage=create("Frame",detail,{Position=scale(.05,.185),Size=scale(.9,.42),BackgroundColor3=K.ink,BackgroundTransparency=.55,BorderSizePixel=0})
         K.corner(stage,14)
         local model=require(R.Content.Models).clone(spec[1],true)
@@ -644,38 +649,36 @@ local function index(field,cw,ch,f)
         local card=button(f,"Card"..id,isKnown and C.Colors[spec[4]] or "2b2638",
             offset(4+(i-1)%columns*cardW,4+math.floor((i-1)/columns)*(cardH+6)),offset(cardW-8,cardH),function() select(id) end)
         cards[id]=card
-        if isKnown then
-            K.pattern(card,icons:GetAttribute("Studs"),.84,26)
-            if spec[4]>=3 then K.shimmer(card,.38,.45) end
-        end
+        if isKnown then K.pattern(card,icons:GetAttribute("Studs"),.84,26) end
         local pet=petView(card,id)
-        pet.Size=scale(.92,.6)
-        pet.Position=scale(.04,.05)
+        pet.Size=scale(.92,.57)
+        pet.Position=scale(.04,.025)
         if not isKnown then
             pet.ImageColor3=hex("1c1730")
             label(card,"?",.36,.2,.28,.3,"b8b0d8")
         end
-        label(card,isKnown and spec[2] or "???",.04,.66,.92,.17)
-        label(card,isKnown and C.Tiers[spec[4]] or "Locked",.06,.83,.88,.13,isKnown and "ffffff" or "8d84ad").UIStroke.Thickness=1.6
+        label(card,isKnown and spec[2] or "???",.04,.605,.92,.17)
+        if isKnown then rarityBadge(card,spec[4],.045,.79,.91,.175)
+        else label(card,"Locked",.06,.8,.88,.15,"b8b0d8").UIStroke.Thickness=1.6 end
     end
     local y=8+math.ceil(#z.animals/columns)*(cardH+6)
     -- Zone rewards.
     local stride=math.floor((leftW-8)/3)
+    local slot=0
     for i,reward in C.Rewards do
         if reward.zone~=zone then continue end
         local complete=C.eligible(reward,found)
         local done=claims[reward.key]
-        local slot=0
-        for j=1,i-1 do if C.Rewards[j].zone==zone then slot+=1 end end
         local btn=button(f,"Reward"..i,done and "4fb9ec" or complete and "76ef41" or "4b4560",offset(4+(slot%3)*stride,y+math.floor(slot/3)*58),offset(stride-8,52),function()
             if not done and complete then signal:FireServer("Claim",i) end
         end)
+        slot+=1
         icon(btn,done and "Accept" or complete and "BlueGift" or "LockClosed",.03,.12,.22,.76)
         label(btn,reward.name,.26,.04,.72,.44)
         label(btn,done and "Claimed" or "$"..N.fmt(reward.cash).."  +"..N.fmt(reward.speed),.26,.48,.72,.44,"fff071")
-        if complete and not done then K.shimmer(btn,.5,.7) end
+        if complete and not done and not U.reduced then K.shimmer(btn,.5,.7) end
     end
-    f.CanvasSize=offset(0,y+math.ceil(#z.animals/3)*58+6)
+    f.CanvasSize=offset(0,y+math.ceil(slot/3)*58+6)
     local chosen=U.indexPet
     if not chosen or not table.find(z.animals,chosen) then chosen=z.animals[1] end
     select(chosen)
@@ -744,7 +747,7 @@ local function runes(f,w,h)
         local card=tile(f,C.Colors[r[3]],12+(i-1)*stride,12,stride-14,h-27)
         if r[3]>=3 and not U.reduced then K.shimmer(card,.32,.4) end
         label(card,r[1],.035,.04,.93,.12)
-        label(card,C.Tiers[r[3]],.06,.17,.88,.08,C.Colors[r[3]])
+        rarityLabel(card,r[3],.06,.17,.88,.08)
         local pic=icon(card,r[2],.13,.27,.74,.34)
         if r[3]>=4 then TS:Create(pic,TweenInfo.new(1,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Rotation=10}):Play() end
         label(card,r[4],.02,.64,.96,.104,"fff977")
@@ -807,13 +810,13 @@ local function roster(f,w,placed)
         local a,i=item.a,item.index
         local pet=C.Animals[a[1]]
         local card=tile(f,C.Colors[pet[4]],10+(n-1)%3*stride,98+math.floor((n-1)/3)*252,stride-12,238)
-        if pet[4]>=3 and not U.reduced then K.shimmer(card,.3,.4) end
         label(card,pet[2],.03,.015,.94,.13)
         local view=petView(card,a[1])
         view.Size=scale(.95,.30)
         view.Position=scale(.025,.146)
         local mutation=a[2]==1 and "Normal" or C.Mutations[a[2]][1]
-        label(card,C.Tiers[pet[4]].." • "..mutation,.02,.45,.96,.095,C.Mutations[a[2]][3])
+        rarityBadge(card,pet[4],.035,.445,.49,.102)
+        label(card,mutation,.54,.45,.43,.095,C.Mutations[a[2]][3])
         label(card,C.Sizes[a[3]][1].."  $"..N.fmt(item.rate).."/s",.02,.546,.96,.103,"9dff55")
         local lock=button(card,"Lock","36adff",scale(.04,.67),scale(.35,.15),function()
             if placed then
@@ -841,13 +844,13 @@ local function roster(f,w,placed)
     f.CanvasSize=offset(0,104+math.max(1,math.ceil(#list/3))*252)
 end
 function U.discover(id)
-    local toast=tile(canvas,C.Colors[C.Animals[id][4]],math.floor(canvas.Size.X.Offset/2)-144,140,288,76)
-    K.shimmer(toast,.5,.9)
+    local pet=C.Animals[id]
+    local toast=tile(canvas,C.Colors[pet[4]],math.floor(canvas.Size.X.Offset/2)-144,140,288,76)
     local v=petView(toast,id)
     v.Size=scale(.32,1)
     v.Position=scale(0,0)
     label(toast,"NEW DISCOVERY",.32,.08,.65,.36,"fffe85")
-    label(toast,C.Animals[id][2],.32,.47,.65,.44)
+    K.rarity(label(toast,pet[2],.32,.47,.65,.44),pet[4])
     task.delay(1.15,function()
         tween(toast,.43,{Position=UDim2.new(0,16,.18,95)})
         tween(Instance.new("UIScale",toast),.45,{Scale=.01})
@@ -939,6 +942,7 @@ U.pulse=button(canvas,"Pulse","ff785a",UDim2.new(1,-117,0,328),offset(108,43),fu
 label(U.pulse,"Bounce",.02,.08,.96,.84)
 local fx=button(canvas,"Effects","7358b4",UDim2.new(1,-96,0,9),offset(86,35),function()
     U.reduced=not U.reduced
+    K.setReduced(U.reduced)
     canvas.Effects.TextLabel.Text=U.reduced and "FX Low" or "FX Full"
 end)
 label(fx,"FX Full",.04,.04,.92,.92)

@@ -47,7 +47,7 @@ local function luckSign(world,event)
         t.Parent=gui
         return t
     end
-    local title=text("Title","??? "..event.name,.04,.5,"ffffff")
+    local title=text("Title",event.name,.04,.5,"ffffff")
     local g=Instance.new("UIGradient")
     g.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromHex("ff4d6d")),ColorSequenceKeypoint.new(.25,Color3.fromHex("ffd23f")),
         ColorSequenceKeypoint.new(.5,Color3.fromHex("5cf27a")),ColorSequenceKeypoint.new(.75,Color3.fromHex("45b8ff")),ColorSequenceKeypoint.new(1,Color3.fromHex("c46bff"))})
@@ -56,60 +56,70 @@ local function luckSign(world,event)
     sign.Parent=world
     return gui
 end
+local function clock() return workspace:GetServerTimeNow() end
 return function(world,signal,valid)
-    local function run(event,display)
-        local clock=function() return workspace:GetServerTimeNow() end
-        local active
-        local sign=event.luck and luckSign(world,event)
-        while event.ends==0 or clock()<event.ends do
-            local deadline=math.max(event.starts,clock()+event.interval)
-            repeat
-                local left=math.max(0,math.ceil(deadline-clock()))
-                if display then world.Board.SurfaceGui.Timer.Text=string.format("%s  •  %02d:%02d",string.upper(event.name),math.floor(left/60),left%60) end
-                if sign then
-                    local live=active and active.Parent
-                    sign.Timer.Text=live and "Find it in "..C.Zones[active:GetAttribute("Zone")].name.."!"
-                        or string.format("Spawns in %d:%02d",math.floor(left/60),left%60)
-                end
-                task.wait(1)
-            until clock()>=deadline
-            if event.ends>0 and clock()>=event.ends then break end
-            local possible={}
-            for i,z in C.Zones do
-                if z.events and (#event.eligible==0 or table.find(event.eligible,z.id)) then table.insert(possible,i) end
+    local random=Random.new()
+    local function freeSite(eligible)
+        local choices=table.clone(eligible)
+        while #choices>0 do
+            local index=table.remove(choices,random:NextInteger(1,#choices))
+            local occupied={}
+            for _,egg in world.Fossils:GetChildren() do
+                if egg:GetAttribute("Zone")==index then table.insert(occupied,egg:GetPivot().Position) end
             end
-            if #possible==0 then continue end
-            local index=possible[math.random(#possible)]
-            for _=1,28 do
-                local point=Vector3.new(math.random(-37,37),0,-(index-1)*C.Depth-math.random(18,C.Depth-18))
-                if not valid(point,index) then continue end
-                if active and active.Parent then active:Destroy() end
-                local kind=event.fossil
-                if event.luck then
-                    -- Reuse the biome's top regular egg; Ranch rolls it at the fixed event luck.
-                    local nodes=C.Zones[index].nodes
-                    kind=nodes[#nodes]
-                end
-                local fossil=S.fossil(kind,point,index)
-                if event.luck then
-                    fossil:SetAttribute("LuckBoost",event.luck)
-                    fossil:SetAttribute("EventEgg",true)
-                    local info=fossil:FindFirstChild("Marker") and fossil.Marker:FindFirstChild("Info")
-                    if info and info:FindFirstChild("Title") then
-                        info.Title.Text="??? x"..event.luck.." Egg"
-                        info.Title.TextColor3=Color3.fromHex("ffd23f")
-                        info.MaxDistance=160
-                    end
-                end
-                fossil:SetAttribute("Born",clock())
-                fossil.Parent=world.Fossils
-                active=fossil
-                local duration=event.ends==0 and event.duration or math.min(event.duration,event.ends-clock())
-                task.delay(duration,function() if fossil.Parent then fossil:Destroy() end end)
-                signal:FireAllClients("Message",string.format(event.announcement,C.Zones[index].name),"upgrade")
-                break
-            end
+            local point=S.scatter(random,index,occupied)
+            if point and valid(point,index) then return index,point end
         end
     end
-    for i,event in C.Events do if event.enabled then task.spawn(run,event,i==1) end end
+    local function run(event)
+        local eligible={}
+        for i,z in C.Zones do
+            if z.events and (#event.eligible==0 or table.find(event.eligible,z.id)) then table.insert(eligible,i) end
+        end
+        if #eligible==0 then return end
+        local deadline=math.max(event.starts,clock()+event.interval)
+        local sign=event.luck and luckSign(world,event)
+        local active,location
+        while world.Parent and (event.ends==0 or clock()<event.ends) do
+            local remaining=deadline-clock()
+            if remaining>0 then
+                if sign then
+                    local left=math.ceil(remaining)
+                    sign.Title.Text=active and active.Parent and location or event.name
+                    sign.Timer.Text=string.format("Next egg in %02d:%02d",math.floor(left/60),left%60)
+                end
+                task.wait(math.min(1,remaining))
+                continue
+            end
+            local index,point=freeSite(eligible)
+            if not index then
+                if sign then sign.Timer.Text="Spawning…" end
+                task.wait(1)
+                continue
+            end
+            local zone=C.Zones[index]
+            local luck=event.luck
+            if type(luck)=="table" then luck=luck[random:NextInteger(1,#luck)] end
+            local kind=luck and zone.nodes[#zone.nodes] or event.fossil
+            local fossil=S.fossil(kind,point,index)
+            if luck then
+                fossil:SetAttribute("LuckBoost",luck)
+                fossil:SetAttribute("EventEgg",true)
+                location=string.format("×%d Egg  •  %s",luck,zone.name)
+            end
+            fossil:SetAttribute("Born",clock())
+            if active and active.Parent then active:Destroy() end
+            fossil.Parent=world.Fossils
+            active=fossil
+            if event.duration<event.interval then
+                task.delay(event.duration,function() if fossil.Parent then fossil:Destroy() end end)
+            end
+            signal:FireAllClients("Message",string.format(event.announcement,zone.name,luck),"upgrade")
+            -- Keep the schedule anchored even when multiple sites were occupied.
+            repeat deadline+=event.interval until deadline>clock()
+        end
+        if active and active.Parent then active:Destroy() end
+        if sign and sign.Parent then sign.Parent.Parent:Destroy() end
+    end
+    for _,event in C.Events do if event.enabled then task.spawn(run,event) end end
 end
