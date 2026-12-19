@@ -396,7 +396,7 @@ local function shop(f,w,h,trail)
     f.ScrollingDirection=Enum.ScrollingDirection.X
     for i,item in list do
         -- Drills pair into rarity tiers; every drill past the sixth tier stays Mythic.
-        local rarity=trail and item[4] or math.min(#C.Tiers,math.ceil(i/2))
+        local rarity=trail and item[4] or math.min(6,math.ceil(i/2))
         local locked=trail and i>unlocked+1
         local owned=(trail and i<=unlocked) or (not trail and read("DrillSet")[tostring(i)])
         local card=tile(f,C.Colors[rarity],11+(i-1)*width,12,width-14,h-33)
@@ -405,7 +405,7 @@ local function shop(f,w,h,trail)
         label(card,C.Tiers[rarity],.08,.15,.84,.075,C.Colors[rarity])
         -- Upgrade size against what is equipped now, so a step up reads at a glance.
         if i>equipped and (not trail or equipped>0) then
-            local gain=trail and "+"..(item[3]-(equipped>0 and list[equipped][3] or 0)).."% vs now"
+            local gain=trail and string.format("%.2fx vs now",item[3]/(equipped>0 and list[equipped][3] or 1))
                 or "x"..string.format("%.1f",N.ratio(item[2],list[equipped][2])).." damage"
             local chip=create("Frame",card,{Position=scale(.14,.535),Size=scale(.72,.07),BackgroundColor3=K.ink,BackgroundTransparency=.25,BorderSizePixel=0})
             K.corner(chip,999)
@@ -424,7 +424,7 @@ local function shop(f,w,h,trail)
         end
         if locked then icon(card,"LockClosed",.69,.39,.26,.22) end
         icon(card,trail and "Speed" or "Power",.065,.61,.21,.14)
-        label(card,trail and "+"..item[3].."% Gain" or N.fmt(item[2]).." DMG",.28,.615,.69,.14,"fff984")
+        label(card,trail and "×"..item[3].." Gain" or N.fmt(item[2]).." DMG",.28,.615,.69,.14,"fff984")
         local price="$"..N.fmt(C.cost(kind,i))
         local text=i==equipped and "Equipped" or owned and "Equip" or price
         local buy=cta(card,text,locked and "786e89" or i==equipped and "ffb129" or owned and "36caff" or "76f33c",function()
@@ -667,7 +667,7 @@ local function index(field,cw,ch,f)
         local done=claims[reward.key]
         local slot=0
         for j=1,i-1 do if C.Rewards[j].zone==zone then slot+=1 end end
-        local btn=button(f,"Reward"..i,done and "4fb9ec" or complete and "76ef41" or "4b4560",offset(4+slot*stride,y),offset(stride-8,52),function()
+        local btn=button(f,"Reward"..i,done and "4fb9ec" or complete and "76ef41" or "4b4560",offset(4+(slot%3)*stride,y+math.floor(slot/3)*58),offset(stride-8,52),function()
             if not done and complete then signal:FireServer("Claim",i) end
         end)
         icon(btn,done and "Accept" or complete and "BlueGift" or "LockClosed",.03,.12,.22,.76)
@@ -675,7 +675,7 @@ local function index(field,cw,ch,f)
         label(btn,done and "Claimed" or "$"..N.fmt(reward.cash).."  +"..N.fmt(reward.speed),.26,.48,.72,.44,"fff071")
         if complete and not done then K.shimmer(btn,.5,.7) end
     end
-    f.CanvasSize=offset(0,y+64)
+    f.CanvasSize=offset(0,y+math.ceil(#z.animals/3)*58+6)
     local chosen=U.indexPet
     if not chosen or not table.find(z.animals,chosen) then chosen=z.animals[1] end
     select(chosen)
@@ -1051,7 +1051,7 @@ function U.unlock(kind,index)
     label(x,"X",.15,.1,.7,.8)
     local body=create("Frame",card,{Position=offset(4,62),Size=UDim2.new(1,-8,1,-80),BackgroundColor3=hex("1f2440"),BorderSizePixel=0})
     K.corner(body,14)
-    local rarity=trail and item[4] or math.min(#C.Tiers,math.ceil(index/2))
+    local rarity=trail and item[4] or math.min(6,math.ceil(index/2))
     local square=create("Frame",body,{Position=offset(8,6),Size=offset(80,80)})
     finish(square,C.Colors[rarity],12)
     if trail then icon(square,item[2],.08,.08,.84,.84)

@@ -6,8 +6,8 @@ C.Biomes={}
 C.Events=require(Content.Calendar)
 -- Creature size IDs are persistent: name, model scale, income percent, display rank.
 -- Small (1) is legacy and no longer rolled. Rank orders sizes from Normal to Giant.
-C.Sizes={{"Small",.8,90,0},{"Normal",1,100,1},{"Big",1.6,150,2},{"Giant",9.5,450,5},{"Large",2.6,200,3},{"Huge",4.8,300,4},
-    {"Titanic",12,600,6},{"Extra Giant",15,800,7}}
+C.Sizes={{"Small",.8,90,0},{"Normal",1,100,1},{"Big",1.6,153,2},{"Giant",9.5,414,5},{"Large",2.6,197,3},{"Huge",4.8,270,4},
+    {"Titanic",12,414,6},{"Extra Giant",15,414,7}}
 -- Ranch footprint grows slower than the model so huge pets can tower over the fence.
 function C.footprint(id) return math.min(5,1+(C.Sizes[id or 2][2]-1)*.42) end
 -- Extra pickup reach for big pets: their bodies keep players away from the centre.
@@ -15,12 +15,8 @@ function C.reach(id) return (C.footprint(id)-1)*2.8+(C.Sizes[id or 2][2]-1)*.35 
 -- Carried pets stay readable above the player.
 function C.carryScale(id) return math.min(C.Sizes[id or 2][2],2.2) end
 -- Size ID, base weight, luck exponent. Luck tilts the roll toward larger sizes.
-C.SizeRoll={{2,84,0},{3,12,.2},{5,3,.4},{6,.8,.6},{4,.2,.85},{7,.07,.95},{8,.025,1.05}}
--- Developer request: big sizes (rank 2+) are rarer in early biomes. Their roll weight is scaled from
--- BigSizeScale[1] in biome 1 to BigSizeScale[2] in the last biome; Normal keeps its weight.
+C.SizeRoll={{2,84,0},{3,12,.38},{5,3,.65},{6,.8,.9},{4,.2,1.15},{7,.07,1.28},{8,.025,1.42}}
 C.BigSizeScale={.25,1}
--- Minimum size rank by luck.
-C.SizeFloor={{1000,5},{256,3}}
 -- Egg name, spawn percent, physical scale, size-roll luck factor.
 -- Name, weight, visual scale, luck multiplier, HP percent. Big eggs take longer for
 -- more luck; the weighted mean HP stays near 105% so drilling is not slower overall.
@@ -51,8 +47,8 @@ for _,module in Content.Biomes:GetChildren() do
     if zone.enabled then table.insert(C.Zones,zone) end
 end
 table.sort(C.Zones,function(a,b) return a.order<b.order end)
-C.Tiers={"Common","Uncommon","Rare","Epic","Legendary","Mythic"}
-C.Colors={"f4ffe4","82ff55","45dfff","d488ff","ffce35","ff579e"}
+C.Tiers={"Common","Uncommon","Rare","Epic","Legendary","Mythic","Secret"}
+C.Colors={"f4ffe4","82ff55","45dfff","d488ff","ffce35","ff579e","ff415b"}
 C.Depth=168
 C.Nodes=9
 C.FossilSpacing=24
@@ -60,7 +56,7 @@ C.FirstDepth=50
 C.SignRange=16
 C.StartSpeed=18
 C.SpeedSlope=7.5
-C.SpeedCap=100
+C.SpeedCap=132
 -- One background track for the whole map ("Marimba Sunshine", Creator Store, DistrokidOfficial).
 -- Alternatives verified to load: 97559387448648 Azure Island, 112135643561867 Calmed Down Mind Adventuring.
 C.Music={asset=86098854099019,volume=.12}
@@ -98,17 +94,22 @@ C.Refill=32
 C.Range=15
 C.Tick=.16
 C.Hatch=4
--- Geometric luck tiers with base weights (sum 100000). Every later biome tilts
--- the weights toward higher tiers by LuckBoost per tier step.
-C.Luck={{1,25200},{2,26000},{4,20000},{8,13000},{16,7500},{32,4500},{64,2200},{128,1000},{256,400},{512,150},{1000,50}}
-C.LuckBoost=.06
+-- Regular eggs only. Parts per million at spawn, with a saturating tier tilt.
+C.Luck={{1,568025},{2,270000},{4,110000},{8,36000},{16,10500},{32,2600},{64,1050},{128,700},{256,475},{512,350},{1000,300}}
+C.LuckBoost=.28
 C.LuckNames={[8]="LUCKY!",[32]="SUPER LUCKY!",[128]="MEGA LUCK!",[512]="ULTRA LUCK!",[1000]="JACKPOT!"}
-C.RarityExponent=1.5
+C.MaxLuck=C.Luck[#C.Luck][1]
+C.RarityExponent=.62
+C.SizeExponent=1.15
+C.MutationExponent=.9
+C.MutationCap=.92
+C.MaxLuckSizeRank=4
+C.MaxLuckMutationRank=6
 local luckTables={}
 function C.luckWeights(zone)
     zone=math.max(1,zone or 1)
     if luckTables[zone] then return luckTables[zone] end
-    local g=1+C.LuckBoost*(zone-1)
+    local g=1+C.LuckBoost*(zone-1)/(zone+10)
     local list,total={},0
     for i,pair in C.Luck do
         local w=pair[2]*g^(i-1)
@@ -127,10 +128,29 @@ function C.luckStep(luck)
 end
 -- Developer request: fractional egg luck. A rolled tier is spread log-symmetrically inside its band
 -- (x1 only upward), so x1.5 rolls slightly better than x1.4 through the same continuous loot formula.
+function C.luckAtFraction(luck,u)
+    if luck>=C.MaxLuck then return luck end
+    local power=luck==1 and u*.5 or u-.5
+    return math.max(1,math.floor(luck*2^power*100+.5)/100)
+end
+local luckSamples={}
+function C.luckSamples(zone)
+    zone=zone or 1
+    if luckSamples[zone] then return luckSamples[zone] end
+    local samples={}
+    for _,pair in C.luckWeights(zone) do
+        local count=pair[1]==C.MaxLuck and 1 or 16
+        for i=1,count do
+            table.insert(samples,{C.luckAtFraction(pair[1],(i-.5)/count),pair[2]/count})
+        end
+    end
+    luckSamples[zone]=samples
+    return samples
+end
 function C.spreadLuck(rng,luck)
-    if luck>=C.Luck[#C.Luck][1] then return luck end
-    local u=luck<=1 and rng:NextNumber()*.5 or rng:NextNumber()-.5
-    return math.max(1,math.floor(luck*2^u*100+.5)/100)
+    if luck>=C.MaxLuck then return luck end
+    local u=rng:NextNumber()
+    return C.luckAtFraction(luck,u)
 end
 function C.luckText(luck)
     return luck%1==0 and string.format("×%d LUCK",luck) or string.format("×%.2f LUCK",luck)
@@ -153,12 +173,9 @@ C.Plaza={width=392,depth=280}
 C.RanchBounds=Vector2.new(31.5,25)
 C.BagLimit=48
 -- Mutation IDs are persistent: name, income percent, tint, base weight, luck exponent, rank.
-C.Mutations={{"",100,"ffffff",0,0,0},{"Golden",200,"ffcc24",500,0,1},{"Crystal",300,"54faff",170,.24,3},
-    {"Sakura",400,"ff85b4",65,.48,5},{"Rainbow",600,"ce6cff",15,.72,7},{"Frozen",250,"9fe8ff",300,.12,2},
-    {"Infernal",350,"ff6a1f",110,.36,4},{"Shadow",500,"8a4dff",35,.6,6},{"Celestial",800,"fff0a0",5,.84,8}}
--- Minimum mutation rank by luck. Luck at or above MutationSure always mutates.
-C.MutationFloor={{1000,7},{512,5},{128,3}}
-C.MutationSure=64
+C.Mutations={{"",100,"ffffff",0,0,0},{"Golden",250,"ffcc24",500,0,1},{"Crystal",180,"54faff",170,.34,3},
+    {"Sakura",230,"ff85b4",65,.68,5},{"Rainbow",350,"ce6cff",15,1.02,7},{"Frozen",120,"9fe8ff",300,.17,2},
+    {"Infernal",210,"ff6a1f",110,.51,4},{"Shadow",300,"8a4dff",35,.85,6},{"Celestial",400,"fff0a0",5,1.19,8}}
 C.Sounds={impact=9119319842,tap=9120917813,air=9113070119,wood=85627339784091,pluck=98343299757051,
     alert=9120040597,breakRock=102760501381978,whoosh=132163823091536,crack=9113959343,
     pop=9120917813,coin=85627339784091,
@@ -175,51 +192,117 @@ C.Runes = {
 }
 C.Echo={hits=4,bonus=35}
 -- Base mutation chance in percent before luck and Prism.
-C.BaseOdds=6
+C.BaseOdds=4
 C.Milestones = {1,3,6,10,15,21,28,36}
 
--- Rates in basis points. A level uses its own phase for the transition into it.
-C.Phases={
-    {through=3,income=20000,damage=22500,hp=24000,gain=20000,time=14500},
-    {through=6,income=24700,damage=24500,hp=26000,gain=22500,time=14200},
-    {through=12,income=29000,damage=26000,hp=28200,gain=25000,time=13700},
-    {through=17,income=31000,damage=27000,hp=29500,gain=31000,time=13200},
+-- Drill order: legacy base rate, damage, HP, belt gain per tick, next drill price, mill price.
+local ranks={
+    {3,5,25,2,100,0},
+    {5,12,72,5,250,2500},
+    {15,30,180,12,850,95000},
+    {70,75,375,60,6500,550000},
+    {150,200,1000,400,24000,2000000},
+    {240,500,2500,1250,110000,15000000},
+    {1650,1200,6000,4000,700000,80000000},
+    {3600,2800,14000,10000,5500000,180000000},
+    {14000,10000,50000,25000,50000000,450000000},
+    {65000,50000,300000,50000,210000000,900000000},
+    {320000,250000,1500000,100000,600000000,2500000000},
+    {700000,2000000,12000000,400000,2000000000,5500000000},
+    {1600000,10000000,60000000,1500000,16500000000,15000000000},
+    {8000000,50000000,300000000,8000000,85000000000,29000000000},
+    {40000000,250000000,1500000000,36000000,450000000000,60000000000},
+    {200000000,1250000000,7500000000,200000000,2350000000000,250000000000},
+    {1000000000,6250000000,37500000000,1200000000,12000000000000,900000000000},
 }
-C.CostFactors={Drill=100,Mill=54,Ranch=72,Trail=46}
+-- First discovery award at the lowest local rarity, and base dollars/s by permanent ID.
+local economy={
+    jungle={cash=100,speed=10,rates={[15]=3,[42]=5,[43]=15,[44]=5,[45]=2,[16]=150,[82]=3,[83]=5}},
+    valley={cash=1500,speed=50,rates={[17]=70,[46]=100,[47]=150,[48]=180,[49]=320,[18]=2500,[84]=150,[85]=320}},
+    plush={cash=35000,speed=500,rates={[19]=1650,[50]=2100,[51]=2800,[52]=3600,[53]=8500,[20]=18500,[86]=1650,[87]=3600}},
+    cursed={cash=250000,speed=70000,rates={[21]=14000,[38]=17000,[39]=21000,[40]=28000,[41]=38000,[22]=55000,[88]=14000,[89]=28000}},
+    factory={cash=1200000,speed=3600000,rates={[23]=65000,[54]=85000,[55]=110000,[56]=140000,[57]=180000,[24]=260000,[90]=65000,[91]=140000}},
+    celestial={cash=6000000,speed=90000000,rates={[25]=320000,[58]=400000,[59]=700000,[60]=520000,[61]=950000,[26]=1300000,[92]=320000,[93]=700000}},
+    savanna={cash=30000000,speed=1600000000,rates={[28]=1600000,[62]=2000000,[63]=3500000,[64]=2600000,[65]=4800000,[29]=6500000,[94]=1600000,[95]=3500000}},
+    frost={cash=150000000,speed=20000000000,rates={[30]=8000000,[66]=10000000,[67]=17500000,[68]=13000000,[69]=24000000,[31]=32500000,[96]=8000000,[97]=17500000}},
+    marble={cash=750000000,speed=550000000000,rates={[32]=40000000,[70]=50000000,[71]=65000000,[72]=88000000,[73]=120000000,[33]=160000000,[98]=40000000,[99]=88000000}},
+    neon={cash=3000000000,speed=20000000000000,rates={[34]=200000000,[74]=250000000,[75]=440000000,[76]=325000000,[77]=600000000,[35]=800000000,[100]=200000000,[101]=440000000}},
+    vault={cash=15000000000,speed=100000000000000,rates={[36]=1000000000,[78]=1250000000,[79]=6000000000,[80]=2200000000,[81]=3000000000,[37]=4000000000,[102]=1000000000,[103]=2200000000}},
+}
+local rarityOverrides={[16]=5,[17]=1,[46]=1,[47]=2,[18]=6,[79]=7}
+-- Percent at 1x, keyed by fossil ID then species ID. Luck tilts these weights once.
+local loot={
+    [1]={[15]=25,[82]=75},
+    [2]={[15]=30,[16]=0.03,[42]=26.25,[45]=24.97,[82]=10,[83]=8.75},
+    [3]={[16]=0.06,[15]=5,[43]=35,[44]=29.94,[42]=30},
+    [4]={[17]=48.4,[46]=45,[84]=6.6},
+    [5]={[17]=37,[18]=0.01,[47]=37,[48]=25.99},
+    [6]={[18]=0.015,[17]=19.985,[47]=55,[49]=18.75,[85]=6.25},
+    [7]={[19]=41.25,[50]=30,[51]=15,[86]=13.75},
+    [8]={[20]=3,[19]=41.25,[52]=24,[53]=10,[51]=13.75,[87]=8},
+    [9]={[21]=28.5,[22]=2,[38]=26,[39]=22,[40]=6,[41]=4,[88]=9.5,[89]=2},
+    [10]={[23]=28.5,[24]=2,[54]=26,[55]=22,[56]=6,[57]=4,[90]=9.5,[91]=2},
+    [11]={[25]=37.5,[58]=32,[60]=18,[92]=12.5},
+    [12]={[26]=3,[25]=78,[59]=9.75,[61]=6,[93]=3.25},
+    [14]={[28]=37.5,[29]=1,[62]=32,[64]=17,[94]=12.5},
+    [15]={[29]=3,[28]=78,[63]=9.75,[65]=6,[95]=3.25},
+    [16]={[30]=37.5,[31]=1,[66]=32,[68]=17,[96]=12.5},
+    [17]={[31]=3,[30]=78,[67]=9.75,[69]=6,[97]=3.25},
+    [18]={[32]=37.5,[33]=1,[70]=32,[71]=17,[98]=12.5},
+    [19]={[33]=3,[32]=78,[72]=9.75,[73]=6,[99]=3.25},
+    [20]={[34]=37.5,[35]=1,[74]=32,[76]=17,[100]=12.5},
+    [21]={[35]=3,[34]=78,[75]=9.75,[77]=6,[101]=3.25},
+    [22]={[36]=48.75,[37]=1,[78]=33.98,[79]=0.02,[102]=16.25},
+    [23]={[37]=3,[36]=78,[80]=9.75,[81]=6,[103]=3.25},
+}
+C.PoolWeights={}
+C.Expansion={income=26000,damage=28000,gain=16000}
 C.RanchSlots={3,4,5,6,8,10,12}
-C.RanchLevels={1,2,3,5,7,9,11}
+local ranchCosts={"0","250","30000","1500000","14000000","75000000","550000000"}
+local trailCosts={"100","6500","700000","13000000","120000000","1200000000"}
 C.Economy={}
-local income,damage,hp,gain,seconds="3","5","35","2","900"
+function C.nextRecommendation(previous)
+    return N.scale(previous,C.Expansion.gain,10000)
+end
+function C.economyLevel(level,previous)
+    local row=ranks[level]
+    if row then
+        return {income=N.read(row[1]),damage=N.read(row[2]),hp=N.read(row[3]),
+            gain=N.read(row[4]),price=N.read(row[5]),mill=N.read(row[6])}
+    end
+    local nextLevel={}
+    for _,key in {"income","damage","hp","gain","price","mill"} do
+        local factor=key=="hp" and C.Expansion.damage or C.Expansion[key] or C.Expansion.income
+        nextLevel[key]=N.scale(previous[key],factor,10000)
+    end
+    return nextLevel
+end
 local drillNames={"Bumble","Surge","Vortex","Solar","Pulsar","Fang","Blizzard","Nova","Tempest","Meteor","Quasar","Eclipse",
     "Mirage","Rime","Halo","Voltage","Midas"}
 C.Drills={}
 for level,name in drillNames do
-    local phase
-    for _,v in C.Phases do if level<=v.through then phase=v break end end
-    if level>1 then
-        income=N.scale(income,phase.income,10000)
-        damage=N.scale(damage,phase.damage,10000)
-        hp=N.scale(hp,phase.hp,10000)
-        gain=N.scale(gain,phase.gain,10000)
-        seconds=N.scale(seconds,phase.time,10000)
-    end
-    local slots=math.min(10,level)
-    local price=N.scale(income,slots*tonumber(seconds),100)
-    C.Economy[level]={income=income,hp=hp,gain=gain,damage=damage,price=price,slots=slots,seconds=tonumber(seconds)/100}
-    C.Drills[level]={name,damage,level==1 and "0" or N.scale(C.Economy[level-1].price,C.CostFactors.Drill,100),
+    local row=C.economyLevel(level,C.Economy[level-1])
+    C.Economy[level]=row
+    C.Drills[level]={name,row.damage,level==1 and "0" or C.Economy[level-1].price,
         ({"ffb420","15cfff","bc66ff","ff5546","ff4dab","61e55e","32c5fe","9b69f7","ffd05b","ff8146","fa57af","a1fff1",
         "ff9a3c","8ce9ff","fff0c2","39f7ff","ffcf3a"})[level]}
 end
 function C.cost(kind,level)
     if kind=="Drill" then return C.Drills[level][3] end
-    local rank=level-1
-    if kind=="Ranch" then rank=C.RanchLevels[level] end
-    if kind=="Trail" then rank=level*2-1 end
-    return N.scale(C.Economy[rank].price,C.CostFactors[kind],100)
+    if kind=="Mill" then return C.Economy[level].mill end
+    if kind=="Ranch" then return ranchCosts[level] end
+    if kind=="Trail" then return trailCosts[level] end
+    error("Unknown upgrade "..kind)
 end
 function C.walk(speed,runes)
     local early=4*(1-6/tonumber(N.add(speed,"6")))
-    return math.min(C.SpeedCap,C.StartSpeed+early+C.SpeedSlope*(N.log(N.add(speed,"2"))-math.log10(2))+3*runes)
+    local decades=N.log(N.add(speed,"2"))-math.log10(2)
+    return math.min(C.SpeedCap,C.StartSpeed+early+C.SpeedSlope*math.min(7,decades)+3*math.max(0,decades-7)+3*runes)
+end
+function C.guardSpeed(zone,target)
+    -- The starter guardian retains its main-branch chase speed at zero Speed.
+    if zone==1 then return C.StartSpeed/C.Chase.margin end
+    return C.walk(target,0)/C.Chase.margin
 end
 function C.target(speed)
     for _,zone in C.Zones do
@@ -228,11 +311,10 @@ function C.target(speed)
     end
     return "1"..string.rep("0",#speed)
 end
-C.Trails={{"Breeze","TrailBlue",12,2,"45dfff"},{"Orchid","TrailPurple",25,3,"cc73ff"},{"Comet","TrailYellow",40,4,"ffe452"},
-    {"Magma","TrailLava",60,5,"ff6839"},{"Aurora","TrailAurora",80,5,"40ffc5"},{"Prism","TrailRainbow",100,6,"ff5bb5"}}
+C.Trails={{"Breeze","TrailBlue",2,2,"45dfff"},{"Orchid","TrailPurple",15,3,"cc73ff"},{"Comet","TrailYellow",40,4,"ffe452"},
+    {"Magma","TrailLava",125,5,"ff6839"},{"Aurora","TrailAurora",300,5,"40ffc5"},{"Prism","TrailRainbow",1500,6,"ff5bb5"}}
 function C.training(level,trail)
-    local pct=trail>0 and C.Trails[trail][3] or 0
-    return N.scale(C.Economy[level].gain,100+pct,100)
+    return N.scale(C.Economy[level].gain,trail>0 and C.Trails[trail][3] or 1)
 end
 C.Animals={}
 for id,entry in require(Content.Creatures) do
@@ -241,8 +323,8 @@ for id,entry in require(Content.Creatures) do
     C.Animals[id]=animal
 end
 function C.rate(a)
-    local income=N.scale(C.Animals[a[1]][3],C.Mutations[a[2]][2],100)
-    return N.scale(income,C.Sizes[a[3] or 2][3],100)
+    local percent=C.Mutations[a[2]][2]*C.Sizes[a[3] or 2][3]
+    return N.scale(C.Animals[a[1]][3],percent,10000)
 end
 C.Rocks={}
 local registered={}
@@ -250,16 +332,18 @@ C.Rewards={}
 for zone,z in C.Zones do
     assert(#z.animals>0 and #z.fossils>0,"Empty biome "..z.id)
     assert(zone==1 or C.Zones[zone-1].order~=z.order,"Duplicate biome order "..tostring(z.order))
-    -- A player at the recommended speed is C.Chase.margin faster than the guardian.
-    local chase=C.walk(z.recommended,0)/C.Chase.margin
+    if not z.recommended then z.recommended=C.nextRecommendation(C.Zones[zone-1].recommended) end
+    local chase=C.guardSpeed(zone,z.recommended)
     z.accel*=chase/z.speed
     z.speed=chase
     z.nodes={}
+    local tuning=economy[z.id]
     for _,id in z.animals do
         assert(not registered[id],"Species "..id.." already belongs to "..tostring(registered[id]))
         registered[id]=z.id
         local a=assert(C.Animals[id],"Missing animal in "..z.id)
-        a[3]=N.scale(a[3],z.incomePercent,100)
+        if tuning then a[3]=N.read(tuning.rates[id]) end
+        a[4]=rarityOverrides[id] or a[4]
     end
     for _,f in z.fossils do
         assert(not C.Rocks[f[1]],"Duplicate fossil "..f[1])
@@ -267,7 +351,18 @@ for zone,z in C.Zones do
         local hp=N.scale(C.Economy[f[4]].hp,z.hpPercent,100)
         -- Optional per-deposit toughness for a rare vein sharing its biome's rank.
         if f[7] then hp=N.scale(hp,f[7],100) end
-        C.Rocks[f[1]]={f[2],f[3],hp,f[5],f[6],z.color,zone}
+        local pool=f[6]
+        local weights=loot[f[1]]
+        if weights then
+            local total=0
+            for _,id in f[6] do
+                assert(weights[id]>0)
+                total+=weights[id]
+            end
+            assert(math.abs(total-100)<1e-8,"Invalid pool "..f[1])
+            C.PoolWeights[pool]=weights
+        end
+        C.Rocks[f[1]]={f[2],f[3],hp,f[5],pool,z.color,zone}
         table.insert(z.nodes,f[1])
     end
     -- One guaranteed maximum-luck egg per world, kept out of the normal node rotation.
@@ -279,26 +374,15 @@ for zone,z in C.Zones do
         C.Rocks[j[1]]={j[2],j[3],hp,j[5],j[6],"ff4fd8",zone,jackpot=true}
         z.jackpotId=j[1]
     end
-    local last=z.animals[#z.animals]
-    local goal=(C.Zones[zone+1] or z).recommended
-    local firstRank=z.fossils[1][4]
-    local lastRank=z.fossils[#z.fossils][4]
-    local function reward(key,name,ids,mult,any)
-        local speed=N.scale(goal,key=="first" and 10 or key=="complete" and 25 or 15,100)
-        if speed=="0" then speed="1" end
-        local amount=N.scale(C.Animals[key=="complete" and last or ids[1]][3],mult)
-        -- Tie milestones to the next useful purchase, including the last biome.
-        if zone>1 or key~="first" then
-            local rank=key=="first" and math.min(firstRank+1,lastRank) or key=="complete" and lastRank+1 or lastRank
-            local pct=zone==1 and 100 or key=="first" and 30 or key=="complete" and 42 or 36
-            local budget=N.scale(C.cost("Drill",math.min(rank,#C.Drills)),pct,100)
-            if N.less(amount,budget) then amount=budget end
-        end
-        table.insert(C.Rewards,{key=z.id.."_"..key,zone=zone,ids=ids,name=name,cash=amount,speed=speed,any=any})
+    local base=C.Animals[z.animals[1]][4]
+    for _,id in z.animals do
+        local animal=C.Animals[id]
+        local factor=2^math.max(0,animal[4]-base)
+        local cash=tuning and N.read(tuning.cash) or C.Economy[z.fossils[1][4]].income
+        local speed=tuning and N.read(tuning.speed) or N.scale(z.recommended,1,100)
+        table.insert(C.Rewards,{key=z.id.."_find"..id,zone=zone,ids={id},name=animal[2],
+            cash=N.scale(cash,factor),speed=N.scale(speed,factor)})
     end
-    reward("first","First find",z.animals,5,true)
-    reward("find"..last,C.Animals[last][2],{last},5)
-    reward("complete","Complete set",z.animals,18)
 end
 local eventIds={}
 for _,event in C.Events do
