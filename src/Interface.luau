@@ -1028,6 +1028,64 @@ if game:GetService("RunService"):IsStudio() then
     end)
     U.studioStatus=caption("Temporary session • No saves",14,252,312,21,"ffefac")
 end
+-- Unlock card (developer reference): appears bottom right when the next drill or trail becomes affordable.
+-- Purple header with close, portrait, "YOU CAN NOW BUY", name, price, BUY and a draining timer bar.
+local unlockCard
+function U.unlock(kind,index)
+    local trail=kind=="Trail"
+    local item=trail and C.Trails[index] or C.Drills[index]
+    if not item then return end
+    if unlockCard then unlockCard:Destroy() end
+    local card=create("Frame",canvas,{Name="Unlock",AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-14,1,-14),
+        Size=offset(430,172),BackgroundColor3=K.ink,BorderSizePixel=0,ZIndex=20})
+    K.corner(card,18)
+    unlockCard=card
+    local function close()
+        if unlockCard==card then unlockCard=nil end
+        tween(card,.18,{Position=UDim2.new(1,-14,1,40)})
+        task.delay(.19,function() card:Destroy() end)
+    end
+    local head=create("Frame",card,{Position=offset(4,4),Size=UDim2.new(1,-8,0,54)})
+    finish(head,"b458f0",15)
+    label(head,"NEW "..(trail and "TRAIL" or "DRILL").." UNLOCKED!",.04,.14,.74,.72)
+    local x=button(head,"Close","ee4a5c",UDim2.new(1,-50,0,5),offset(44,44),close)
+    label(x,"X",.15,.1,.7,.8)
+    local body=create("Frame",card,{Position=offset(4,62),Size=UDim2.new(1,-8,1,-80),BackgroundColor3=hex("1f2440"),BorderSizePixel=0})
+    K.corner(body,14)
+    local rarity=trail and item[4] or math.min(#C.Tiers,math.ceil(index/2))
+    local square=create("Frame",body,{Position=offset(8,6),Size=offset(80,80)})
+    finish(square,C.Colors[rarity],12)
+    if trail then icon(square,item[2],.08,.08,.84,.84)
+    else
+        local view=portrait(square,cutter(index),true)
+        view.Position=scale(0,0)
+        view.Size=scale(1,1)
+    end
+    local caption=label(body,"YOU CAN NOW BUY",.25,.08,.42,.2,"b8c2e0")
+    caption.TextXAlignment=Enum.TextXAlignment.Left
+    local name=label(body,item[1]..(trail and " Trail" or " Drill"),.25,.3,.44,.32,"6fc8ff")
+    name.TextXAlignment=Enum.TextXAlignment.Left
+    local cost=C.cost(kind,index)
+    icon(body,"CashIcon",.25,.66,.07,.26)
+    local price=label(body,N.fmt(cost),.33,.66,.3,.26,"9fe26f")
+    price.TextXAlignment=Enum.TextXAlignment.Left
+    local buy=button(body,"Buy","76f33c",UDim2.new(1,-128,.5,-24),offset(118,48),function()
+        local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+        if root and root.Position.Z<0 then U.message("Return to the plaza to buy") return end
+        signal:FireServer(kind,index)
+        close()
+    end)
+    label(buy,"BUY",.1,.12,.8,.76)
+    if not U.reduced then K.shimmer(buy,.55,.8) end
+    local barBack=create("Frame",card,{Position=UDim2.new(0,10,1,-14),Size=UDim2.new(1,-20,0,7),BackgroundColor3=hex("3a3050"),BorderSizePixel=0})
+    K.corner(barBack,4)
+    local bar=create("Frame",barBack,{Size=scale(1,1),BackgroundColor3=hex("ff9a2e"),BorderSizePixel=0})
+    K.corner(bar,4)
+    card.Position=UDim2.new(1,-14,1,190)
+    TS:Create(card,TweenInfo.new(.32,Enum.EasingStyle.Back),{Position=UDim2.new(1,-14,1,-14)}):Play()
+    TS:Create(bar,TweenInfo.new(9,Enum.EasingStyle.Linear),{Size=scale(0,1)}):Play()
+    task.delay(9,function() if unlockCard==card then close() end end)
+end
 resize()
 refresh()
 money()

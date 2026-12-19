@@ -10,11 +10,19 @@ function Style.radius(a)
     local visual=(pet[6] or 0)*(3.2+rarity*.28)
     return math.max(1.87+rarity*.16,visual)*C.footprint(a[3])*C.PetScale
 end
+-- Placement and roaming spacing ignore the size trait (developer request): big pets may overlap their
+-- neighbours instead of finding no room. Style.radius stays the visual footprint.
+function Style.spacing(a)
+    local pet=C.Animals[a[1]]
+    local rarity=pet[4]
+    local visual=(pet[6] or 0)*(3.2+rarity*.28)
+    return math.min(4.5,math.max(1.87+rarity*.16,visual)*C.PetScale)
+end
 function Style.fits(list,x,z,skip,a)
-    local r=Style.radius(a or list[skip])
+    local r=Style.spacing(a or list[skip])
     if math.abs(x)+r>C.RanchBounds.X or math.abs(z)+r>C.RanchBounds.Y then return false end
     for i,b in list do
-        if i~=skip and b[6] and b[7] and (b[6]-x)^2+(b[7]-z)^2<(r+Style.radius(b)+.35)^2 then return false end
+        if i~=skip and b[6] and b[7] and (b[6]-x)^2+(b[7]-z)^2<(r+Style.spacing(b)+.35)^2 then return false end
     end
     return true
 end
@@ -48,7 +56,7 @@ local function limit(n,b,r) return math.clamp(math.round(n*2)/2,-math.floor((b-r
 function Style.aim(pen,root,list,a)
     local d=root.Position-pen.Lawn.Position
     local offset=root.CFrame.LookVector*4.5
-    local r=Style.radius(a)
+    local r=Style.spacing(a)
     local x,z=limit(d.X+offset.X,C.RanchBounds.X,r),limit(d.Z+offset.Z,C.RanchBounds.Y,r)
     if math.abs(d.X)>32.5 or math.abs(d.Z)>26.5 or math.abs(d.Y)>11 then return x,z,false end
     return snap(list,x,z,a)
@@ -58,7 +66,7 @@ end
 Style.CursorReach=58
 function Style.point(pen,root,list,a,px,pz)
     if type(px)~="number" or type(pz)~="number" or px~=px or pz~=pz then return 0,0,false end
-    local r=Style.radius(a)
+    local r=Style.spacing(a)
     local inside=math.abs(px)<=C.RanchBounds.X+2 and math.abs(pz)<=C.RanchBounds.Y+2
     local x,z=limit(px,C.RanchBounds.X,r),limit(pz,C.RanchBounds.Y,r)
     local d=root.Position-pen.Lawn.Position

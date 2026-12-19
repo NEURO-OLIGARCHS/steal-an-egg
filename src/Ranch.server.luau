@@ -526,6 +526,27 @@ local function bounce(root,speed,from)
         if root.Parent and root:CanSetNetworkOwnership() then root:SetNetworkOwnershipAuto() end
     end)
 end
+local function fling(root,from,kick)
+    local F=C.Fling
+    if root:CanSetNetworkOwnership() then root:SetNetworkOwner(nil) end
+    local h=root.Parent:FindFirstChildOfClass("Humanoid")
+    h:ChangeState(Enum.HumanoidStateType.Freefall)
+    local away=from and (root.Position-from)*V(1,0,1) or V()
+    away=away.Magnitude>.1 and away.Unit or V()
+    -- Mostly toward the plaza (+Z), bent a little away from the guardian.
+    local dir=(V(0,0,1)+V(away.X,0,0)*.35).Unit
+    local anchor=Instance.new("Attachment",root)
+    local impulse=Instance.new("LinearVelocity")
+    impulse.Attachment0=anchor
+    impulse.VectorVelocity=dir*kick*F.horizontal+V(0,F.lift+kick*F.liftPerKick,0)
+    impulse.MaxForce=root.AssemblyMass*2600
+    impulse.Parent=root
+    task.delay(F.push,function()
+        impulse:Destroy()
+        anchor:Destroy()
+        if root.Parent and root:CanSetNetworkOwnership() then root:SetNetworkOwnershipAuto() end
+    end)
+end
 local function studioAction(p,s,command,value)
     if clock()<(s.nextTest or 0) then return end
     s.nextTest=clock()+.1
@@ -701,8 +722,8 @@ local function capture(p,s,i,z,now,from)
     clearCarry(p,s)
     local d=s.profile.data
     if d.Tutorial==4 then d.Tutorial=3 tutorial(p,s) end
-    s.knockUntil=now+.65
-    bounce(root,z.kick,from)
+    s.knockUntil=now+C.Fling.flight
+    fling(root,from,z.kick)
     signal:FireAllClients("Caught",i,p)
     notify(p,"Caught!  The guardian took your animal back","whoosh")
 end
@@ -736,9 +757,10 @@ local function update(p,s,dt)
     local pos=root.Position
     if not s.last then home(p,s) return end
     local distance=((pos-s.last)*V(1,0,1)).Magnitude
-    local limit=clock()<(s.knockUntil or 0) and 80 or s.speed
+    local knocked=clock()<(s.knockUntil or 0)
+    local limit=knocked and C.Fling.maxSpeed or s.speed
     s.credit=math.min(limit*.65+6,s.credit+limit*dt*1.14)-distance
-    if s.credit<0 or pos.Y>23 or pos.Y< -5 or math.abs(pos.X)>(pos.Z<0 and 85 or C.Plaza.width/2) or pos.Z>C.Plaza.depth-1 or pos.Z< -C.Depth*#C.Zones-1 then
+    if s.credit<0 or pos.Y>(knocked and C.Fling.maxHeight or 23) or pos.Y< -5 or math.abs(pos.X)>(pos.Z<0 and 85 or C.Plaza.width/2) or pos.Z>C.Plaza.depth-1 or pos.Z< -C.Depth*#C.Zones-1 then
         root.CFrame=CF(s.last)
         root.AssemblyLinearVelocity=V()
         s.credit=4

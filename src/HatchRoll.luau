@@ -70,9 +70,23 @@ local function tilted(rng,rows,luck,rankOf,minimum)
     end
     return last
 end
-function Roll.size(rng,luck,eggSize)
+local sizeRows={}
+local function sizeRowsFor(zone)
+    zone=math.clamp(zone or #C.Zones,1,#C.Zones)
+    if not sizeRows[zone] then
+        local t=#C.Zones>1 and (zone-1)/(#C.Zones-1) or 1
+        local scale=C.BigSizeScale[1]+(C.BigSizeScale[2]-C.BigSizeScale[1])*t
+        local rows={}
+        for _,row in C.SizeRoll do
+            table.insert(rows,{row[1],C.sizeRank(row[1])>=2 and row[2]*scale or row[2],row[3]})
+        end
+        sizeRows[zone]=rows
+    end
+    return sizeRows[zone]
+end
+function Roll.size(rng,luck,eggSize,zone)
     local k=math.max(1,luck*C.EggSizes[eggSize or 2][4])
-    return tilted(rng,C.SizeRoll,k,C.sizeRank,floorFor(C.SizeFloor,luck))
+    return tilted(rng,sizeRowsFor(zone),k,C.sizeRank,floorFor(C.SizeFloor,luck))
 end
 local mutationRows={}
 for id=2,#C.Mutations do
@@ -93,7 +107,7 @@ function Roll.draw(rng,id,prism,eggSize)
     local luck=rock.jackpot and C.Luck[#C.Luck][1] or Roll.tier(rng:NextNumber(),zone)
     local species=Roll.species(rng,rock[5],luck)
     local variant=Roll.mutation(rng,luck,prism,C.Animals[species][4]==1)
-    local size=Roll.size(rng,luck,eggSize)
+    local size=Roll.size(rng,luck,eggSize,zone)
     if rock.jackpot then
         -- Maximum everything: Giant Celestial of the top rarity.
         variant,size=9,8

@@ -16,6 +16,9 @@ function C.reach(id) return (C.footprint(id)-1)*2.8+(C.Sizes[id or 2][2]-1)*.35 
 function C.carryScale(id) return math.min(C.Sizes[id or 2][2],2.2) end
 -- Size ID, base weight, luck exponent. Luck tilts the roll toward larger sizes.
 C.SizeRoll={{2,84,0},{3,12,.2},{5,3,.4},{6,.8,.6},{4,.2,.85},{7,.07,.95},{8,.025,1.05}}
+-- Developer request: big sizes (rank 2+) are rarer in early biomes. Their roll weight is scaled from
+-- BigSizeScale[1] in biome 1 to BigSizeScale[2] in the last biome; Normal keeps its weight.
+C.BigSizeScale={.25,1}
 -- Minimum size rank by luck.
 C.SizeFloor={{1000,5},{256,3}}
 -- Egg name, spawn percent, physical scale, size-roll luck factor.
@@ -302,4 +305,8 @@ function C.bulkSafe(a)
     return not a[4] and a[2]==1 and C.sizeRank(a[3])<=1 and C.Animals[a[1]][4]<4 and (not a[5] or a[5]=="")
 end
 C.Bounce={kick=36,distance=9,cooldown=8,protection=5}
+-- Developer request (video reference): a guardian catch launches the runner high and far back toward
+-- the plaza. Horizontal and vertical launch speed scale with the zone's kick; flight lifts the
+-- movement checks for its duration.
+C.Fling={horizontal=2.3,lift=34,liftPerKick=.3,push=.38,flight=2.4,maxHeight=90,maxSpeed=240}
 return C

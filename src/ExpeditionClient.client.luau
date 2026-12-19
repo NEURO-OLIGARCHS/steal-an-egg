@@ -430,6 +430,27 @@ signal.OnClientEvent:Connect(function(event,a,b,...)
     elseif event=="Gain" then F.gain(a,b)
     elseif event=="Alert" or event=="Caught" then
         F.alert(a,event=="Caught")
+        if event=="Caught" then
+            -- Rainbow streak behind the launched runner (developer video reference).
+            local root=b and b.Character and b.Character:FindFirstChild("HumanoidRootPart")
+            if root then
+                local a0,a1=Instance.new("Attachment"),Instance.new("Attachment")
+                a0.Position,a1.Position=V(0,.9,0),V(0,-.9,0)
+                a0.Parent,a1.Parent=root,root
+                local trail=Instance.new("Trail")
+                trail.Attachment0,trail.Attachment1=a0,a1
+                trail.Lifetime=.55
+                trail.LightEmission=.6
+                trail.FaceCamera=true
+                trail.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,hex("ff4d4d")),ColorSequenceKeypoint.new(.2,hex("ffb23f")),
+                    ColorSequenceKeypoint.new(.4,hex("fff24a")),ColorSequenceKeypoint.new(.6,hex("4dff7a")),
+                    ColorSequenceKeypoint.new(.8,hex("4dc9ff")),ColorSequenceKeypoint.new(1,hex("b56bff"))})
+                trail.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(1,1)})
+                trail.WidthScale=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(1,.3)})
+                trail.Parent=root
+                task.delay(C.Fling.flight,function() trail:Destroy() a0:Destroy() a1:Destroy() end)
+            end
+        end
         if b==p then U.close() held=false F.sound("alert",.29) end
     end
 end)

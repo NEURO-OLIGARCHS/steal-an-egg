@@ -199,7 +199,8 @@ task.spawn(function()
     end
 end)
 
--- Quiet "can afford" badges above the drill shop, trail shop and the player's own upgrade signs.
+-- Quiet "can afford" badges above the player's own upgrade signs. Drills and trails use the unlock card
+-- (U.unlock) instead, once per item per session.
 local function badge(adornee,offset)
     local b=create("BillboardGui",gui,{Adornee=adornee,Size=UDim2.fromOffset(46,46),StudsOffset=offset,AlwaysOnTop=true,
         LightInfluence=0,MaxDistance=140,Enabled=false})
@@ -211,21 +212,8 @@ local function badge(adornee,offset)
     TS:Create(disc,TweenInfo.new(.6,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Position=UDim2.fromScale(.5,.38)}):Play()
     return b
 end
-local function marker(pos)
-    local part=create("Part",workspace,{Name="GuideMarker",Anchored=true,CanCollide=false,CanQuery=false,CanTouch=false,
-        Transparency=1,Size=V(.2,.2,.2),CFrame=CF(pos)})
-    return part
-end
 local pen=W.Pens:WaitForChild(tostring(attr("Pen")))
 local badges={
-    Shop={badge(marker(V(-39,10,17)),V(0,0,0)),function()
-        local next=C.Drills[attr("Drill")+1]
-        return next and next[3]
-    end},
-    Trails={badge(marker(V(39,10,17)),V(0,0,0)),function()
-        local t=attr("Trails")
-        return t<#C.Trails and C.cost("Trail",t+1)
-    end},
     Mill={badge(pen:WaitForChild("MillBoard"),V(0,4.4,0)),function()
         local m=attr("Mill")
         return m<#C.Economy and C.cost("Mill",m+1)
@@ -235,10 +223,24 @@ local badges={
         return r<#C.RanchSlots and C.cost("Ranch",r+1)
     end},
 }
+local unlocked={}
+local function offerUnlocks(cash)
+    for _,kind in {"Drill","Trail"} do
+        local index=kind=="Drill" and attr("Drill")+1 or attr("Trails")+1
+        local list=kind=="Drill" and C.Drills or C.Trails
+        local owned=kind=="Drill" and (attr("DrillSet") or ""):find('"'..index..'"') ~= nil
+        if list[index] and not owned and not unlocked[kind..index] and not N.less(cash,C.cost(kind,index)) then
+            unlocked[kind..index]=true
+            U.unlock(kind,index)
+            return
+        end
+    end
+end
 task.spawn(function()
     while true do
         local cash=attr("Cash") or "0"
         local busy=attr("Danger") or U.menu
+        if ready and not busy then offerUnlocks(cash) end
         for _,row in badges do
             local price=row[2]()
             row[1].Enabled=not busy and price~=nil and price~=false and not N.less(cash,price)

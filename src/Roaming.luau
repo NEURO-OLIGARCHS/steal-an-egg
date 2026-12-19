@@ -28,7 +28,7 @@ function Roaming.makeRoom(s,x,z,a,now)
     local spot=flat(s.pen.Lawn.Position)+V(x,0,z)
     for i,m in s.models do
         local p=Style.sample(m,now)
-        if distance(spot,flat(p),flat(m:GetAttribute("To") or p))<Style.radius(a)+Style.radius(s.profile.data.Animals[i]) then
+        if distance(spot,flat(p),flat(m:GetAttribute("To") or p))<Style.spacing(a)+Style.spacing(s.profile.data.Animals[i]) then
             leg(m,p,m:GetAttribute("Home"),now,.68,1.3)
         end
     end
@@ -38,14 +38,14 @@ local function plan(s,i,m,now)
     local from=Style.sample(m,now)
     local list=s.profile.data.Animals
     local a=list[i]
-    local r=Style.radius(a)
+    local r=Style.spacing(a)
     local profile=C.Animals[a[1]][5]
     local center=s.pen.Lawn.Position
     local function clear(to)
         if math.abs(to.X-center.X)+r>C.RanchBounds.X or math.abs(to.Z-center.Z)+r>C.RanchBounds.Y then return false end
         for j,other in s.models do
             if j==i then continue end
-            local min=r+Style.radius(list[j])
+            local min=r+Style.spacing(list[j])
             local p=flat(Style.sample(other,now))
             local q=flat(other:GetAttribute("To") or p)
             local u,v=flat(from),flat(to)
