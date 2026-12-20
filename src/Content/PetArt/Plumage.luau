@@ -31,11 +31,11 @@ local function bird(k,key)
         end
         if owl then
             for i=0,2 do
-                L(i==1 and a or d,s*(.52+.156*i),h+.604,.318,s*(.941+.187*i),h+1.259-i*.139,.145,.25,.299,.082)
+                L(i==1 and a or d,s*(.42+.156*i),h+.576,.15,s*(.736+.222*i),h+1.141-i*.173,-.145,.25,.299,.082)
             end
         end
         if flying then
-            k.feathers(s,.669,1.427,-.041,k.tier==6 and 1.896 or 1.749,d,c,a,g,true)
+            k.feathers(s,.571,1.182,-.132,k.tier==6 and 1.653 or 1.381,d,c,a,g,true)
             for i=0,2 do
                 for j=0,1 do
                     local x=s*(.159+j*.272)

@@ -2,6 +2,10 @@
 
 ## Developer-approved
 
+- Locust is a separate plaza character alongside Sakura Oni. Idle, walking and a non-damaging lunge were requested.
+
+- Sakura Oni is a separate character. Keep all existing guardians.
+
 - Wickwing reveal and English labels approved. Keep the 1.75 s pickup lock and 35 full seconds after landing. Retain all 88 active species until the expansion. B10 has two each from Exotic through Ethereal. B11 has three Ethereal, three Absolute and two Prismatic. For six active players in one biome, target ×25+ every 2–5 min and ×50+ every 10–15 min. Keep ×500 at 0.01% and the 30-minute ×50 or ×100 event at 2 to 1.
 
 - The developer approved the Primal Jungle visual direction and requested it across the remaining biomes. The full set awaits visual review.
@@ -16,6 +20,17 @@
 - Aim for roughly four seconds for a normal hatch. Game Feel videos and developer feedback guide presentation. Art and final polish await review.
 
 ## Implemented
+
+- LocustVigil brings the 18-stud Locust into the plaza at (-23.5, 0, 16.5) near the camera. The four clips include a retreat to the start. The model has 20 joints and 1,684 triangles, including a separate ivory face. The Blender sources, GLB exports and standalone Studio viewer are in 3d_models/Locust.
+
+- Integrated Sakura Oni with the progressive route. Both places and the common base use identical bird geometry. Restored the Plumage source mirror to those Studio values. The previous source-only values from b1649b1 are recorded here for reuse.
+
+    L(i==1 and a or d,s*(.52+.156*i),h+.604,.318,s*(.941+.187*i),h+1.259-i*.139,.145,.25,.299,.082)
+    k.feathers(s,.669,1.427,-.041,k.tier==6 and 1.896 or 1.749,d,c,a,g,true)
+
+- Sakura Oni practices beside the Trail Shop in the plaza. A client-side 17-joint rig loops idle, forward steps, an overhead kanabo strike and a walking retreat. It has no damage, collision, loot or AI. The original static model remains available. The animated Blender source and Studio rehearsal are in 3d_models/SakuraOni/.
+
+- 3d_models/SakuraOni/ contains a separate static samurai study from four supplied views. The local Studio scene rebuilds the figure on Play. The Blender and GLB files retain the painted geometry. This initial version predates the plaza character.
 
 - Merged 96dd6cc with c61fc76. Rebuilt the remote place with the progressive route and retained server luck rolls, 15 tiers and HatchFX. Encounter calculations use actual zone midpoints and site counts. BalanceCheck passed. Verified 27 runtime mirrors, 134 deposits, both early guardian rigs and the lift curve in Play. Full visual hatch review pending.
 
@@ -74,6 +89,14 @@
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- Locust passed joint continuity, support-foot and limb clearance checks. Reimported the animated GLB and checked the pose at full reach. Studio Play verified both plaza actors together, range cleanup and a single instance on return. No collision, query or touch parts. The server retained 11 guardians, 134 egg sites and 88 discovery rewards. Verified all 184 saved source mirrors and tested the standalone camera, pause and clip controls. Play stopped. Visual approval pending.
+
+- Merge check in local Studio. Compared all 176 runtime sources and the incoming scene hierarchy and references. BalanceCheck passed for all 22 pools. Play verified 11 guardians, 88 discovery rewards, all 134 sites after respawn, streaming at zones 1, 6, 10 and 11, and both early guardian rigs. Sakura Oni ran all four clips on 17 joints with trail, impact and ground ring. An actual x36.44 hatch rejected early pickup, showed 35 seconds after landing and allowed pickup. Play stopped. No live data or publishing.
+
+- Sakura Oni loaded 17 Motor6Ds in Studio Play. Checked all four motion phases, ground contact, step travel, impact, range cleanup and single-instance reload. The server retained all 11 guardians and 88 discovery rewards. Verified the 18 source mirrors and saved the game locally. The separate rehearsal keeps the whole character in frame from the default camera.
+
+- Sakura Oni passed Blender mesh and contact checks. Studio Edit and Play built seven MeshParts with 12,272 triangles. Checked the four camera views and mouse orbit. Visual approval is pending.
 
 - Studio Edit verified 24 script mirrors, 99 ordinary sites and 88 unique species. BalanceCheck passed across all 22 pools and six test profiles. Estimated mean waits with six active players in a single biome are 3.50 min for ×25+ and 12.51–12.52 min for ×50+. The ×500 boundary is exact in every zone. Median active progression was 10,396.5 s across 16 seeds.
 - Studio Play matched natural ×58.35 in biome 6 to the displayed value and restored 99 sites. Forced ×50 and ×500 hatches blocked early pickup and allowed it after landing. Verified expiry, Prismatic ranch labels, the ten moving gradients and reduced effects. Two accelerated event cycles announced locations and replaced the prior egg. Play stopped and the local place was saved.

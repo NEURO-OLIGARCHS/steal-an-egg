@@ -356,6 +356,16 @@ local function sample(L,clip,bone,t)
     return cf
 end
 
+-- Local performances use an explicit clock for foot planting and prop contact.
+function Rig.pose(m,name,t)
+    local L=live[m]
+    if not L then return end
+    local clip=L.clips[name]
+    for bone,motor in L.motors do
+        motor.Transform=sample(L,clip,bone,t) or CFrame.identity
+    end
+end
+
 local function crossed(prev,now,at)
     return prev<at and now>=at
 end
