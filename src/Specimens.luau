@@ -115,15 +115,15 @@ end
 -- Use the same clearance tests on first build, seasonal arrivals and replacements.
 function S.guardPost(zone,depth)
     -- Preserve the fractional position of each guard and seeded egg site.
-    depth=depth or C.Depth
-    return V(zone%2==1 and 14 or -14,0,-(zone-.5)*depth+(zone==1 and 39 or 32)*C.RouteScale)
+    depth=depth or C.zoneDepth(zone)
+    return V(zone%2==1 and 14 or -14,0,-C.entry(zone)-depth/2+(zone==1 and 39 or 32)*C.RouteScale)
 end
 local function routeDistance(delta)
     return V(delta.X,0,delta.Z/C.RouteScale).Magnitude
 end
 function S.clear(pos,zone,points)
-    local depth=-pos.Z-(zone-1)*C.Depth
-    if math.abs(pos.X)>43 or depth<(zone==1 and C.FirstDepth or 17*C.RouteScale) or depth>C.Depth-15*C.RouteScale then return false end
+    local depth=-pos.Z-C.entry(zone)
+    if math.abs(pos.X)>43 or depth<(zone==1 and C.FirstDepth or 17*C.RouteScale) or depth>C.zoneDepth(zone)-15*C.RouteScale then return false end
     if routeDistance(pos-S.guardPost(zone))<16 then return false end
     for _,other in points do
         if routeDistance(pos-other)<C.FossilSpacing then return false end
@@ -131,15 +131,25 @@ function S.clear(pos,zone,points)
     return true
 end
 function S.scatter(rng,zone,points,starter)
-    local entry=-(zone-1)*C.Depth
+    local entry=-C.entry(zone)
+    local best,score=nil,-1
+    local length=C.zoneDepth(zone)
     for i=1,240 do
         local center=starter and i<=70
         local x=center and rng:NextNumber(-16,0) or rng:NextNumber(-43,43)
         local d=center and rng:NextNumber(C.FirstDepth,C.FirstDepth+12*C.RouteScale)
-            or rng:NextNumber(zone==1 and C.FirstDepth or 17*C.RouteScale,C.Depth-15*C.RouteScale)
+            or rng:NextNumber(zone==1 and C.FirstDepth or 17*C.RouteScale,C.zoneDepth(zone)-15*C.RouteScale)
         local point=V(x,0,entry-d)
-        if S.clear(point,zone,points) then return point end
+        if S.clear(point,zone,points) then
+            if center then return point end
+            -- Favor gaps along the route, including when a harvested site respawns.
+            local gap=math.min(d,length-d)
+            for _,other in points do gap=math.min(gap,math.abs(other.Z-point.Z)) end
+            if gap>score then best,score=point,gap end
+        end
+        if best and i>=18 then break end
     end
+    return best
 end
 function S.populate(world)
     for _,key in {"Fossils","Guardians"} do
@@ -159,11 +169,12 @@ function S.populate(world)
         g.Parent=world.Guardians
         g:SetAttribute("State","Idle")
         local points={}
-        for slot=1,C.Nodes do
+        local count=C.siteCount(zone)
+        for slot=1,count do
             local starter=zone==1 and slot==1
             local point=assert(S.scatter(random,zone,points,starter),"No clear fossil site in "..z.id)
             table.insert(points,point)
-            local id=(slot==C.Nodes and z.jackpotId) or z.nodes[1+(slot-1)%#z.nodes]
+            local id=(slot==count and z.jackpotId) or z.nodes[1+(slot-1)%#z.nodes]
             local m=S.fossil(id,point,zone)
             m:SetAttribute("Starter",starter)
             m.Parent=world.Fossils

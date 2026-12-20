@@ -561,7 +561,7 @@ local function studioAction(p,s,command,value)
         for id,pet in C.Animals do
             if pet[2]:lower():gsub("%s+","")==query or pet[1]:lower()==query then
                 local pos=root.Position+root.CFrame.LookVector*6
-                local zone=math.clamp(1+math.floor(-pos.Z/C.Depth),1,#C.Zones)
+                local zone=C.zoneAt(pos.Z)
                 local m=spawnAnimal({id,1,sizeId,false,""},V(pos.X,0,pos.Z),zone,p)
                 loose[m].testSpawn=true
                 m:SetAttribute("StudioSpawn",true)
@@ -747,7 +747,7 @@ local function update(p,s,dt)
     local knocked=clock()<(s.knockUntil or 0)
     local limit=knocked and C.Fling.maxSpeed or s.speed
     s.credit=math.min(limit*.65+6,s.credit+limit*dt*1.14)-distance
-    if s.credit<0 or pos.Y>(knocked and C.Fling.maxHeight or 23) or pos.Y< -5 or math.abs(pos.X)>(pos.Z<0 and 103 or C.Plaza.width/2) or pos.Z>C.Plaza.depth-1 or pos.Z< -C.Depth*#C.Zones-1 then
+    if s.credit<0 or pos.Y>(knocked and C.Fling.maxHeight or 23) or pos.Y< -5 or math.abs(pos.X)>(pos.Z<0 and 103 or C.Plaza.width/2) or pos.Z>C.Plaza.depth-1 or pos.Z< -C.RouteLength-1 then
         root.CFrame=CF(s.last)
         root.AssemblyLinearVelocity=V()
         s.credit=4

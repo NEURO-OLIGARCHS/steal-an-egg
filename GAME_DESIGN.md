@@ -22,7 +22,7 @@ The mechanics and numbers below describe the current build and simulation assump
 
 ### World and pursuit
 
-Eleven consecutive 220-stud zones each start with nine fossils. Sites are scattered with 24 studs of clearance within each biome. Jungle sites are at least 65.47 studs from the red line. A beginner fossil stays in rotation near the approach. Guardians start nearer the return path. Regeneration starts after 15 seconds and staggers simultaneous losses at four-second intervals.
+Eleven consecutive zones span 3,212 studs, growing from 182 to 402 in 22-stud steps. They start with 9–16 fossils each (134 total), with at most one jackpot slot per zone. Sites are scattered with 24 studs of clearance within each biome. Jungle sites are at least 65.47 studs from the red line. A beginner fossil stays in rotation near the approach. Guardians start nearer the return path. Regeneration starts after 15 seconds and staggers simultaneous losses at four-second intervals.
 
 Each guardian prioritizes the nearest active carrier from its zone. Idle → Alert → Chase → Attack → Recovery → Return. The attack drops the animal where the carrier was caught and applies a brief physical impulse toward safety. The carrier keeps health. The drop has a fresh 35-second lifetime and a four-second reservation. A pickup has 3 seconds of grace. A returning guardian can turn back after recovery. Bounce can dislodge a nearby opposing carrier outside safety with an eight-second cooldown and five seconds of target protection.
 

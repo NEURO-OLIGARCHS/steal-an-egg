@@ -4,6 +4,8 @@ local V,CF,A=Vector3.new,CFrame.new,CFrame.Angles
 local sin,cos,pi=math.sin,math.cos,math.pi
 local function sculpt(paint)
     local mesh=assert(AssetService:CreateEditableMesh(),"Mesh memory budget exhausted")
+    -- Yield between complete rings when a streamed guardian takes several frames.
+    local deadline=os.clock()+.002
     local palette={}
     local function colorId(c)
         if not palette[c] then palette[c]=mesh:AddColor(Color3.fromHex(c),1) end
@@ -30,6 +32,10 @@ local function sculpt(paint)
                 end
             end
             previous=ring
+            if os.clock()>deadline then
+                task.wait()
+                deadline=os.clock()+.002
+            end
         end
     end
     local function loft(cf,profile,count)

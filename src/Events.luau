@@ -81,7 +81,7 @@ return function(world,signal,valid)
             if #possible==0 then continue end
             local index=possible[math.random(#possible)]
             for _=1,28 do
-                local point=Vector3.new(math.random(-37,37),0,-(index-1)*C.Depth-math.random(18,C.Depth-18))
+                local point=Vector3.new(math.random(-37,37),0,-C.entry(index)-math.random(18,C.zoneDepth(index)-18))
                 if not valid(point,index) then continue end
                 if active and active.Parent then active:Destroy() end
                 local kind=event.fossil

@@ -133,7 +133,6 @@ end
 for rank=1,#C.Drills do assert(byRank[rank],"No deposit for rank "..rank) end
 local liveRanks=#C.Drills
 local auditBiomes=15
-local longDepth=C.Depth
 local function roundTrip(walk,distance)
     return 2*(89+distance/C.RouteScale)/walk
 end
@@ -201,7 +200,6 @@ local function route(seed,limit,boostedRunes,projected)
         cash=N.add(cash,N.scale(N.scale(income,100+35*harvest,100),seconds))
     end
     local finish=projected and endRank or liveRanks
-    local depth=projected and longDepth or C.Depth
     for level=1,finish-1 do
         local start=elapsed
         local rank=routeRanks[level]
@@ -234,8 +232,8 @@ local function route(seed,limit,boostedRunes,projected)
                 hp=C.eggHP(id,egg)
             end
             local hits=math.ceil(N.ratio(hp,rank.level.damage)-1e-5)
-            local site=level==1 and C.FirstDepth+6*C.RouteScale or depth/2
-            local travel=roundTrip(C.walk(speed,0),(zone-1)*depth+site)
+            local site=level==1 and C.FirstDepth+6*C.RouteScale or C.zoneDepth(zone)/2
+            local travel=roundTrip(C.walk(speed,0),C.entry(zone)+site)
             local success=chase:NextNumber()<math.max(.70,.92-.02*zone)
             advance(math.ceil(travel+(hits-1)/6+C.reveal(pet,luck)+6+(success and 0 or 3)))
             if not success then
@@ -412,7 +410,7 @@ for _,z in C.Zones do
     assert(not N.less(C.rate(pet),N.scale(baseRate,81,10)) and not N.less(N.scale(baseRate,1656,100),C.rate(pet)))
     task.wait()
 end
-local projection={zones={},players=6,sites=horizon*C.Nodes,residents=0,medians=projectedMedians}
+local projection={zones={},players=6,sites=0,residents=0,medians=projectedMedians}
 -- Six independent full profiles. Exercise real drops, income and migration
 -- without opening a store, adding instances or mutating any player state.
 for player=1,projection.players do
@@ -454,12 +452,12 @@ local specimens=require(R.Specimens)
 local function escapes(zone,profile,walk,chase,fraction)
     walk*=C.RouteScale
     chase*=C.RouteScale
-    local depth=longDepth*fraction
+    local depth=C.zoneDepth(zone)*fraction
     local player=Vector3.new(0,0,-depth)
-    local guard=specimens.guardPost(zone,longDepth)+Vector3.zAxis*((zone-1)*longDepth)
+    local guard=specimens.guardPost(zone)+Vector3.zAxis*(C.entry(zone))
     local speed=0
     local dt=.05
-    for tick=1,math.ceil(((zone-1)*longDepth+depth)/(walk*dt)) do
+    for tick=1,math.ceil((C.entry(zone)+depth)/(walk*dt)) do
         player+=Vector3.zAxis*walk*dt
         if tick*dt<=.4 then continue end
         local delta=player-guard
@@ -471,6 +469,7 @@ local function escapes(zone,profile,walk,chase,fraction)
 end
 projection.longRoutes={}
 for i=1,horizon do
+    projection.sites+=C.siteCount(i)
     local z=C.Zones[i]
     -- For the expansion only, reuse the final regular pool and toughness.
     local roster=z or last
@@ -502,11 +501,11 @@ for i=1,horizon do
     assert(chance.top>=.00025 and chance.top<.0025 and chance.high<.02 and chance.combined>=1 and chance.combined<=64)
     local rate=N.scale(level.income,math.min(10,rank))
     local seconds=N.ratio(level.price,rate)
-    local travel=roundTrip(walk,(i-.5)*C.Depth)
+    local travel=roundTrip(walk,C.entry(i)+C.zoneDepth(i)/2)
     local hits=math.ceil(N.ratio(hp,level.damage)-1e-5)
     local perHour=3600/(travel+(hits-1)*C.Tick+chance.hatch+6)
     if i<=15 then
-        local longTravel=roundTrip(walk,(i-.5)*longDepth)
+        local longTravel=travel
         local cycle=longTravel+(hits-1)*C.Tick+chance.hatch+6
         assert(escapes(i,roster,walk,guardian,.5),"Midpoint escape failed in zone "..i)
         local expectedRate=chance.rate*(C.Expansion.income/10000)^math.max(0,i-#C.Zones)

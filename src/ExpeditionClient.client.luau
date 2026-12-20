@@ -1013,7 +1013,7 @@ local function frame(dt)
         return
     end
     local pos=root.Position
-    transition(pos.Z<0 and math.clamp(1+math.floor(-pos.Z/C.Depth),1,#C.Zones) or 0)
+    transition(pos.Z<0 and C.zoneAt(pos.Z) or 0)
     U.pulse.Visible=pos.Z<0 and not attr("Carry")
     local carry=attr("Carry")
     local home=W.Pens:FindFirstChild(tostring(attr("Pen")))

@@ -49,10 +49,26 @@ end
 table.sort(C.Zones,function(a,b) return a.order<b.order end)
 C.Tiers={"Common","Uncommon","Rare","Epic","Legendary","Mythic","Secret"}
 C.Colors={"f4ffe4","82ff55","45dfff","d488ff","ffce35","ff579e","ff415b"}
-C.Depth=220
+-- One coordinate system for terrain, triggers, spawns and projected routes.
+function C.zoneDepth(i)
+    return 182+22*(i-1)
+end
+function C.entry(i)
+    return (i-1)*(C.zoneDepth(1)+C.zoneDepth(i-1))/2
+end
+C.RouteLength=C.entry(#C.Zones+1)
+function C.zoneAt(z)
+    for i=2,#C.Zones do
+        if -z<C.entry(i) then return i-1 end
+    end
+    return #C.Zones
+end
 -- World distance per original route stud. Plaza and training keep base WalkSpeed.
-C.RouteScale=C.Depth/168
+C.RouteScale=220/168
 C.Nodes=9
+function C.siteCount(zone)
+    return math.max(C.Nodes,math.round(C.zoneDepth(zone)*C.Nodes/220))
+end
 C.FossilSpacing=24
 C.FirstDepth=50*C.RouteScale
 C.SignRange=16
