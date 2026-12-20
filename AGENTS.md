@@ -6,3 +6,12 @@
 - For creature work, run tools/References.ps1 and review pending hashes one biome at a time. Preserve originals, record matches and reserve unsuitable inputs. Keep source references local. Cube is paused. Preserve past outputs and never retry rejected submissions. Any future generation reference must be inspected, original, unbranded and text-free, including watermarks, links and QR codes.
 - Use the official Studio MCP and free resources. Open the local place, resolve its Studio ID, and follow relevant Roblox skills. Mirror Luau edits in src and Studio Edit. Use PROJECT_MAP.md for structural rebuilds. Remove Play fixtures, stop Play, verify edited mirrors and save locally. Publish only by request. No Rojo.
 - Update PROGRESS.md after major changes. Distinguish implementation, verification and explicit approval. Update other docs only where affected.
+
+## Efficiency and File Safety
+
+- Prefer reusing existing assets, scripts, systems, and skills when they meet the task's quality requirements. Create new solutions when they offer meaningful improvements.
+- Avoid redundant analysis, broad repository scans, and unnecessary refactoring.
+- Analyze only relevant video keyframes.
+- Stop once the requested changes are implemented and sufficiently verified.
+- Preserve unrelated and concurrent changes.
+- Never run destructive Git commands (e.g., reset --hard, clean -fd).
