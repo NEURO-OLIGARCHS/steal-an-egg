@@ -2335,8 +2335,10 @@ local function fossil(m)
 end
 W.Fossils.ChildAdded:Connect(fossil)
 for _,m in W.Fossils:GetChildren() do task.spawn(fossil,m) end
+local practice=require(R.SakuraPractice)(W,F.sound,FX)
 function F.step(dt)
     local now=os.clock()
+    practice(dt,workspace.CurrentCamera,F.reduced)
     drill(now,dt)
     updateEggs(now)
     local camera=workspace.CurrentCamera

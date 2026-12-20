@@ -2,6 +2,8 @@
 
 ## Developer-approved
 
+- Sakura Oni is a separate character. Keep all existing guardians.
+
 - Wickwing reveal and English labels approved. Keep the 1.75 s pickup lock and 35 full seconds after landing. Retain all 88 active species until the expansion. B10 has two each from Exotic through Ethereal. B11 has three Ethereal, three Absolute and two Prismatic. For six active players in one biome, target ×25+ every 2–5 min and ×50+ every 10–15 min. Keep ×500 at 0.01% and the 30-minute ×50 or ×100 event at 2 to 1.
 
 - The developer approved the Primal Jungle visual direction and requested it across the remaining biomes. The full set awaits visual review.
@@ -16,6 +18,10 @@
 - Aim for roughly four seconds for a normal hatch. Game Feel videos and developer feedback guide presentation. Art and final polish await review.
 
 ## Implemented
+
+- Sakura Oni practices beside the Trail Shop in the plaza. A client-side 17-joint rig loops idle, forward steps, an overhead kanabo strike and a walking retreat. It has no damage, collision, loot or AI. The original static model remains available. The animated Blender source and Studio rehearsal are in 3d_models/SakuraOni/.
+
+- 3d_models/SakuraOni/ contains a separate static samurai study from four supplied views. The local Studio scene rebuilds the figure on Play. The Blender and GLB files retain the painted geometry. This initial version predates the plaza character.
 
 - The server rolls fractional luck at each spawn. The 15-tier roster, 22 loot pools, income, Index, labels and effects share the same rarity data. Existing IDs and discovery keys remain valid. HatchFX adds the egg aura and rarity-colored reveal. Motion limits the ×500 fountain and fireworks on touch devices. The entrance sign counts down to one extra event egg per server. The fixed Vault jackpot is retired. Earlier egg notes below describe previous builds.
 
@@ -66,6 +72,10 @@
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- Sakura Oni loaded 17 Motor6Ds in Studio Play. Checked all four motion phases, ground contact, step travel, impact, range cleanup and single-instance reload. The server retained all 11 guardians and 88 discovery rewards. Verified the 18 source mirrors and saved the game locally. The separate rehearsal keeps the whole character in frame from the default camera.
+
+- Sakura Oni passed Blender mesh and contact checks. Studio Edit and Play built seven MeshParts with 12,272 triangles. Checked the four camera views and mouse orbit. Visual approval is pending.
 
 - Studio Edit verified 24 script mirrors, 99 ordinary sites and 88 unique species. BalanceCheck passed across all 22 pools and six test profiles. Estimated mean waits with six active players in a single biome are 3.50 min for ×25+ and 12.51–12.52 min for ×50+. The ×500 boundary is exact in every zone. Median active progression was 10,396.5 s across 16 seeds.
 - Studio Play matched natural ×58.35 in biome 6 to the displayed value and restored 99 sites. Forced ×50 and ×500 hatches blocked early pickup and allowed it after landing. Verified expiry, Prismatic ranch labels, the ten moving gradients and reduced effects. Two accelerated event cycles announced locations and replaced the prior egg. Play stopped and the local place was saved.
