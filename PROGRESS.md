@@ -21,6 +21,8 @@
 
 ## Implemented
 
+- OreVisuals animates Jade Bloom (Fernheart 2), Cinder Crown (Clockwork 10, crown removed) and Polaris Geode (Glacier Heart 17). Motion uses the same egg skins for the existing hatch sequence. Client effects follow rarity and replicated HP. The original studies remain in ServerStorage.OreConcepts. Review recording in reviews/OreShowcase.mp4. Further biomes await approval.
+
 - LocustVigil brings the 18-stud Locust into the plaza at (-23.5, 0, 16.5) near the camera. The four clips include a retreat to the start. The model has 20 joints and 1,684 triangles, including a separate ivory face. The Blender sources, GLB exports and standalone Studio viewer are in 3d_models/Locust.
 
 - Integrated Sakura Oni with the progressive route. Both places and the common base use identical bird geometry. Restored the Plumage source mirror to those Studio values. The previous source-only values from b1649b1 are recorded here for reuse.
@@ -89,6 +91,8 @@
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- Studio Play on PC with local test deposits. At half HP, 6/8 Jade, 14/17 Cinder and 7/10 Polaris pieces had begun fading. At 4% HP the eggs and decorations remained intact. All three client hatch calls completed. Checked reduced effects, distance gating and ×500 auras. Physical mobile performance remains untested.
 
 - Locust passed joint continuity, support-foot and limb clearance checks. Reimported the animated GLB and checked the pose at full reach. Studio Play verified both plaza actors together, range cleanup and a single instance on return. No collision, query or touch parts. The server retained 11 guardians, 134 egg sites and 88 discovery rewards. Verified all 184 saved source mirrors and tested the standalone camera, pause and clip controls. Play stopped. Visual approval pending.
 

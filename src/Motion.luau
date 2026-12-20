@@ -14,6 +14,7 @@ local V,CF,A,hex=Vector3.new,CFrame.new,CFrame.Angles,Color3.fromHex
 local F={hatchLabels={}}
 local K=require(R.UiKit)
 local FX=require(R.HatchFX)
+local Ore=require(R.OreVisuals)
 task.defer(FX.warm)
 local N=require(R.Amount)
 local rand=Random.new()
@@ -808,7 +809,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     if hp~="0" then return end
     -- The hatch uses the baked voxel egg when it is ready, otherwise the part egg.
     local meshes=require(R.EggMesh)
-    local egg=meshes.build(id) or require(R.EggArt).egg(id)
+    local egg=Ore.shell(id) or meshes.build(id) or require(R.EggArt).egg(id)
     if egg.Name=="EggMesh" then
         -- A long hatch can outlive the last deposit's release delay.
         meshes.acquire(id)
@@ -2197,6 +2198,10 @@ W.Fossils.ChildRemoved:Connect(function(m)
     local deposit=deposits[m]
     deposits[m]=nil
     if deposit and deposit.connection then deposit.connection:Disconnect() end
+    if deposit and deposit.ore then
+        Ore.release(deposit.ore)
+        for _,p in deposit.hidden do p.LocalTransparencyModifier=0 end
+    end
     if eggFx[m] then undress(m,eggFx[m]) end
 end)
 local outlines={}
@@ -2206,6 +2211,22 @@ local function updateEggs(now)
     local near={}
     local created=false
     for m,deposit in deposits do
+        if deposit.concept then
+            local distance=(deposit.center-cam).Magnitude
+            if not deposit.ore and not created and distance<195 and m.Parent then
+                created=true
+                deposit.ore=Ore.attach(m,deposit.ratio)
+                deposit.hidden={}
+                for _,p in deposit.egg:GetDescendants() do
+                    if p:IsA("BasePart") then
+                        p.LocalTransparencyModifier=1
+                        table.insert(deposit.hidden,p)
+                    end
+                end
+            end
+            if deposit.ore then Ore.step(deposit.ore,m,now,distance,F.reduced) end
+            continue
+        end
         local fx=eggFx[m]
         if not fx then
             if created or (deposit.center-cam).Magnitude>=175 or not m.Parent or not deposit.egg.Parent then continue end
@@ -2286,13 +2307,18 @@ local function fossil(m)
     local marker=m:WaitForChild("Marker",4)
     local egg=m:WaitForChild("Egg",4)
     if not marker or not egg or not m.Parent or deposits[m] then return end
-    local deposit={egg=egg,center=egg:GetPivot().Position}
+    local deposit={egg=egg,center=egg:GetPivot().Position,concept=Ore.has(m:GetAttribute("Kind"))}
     deposits[m]=deposit
     local function crack()
         local hp=m:GetAttribute("HP")
         local ratio=N.ratio(hp,maximum)
         marker.Info.Bar.Value.Text=N.fmt(hp).." / "..N.fmt(maximum)
         tween(marker.Info.Bar.Fill,.13,{Size=UDim2.fromScale(ratio,1),BackgroundColor3=hex(ratio>.2 and "22baff" or "ff6654")})
+        if deposit.concept then
+            deposit.ratio=math.clamp(ratio,0,1)
+            if deposit.ore then deposit.ore.target=deposit.ratio end
+            return
+        end
         local stage=stageFor(hp,maximum)
         local shell=m:FindFirstChild("Shell")
         if shell and stage<4 and stage>(shell:GetAttribute("Fractures") or 0) then

@@ -1,5 +1,27 @@
 # Asset catalog
 
+## Static ore studies
+
+Free Creator Store sources for the review models in ServerStorage.OreConcepts. Only visual components were retained. Lights supplies texture references for static beams. Review asset rights and mobile effects budgets before production use.
+
+| Component | Source | Uploader |
+| --- | --- | --- |
+| Mossy | [89933754695383](https://create.roblox.com/store/asset/89933754695383) | HowToAbuse |
+| Regal | [111150002411241](https://create.roblox.com/store/asset/111150002411241) | rajwiiiiiiiiiiiiie |
+| Fossil | [9154398675](https://create.roblox.com/store/asset/9154398675) | mekadude |
+| Corona | [18925872296](https://create.roblox.com/store/asset/18925872296) | felippenofc104 |
+| Molten egg (runtime Cinder Crown, replaces the crowned shell) | [14011371369](https://create.roblox.com/store/asset/14011371369) | hazaiaf |
+| Ice | [132757970707421](https://create.roblox.com/store/asset/132757970707421) | cube3D |
+| Lotus | [117478740660567](https://create.roblox.com/store/asset/117478740660567) | cube3D |
+| Verdant | [127464047535341](https://create.roblox.com/store/asset/127464047535341) | killshotwi |
+| Monarch | [11300606613](https://create.roblox.com/store/asset/11300606613) | seG1as |
+| Ivy | [14164999900](https://create.roblox.com/store/asset/14164999900) | TurboBeton |
+| Pad | [136453184616348](https://create.roblox.com/store/asset/136453184616348) | Embefuzz3450 |
+| Galaxy | [3185623514](https://create.roblox.com/store/asset/3185623514) | chikari10 |
+| Geo | [75111816939432](https://create.roblox.com/store/asset/75111816939432) | cube3D |
+| Feather | [8626417899](https://create.roblox.com/store/asset/8626417899) | NeptuneGigabyte |
+| Lights | [119805364784218](https://create.roblox.com/store/asset/119805364784218) | ItsNotVariant |
+
 ## Treadmills (playtest stage 6)
 
 ServerStorage.Treadmills holds 11 themed treadmill models from the free Creator Store pack [Free Treadmills](https://create.roblox.com/store/asset/96977339184797) (uploader blezzlin). The pack's meshes are named "Steal an Egg Treadmills"; the developer confirmed on 2026-12-19 that they hold the rights. Templates are named 1-11 by tier (Classic, Sci-Fi, Golden, Flame, The Freeze, Hacker, Lucky Block, Demonic, Angelic, Celebrity, Astral) with a TreadAnchor primary part on the tread top facing the console and TreadHeight/Scale attributes. Removed on import: BillboardGui price tags, BoundingBoxPart, SwapLeft/SwapRight; no scripts were present. RanchStyle.apply maps treadmill level 1-17 onto the 11 themes.
