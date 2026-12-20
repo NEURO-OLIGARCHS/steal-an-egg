@@ -47,8 +47,12 @@ for _,module in Content.Biomes:GetChildren() do
     if zone.enabled then table.insert(C.Zones,zone) end
 end
 table.sort(C.Zones,function(a,b) return a.order<b.order end)
-C.Tiers={"Common","Uncommon","Rare","Epic","Legendary","Mythic","Secret"}
-C.Colors={"f4ffe4","82ff55","45dfff","d488ff","ffce35","ff579e","ff415b"}
+C.Tiers={"Common","Uncommon","Rare","Epic","Legendary","Mythical","Divine","Celestial",
+    "Secret","Exotic","Singularity","Sakura","Ethereal","Absolute","Prismatic"}
+C.Colors={"f4ffe4","82ff55","45dfff","b275ff","ffce35","ff579e","ff363e","7466ff",
+    "cf43ff","ff8535","6946ff","ffa2d9","69ffef","ffedac","afffff"}
+-- Retain the original physical scale for placement, height and reach.
+function C.petGrade(rarity) return math.clamp(rarity,1,7) end
 -- One coordinate system for terrain, triggers, spawns and projected routes.
 function C.zoneDepth(i)
     return 182+22*(i-1)
@@ -112,29 +116,64 @@ C.Refill=32
 C.Range=15
 C.Tick=.16
 C.Hatch=4
--- Regular eggs only. Parts per million at spawn, with a saturating tier tilt.
-C.Luck={{1,568025},{2,270000},{4,110000},{8,36000},{16,10500},{32,2600},{64,1050},{128,700},{256,475},{512,350},{1000,300}}
+-- Counter milestones. Only natural spawns use the distribution below.
+C.Luck={{1},{2},{4},{8},{16},{25},{50},{100},{250},{500}}
 C.LuckBoost=.28
-C.LuckNames={[8]="LUCKY!",[32]="SUPER LUCKY!",[128]="MEGA LUCK!",[512]="ULTRA LUCK!",[1000]="JACKPOT!"}
+C.LuckNames={[8]="LUCKY!",[25]="SUPER LUCKY!",[50]="MEGA LUCK!",[100]="ULTRA LUCK!",[250]="INCREDIBLE!",[500]="JACKPOT!"}
 C.MaxLuck=C.Luck[#C.Luck][1]
-C.RarityExponent=.62
+C.RarityExponent=.5
 C.SizeExponent=1.15
 C.MutationExponent=.9
 C.MutationCap=.92
-C.MaxLuckSizeRank=4
-C.MaxLuckMutationRank=6
+-- Steady-state estimate for one biome. Empty sites only refill after a break.
+-- Use the same midpoint return trip and collection overhead as BalanceCheck.
+C.Encounter={players=6,minutes25=3.5,minutes50=12.5,overhead=6}
+function C.spawnRate(zone,hatch)
+    zone=math.clamp(zone,1,#C.Zones)
+    local z=C.Zones[zone]
+    local rank=z.fossils[#z.fossils][4]
+    local drill=C.Economy[rank].damage
+    local mining=0
+    for _,id in z.nodes do
+        for size,shell in C.EggSizes do
+            local hits=math.ceil(N.ratio(C.eggHP(id,size),drill)-1e-5)
+            mining+=math.max(0,hits-1)*C.Tick*shell[2]/100/#z.nodes
+        end
+    end
+    local travel=2*(89+(C.entry(zone)+C.zoneDepth(zone)/2)/C.RouteScale)/C.walk(z.recommended,0)
+    local cycle=travel+mining+(hatch or C.Hatch)+C.HatchLock+C.Encounter.overhead
+    local supply=math.min(C.siteCount(zone)/C.Respawn,(C.Nodes-1)/C.Refill)
+    return 60*math.min(supply,C.Encounter.players/cycle),cycle
+end
 local luckTables={}
 function C.luckWeights(zone)
-    zone=math.max(1,zone or 1)
+    zone=math.clamp(zone or 1,1,#C.Zones)
     if luckTables[zone] then return luckTables[zone] end
+    -- Preserve the previous x2 and x4 cumulative odds at the start of the route.
+    -- Anchor the upper tail to encounter times and reserve exactly 100 ppm at x500.
     local g=1+C.LuckBoost*(zone-1)/(zone+10)
-    local list,total={},0
-    for i,pair in C.Luck do
-        local w=pair[2]*g^(i-1)
-        total+=w
-        list[i]={pair[1],w}
+    local perMinute=C.spawnRate(zone)
+    local list={{1,ppm=1000000},{2,ppm=math.round(296975*g)},{4,ppm=math.round(106975*g*g)},
+        {25,ppm=math.round(1e6/(perMinute*C.Encounter.minutes25))},
+        {50,ppm=math.round(1e6/(perMinute*C.Encounter.minutes50))},{C.MaxLuck,ppm=100}}
+    -- Monotone cubic interpolation in log(luck) vs -log(tail probability).
+    -- Adjacent intervals share a tangent so density stays smooth at the joins.
+    for i,row in list do
+        local upper=list[i+1]
+        row[2]=(row.ppm-(upper and upper.ppm or 0))/1e6
+        assert(row[2]>0,"Overlapping luck targets in "..zone)
+        if upper then
+            row.upper=upper
+            row.width=math.log(row.ppm/upper.ppm)
+            row.rise=math.log(upper[1]/row[1])
+            row.slope=row.rise/row.width
+        end
     end
-    for _,row in list do row[2]/=total end
+    for i,row in list do
+        local before=i>1 and list[i-1].slope or row.slope
+        local after=row.slope or before
+        row.tangent=2*before*after/(before+after)
+    end
     luckTables[zone]=list
     return list
 end
@@ -144,31 +183,35 @@ function C.luckStep(luck)
     for i,pair in C.Luck do if luck>=pair[1]-1e-6 then step=i end end
     return step
 end
--- Developer request: fractional egg luck. A rolled tier is spread log-symmetrically inside its band
--- (x1 only upward), so x1.5 rolls slightly better than x1.4 through the same continuous loot formula.
-function C.luckAtFraction(luck,u)
-    if luck>=C.MaxLuck then return luck end
-    local power=luck==1 and u*.5 or u-.5
-    return math.max(1,math.floor(luck*2^power*100+.5)/100)
+function C.luckAtFraction(row,u)
+    local upper=row.upper
+    if not upper then return C.MaxLuck end
+    local t=-math.log(1-u*(1-upper.ppm/row.ppm))/row.width
+    local y=row.rise*t*t*(3-2*t)+row.width*t*(1-t)*((1-t)*row.tangent-t*upper.tangent)
+    -- Keep fractional rolls below the next threshold, including x499.99.
+    return math.clamp(math.floor(row[1]*math.exp(y)*100)/100,row[1],(upper[1]*100-1)/100)
 end
 local luckSamples={}
 function C.luckSamples(zone)
     zone=zone or 1
     if luckSamples[zone] then return luckSamples[zone] end
     local samples={}
-    for _,pair in C.luckWeights(zone) do
-        local count=pair[1]==C.MaxLuck and 1 or 16
+    for _,row in C.luckWeights(zone) do
+        if not row.upper then
+            table.insert(samples,{C.MaxLuck,row[2]})
+            continue
+        end
+        -- Log-spaced quadrature resolves the high tail without a large simulation.
+        local count=math.ceil(row.width*16)
+        local start=0
         for i=1,count do
-            table.insert(samples,{C.luckAtFraction(pair[1],(i-.5)/count),pair[2]/count})
+            local finish=(1-math.exp(-row.width*i/count))/(1-row.upper.ppm/row.ppm)
+            table.insert(samples,{C.luckAtFraction(row,(start+finish)/2),row[2]*(finish-start)})
+            start=finish
         end
     end
     luckSamples[zone]=samples
     return samples
-end
-function C.spreadLuck(rng,luck)
-    if luck>=C.MaxLuck then return luck end
-    local u=rng:NextNumber()
-    return C.luckAtFraction(luck,u)
 end
 function C.luckText(luck)
     return luck%1==0 and string.format("×%d LUCK",luck) or string.format("×%.2f LUCK",luck)
@@ -181,7 +224,7 @@ function C.difficulty(zone) return C.Difficulty[math.clamp(zone,1,#C.Difficulty)
 function C.reveal(a,luck)
     luck=luck or 1
     local rarity=C.Animals[a[1]][4]
-    local step=C.luckStep(luck)-1
+    local step=math.log(luck)/math.log(2)
     local power=math.clamp(math.max(rarity-1,C.Mutations[a[2]][6]*.6,C.sizeRank(a[3])-1,step*.5),0,5)
     local tint=a[2]>1 and C.Mutations[a[2]][3] or (rarity==1 and "ffbf52" or C.Colors[rarity])
     return C.Hatch+math.max(0,step-3)*.42,power,tint
@@ -233,45 +276,45 @@ local ranks={
     {200000000,1250000000,7500000000,200000000,2350000000000,250000000000},
     {1000000000,6250000000,37500000000,1200000000,12000000000000,900000000000},
 }
--- First discovery award at the lowest local rarity, and base dollars/s by permanent ID.
+-- Discovery awards retain each biome's previous range (2x peak unless specified).
+-- Base dollars/s are keyed by permanent ID.
 local economy={
-    jungle={cash=100,speed=10,rates={[15]=3,[42]=5,[43]=15,[44]=5,[45]=2,[16]=150,[82]=3,[83]=5}},
-    valley={cash=1500,speed=50,rates={[17]=70,[46]=100,[47]=150,[48]=180,[49]=320,[18]=2500,[84]=150,[85]=320}},
+    jungle={cash=100,speed=10,peak=16,rates={[15]=3,[42]=5,[43]=15,[44]=47,[45]=2,[16]=150,[82]=3,[83]=5}},
+    valley={cash=1500,speed=50,peak=32,rates={[17]=70,[46]=100,[47]=150,[48]=180,[49]=320,[18]=2500,[84]=150,[85]=895}},
     plush={cash=35000,speed=500,rates={[19]=1650,[50]=2100,[51]=2800,[52]=3600,[53]=8500,[20]=18500,[86]=1650,[87]=3600}},
-    cursed={cash=250000,speed=70000,rates={[21]=14000,[38]=17000,[39]=21000,[40]=28000,[41]=38000,[22]=55000,[88]=14000,[89]=28000}},
-    factory={cash=1200000,speed=3600000,rates={[23]=65000,[54]=85000,[55]=110000,[56]=140000,[57]=180000,[24]=260000,[90]=65000,[91]=140000}},
+    cursed={cash=250000,speed=70000,rates={[21]=14000,[38]=17000,[39]=21000,[40]=32500,[41]=38000,[22]=55000,[88]=14000,[89]=28000}},
+    factory={cash=1200000,speed=3600000,rates={[23]=75000,[54]=85000,[55]=110000,[56]=160000,[57]=180000,[24]=260000,[90]=65000,[91]=140000}},
     celestial={cash=6000000,speed=90000000,rates={[25]=320000,[58]=400000,[59]=700000,[60]=520000,[61]=950000,[26]=1300000,[92]=320000,[93]=700000}},
     savanna={cash=30000000,speed=1600000000,rates={[28]=1600000,[62]=2000000,[63]=3500000,[64]=2600000,[65]=4800000,[29]=6500000,[94]=1600000,[95]=3500000}},
     frost={cash=150000000,speed=20000000000,rates={[30]=8000000,[66]=10000000,[67]=17500000,[68]=13000000,[69]=24000000,[31]=32500000,[96]=8000000,[97]=17500000}},
     marble={cash=750000000,speed=550000000000,rates={[32]=40000000,[70]=50000000,[71]=65000000,[72]=88000000,[73]=120000000,[33]=160000000,[98]=40000000,[99]=88000000}},
     neon={cash=3000000000,speed=20000000000000,rates={[34]=200000000,[74]=250000000,[75]=440000000,[76]=325000000,[77]=600000000,[35]=800000000,[100]=200000000,[101]=440000000}},
-    vault={cash=15000000000,speed=100000000000000,rates={[36]=1000000000,[78]=1250000000,[79]=6000000000,[80]=2200000000,[81]=3000000000,[37]=4000000000,[102]=1000000000,[103]=2200000000}},
+    vault={cash=15000000000,speed=100000000000000,peak=4,rates={[36]=1000000000,[78]=1250000000,[79]=6000000000,[80]=2200000000,[81]=3000000000,[37]=4000000000,[102]=1000000000,[103]=2200000000}},
 }
-local rarityOverrides={[16]=5,[17]=1,[46]=1,[47]=2,[18]=6,[79]=7}
 -- Percent at 1x, keyed by fossil ID then species ID. Luck tilts these weights once.
 local loot={
     [1]={[15]=25,[82]=75},
-    [2]={[15]=30,[16]=0.03,[42]=26.25,[45]=24.97,[82]=10,[83]=8.75},
-    [3]={[16]=0.06,[15]=5,[43]=35,[44]=29.94,[42]=30},
+    [2]={[15]=30,[16]=0.01,[42]=26.25,[45]=20.99,[82]=10,[83]=8.75,[43]=4},
+    [3]={[16]=0.15,[15]=5,[43]=35,[44]=0.6,[42]=59.25},
     [4]={[17]=48.4,[46]=45,[84]=6.6},
-    [5]={[17]=37,[18]=0.01,[47]=37,[48]=25.99},
-    [6]={[18]=0.015,[17]=19.985,[47]=55,[49]=18.75,[85]=6.25},
+    [5]={[17]=37,[18]=0.005,[47]=37,[48]=22.995,[49]=3},
+    [6]={[18]=0.05,[17]=19.95,[47]=55,[49]=24.7,[85]=0.3},
     [7]={[19]=41.25,[50]=30,[51]=15,[86]=13.75},
-    [8]={[20]=3,[19]=41.25,[52]=24,[53]=10,[51]=13.75,[87]=8},
-    [9]={[21]=28.5,[22]=2,[38]=26,[39]=22,[40]=6,[41]=4,[88]=9.5,[89]=2},
-    [10]={[23]=28.5,[24]=2,[54]=26,[55]=22,[56]=6,[57]=4,[90]=9.5,[91]=2},
+    [8]={[20]=1,[19]=46.25,[52]=24,[53]=7,[51]=13.75,[87]=8},
+    [9]={[21]=29,[22]=0.4,[38]=26,[39]=22,[40]=4,[41]=1.6,[88]=9,[89]=8},
+    [10]={[23]=28,[24]=0.25,[54]=16,[55]=12,[56]=3,[57]=0.75,[90]=34,[91]=6},
     [11]={[25]=37.5,[58]=32,[60]=18,[92]=12.5},
-    [12]={[26]=3,[25]=78,[59]=9.75,[61]=6,[93]=3.25},
-    [14]={[28]=37.5,[29]=1,[62]=32,[64]=17,[94]=12.5},
-    [15]={[29]=3,[28]=78,[63]=9.75,[65]=6,[95]=3.25},
-    [16]={[30]=37.5,[31]=1,[66]=32,[68]=17,[96]=12.5},
-    [17]={[31]=3,[30]=78,[67]=9.75,[69]=6,[97]=3.25},
-    [18]={[32]=37.5,[33]=1,[70]=32,[71]=17,[98]=12.5},
-    [19]={[33]=3,[32]=78,[72]=9.75,[73]=6,[99]=3.25},
-    [20]={[34]=37.5,[35]=1,[74]=32,[76]=17,[100]=12.5},
-    [21]={[35]=3,[34]=78,[75]=9.75,[77]=6,[101]=3.25},
-    [22]={[36]=48.75,[37]=1,[78]=33.98,[79]=0.02,[102]=16.25},
-    [23]={[37]=3,[36]=78,[80]=9.75,[81]=6,[103]=3.25},
+    [12]={[26]=0.6,[25]=82,[59]=10.8,[61]=3,[93]=3.6},
+    [14]={[28]=37.5,[29]=0.01,[62]=32,[64]=17.99,[94]=12.5},
+    [15]={[29]=0.6,[28]=82,[63]=10.8,[65]=3,[95]=3.6},
+    [16]={[30]=37.5,[31]=0.01,[66]=32,[68]=17.99,[96]=12.5},
+    [17]={[31]=0.6,[30]=82,[67]=10.8,[69]=3,[97]=3.6},
+    [18]={[32]=37.5,[33]=0.01,[70]=32,[71]=17.99,[98]=12.5},
+    [19]={[33]=0.6,[32]=82,[72]=10.8,[73]=3,[99]=3.6},
+    [20]={[34]=37.5,[35]=0.05,[74]=32,[76]=17.95,[100]=12.5},
+    [21]={[35]=1,[34]=76,[75]=7.5,[77]=3,[101]=2.5,[76]=10},
+    [22]={[36]=48.75,[37]=0.5,[78]=34.45,[79]=0.05,[102]=16.25},
+    [23]={[37]=2,[36]=78.8,[80]=9.75,[81]=6,[103]=3.25,[79]=0.2},
 }
 C.PoolWeights={}
 C.Expansion={income=26000,damage=28000,gain=16000}
@@ -361,7 +404,7 @@ for zone,z in C.Zones do
         registered[id]=z.id
         local a=assert(C.Animals[id],"Missing animal in "..z.id)
         if tuning then a[3]=N.read(tuning.rates[id]) end
-        a[4]=rarityOverrides[id] or a[4]
+        assert(C.Tiers[a[4]] and C.Colors[a[4]],"Invalid rarity in "..z.id)
     end
     for _,f in z.fossils do
         assert(not C.Rocks[f[1]],"Duplicate fossil "..f[1])
@@ -383,23 +426,20 @@ for zone,z in C.Zones do
         C.Rocks[f[1]]={f[2],f[3],hp,f[5],pool,z.color,zone}
         table.insert(z.nodes,f[1])
     end
-    -- One guaranteed maximum-luck egg per world, kept out of the normal node rotation.
-    local j=z.jackpot
-    if j then
-        assert(not C.Rocks[j[1]],"Duplicate fossil "..j[1])
-        for _,id in j[6] do assert(table.find(z.animals,id),"Invalid jackpot loot in "..z.id) end
-        local hp=N.scale(N.scale(C.Economy[j[4]].hp,z.hpPercent,100),j[7] or 100,100)
-        C.Rocks[j[1]]={j[2],j[3],hp,j[5],j[6],"ff4fd8",zone,jackpot=true}
-        z.jackpotId=j[1]
+    -- Spread the original reward range over the local tiers, including new intermediate rarities.
+    local base,top=#C.Tiers,1
+    for _,id in z.animals do
+        local tier=C.Animals[id][4]
+        base,top=math.min(base,tier),math.max(top,tier)
     end
-    local base=C.Animals[z.animals[1]][4]
+    local peak=tuning and tuning.peak or 2
+    local cash=tuning and N.read(tuning.cash) or C.Economy[z.fossils[1][4]].income
+    local speed=tuning and N.read(tuning.speed) or N.scale(z.recommended,1,100)
     for _,id in z.animals do
         local animal=C.Animals[id]
-        local factor=2^math.max(0,animal[4]-base)
-        local cash=tuning and N.read(tuning.cash) or C.Economy[z.fossils[1][4]].income
-        local speed=tuning and N.read(tuning.speed) or N.scale(z.recommended,1,100)
+        local percent=math.round(100*peak^((animal[4]-base)/math.max(1,top-base)))
         table.insert(C.Rewards,{key=z.id.."_find"..id,zone=zone,ids={id},name=animal[2],
-            cash=N.scale(cash,factor),speed=N.scale(speed,factor)})
+            cash=N.scale(cash,percent,100),speed=N.scale(speed,percent,100)})
     end
 end
 local eventIds={}
@@ -424,7 +464,8 @@ function C.eligible(reward,found)
     return count>=(reward.any and 1 or #reward.ids)
 end
 function C.bulkSafe(a)
-    return not a[4] and a[2]==1 and C.sizeRank(a[3])<=1 and C.Animals[a[1]][4]<4 and (not a[5] or a[5]=="")
+    -- Cogpup was Epic. Keep it protected from bulk sale for returning players.
+    return a[1]~=90 and not a[4] and a[2]==1 and C.sizeRank(a[3])<=1 and C.Animals[a[1]][4]<4 and (not a[5] or a[5]=="")
 end
 C.Bounce={kick=36,distance=9,cooldown=8,protection=5}
 -- Developer request (video reference): a guardian catch launches the runner high and far back toward

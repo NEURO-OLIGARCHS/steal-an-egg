@@ -9,19 +9,20 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | Content.Models, Sculpt, Sculptures, PetMeshes | Mesh loading, painted sculpts, licensed pet mesh adaptations and lightweight pet joints |
 | ReplicatedStorage.Library | Curated meshes, portraits, mineral models, icons and scenery |
 | ReplicatedStorage.Library.RanchPets | Ready-made pet templates keyed by stable creature asset name. Models.attach uses these before earlier pet art for non-guardians |
-| ReplicatedStorage.Amount, Balance | Decimal arithmetic, rank progression, prices and content registration |
+| ReplicatedStorage.Amount, Balance | Decimal arithmetic, progression, encounter timing, luck distribution, prices and content registration |
 | ReplicatedStorage.EggMesh | Client-only bevelled voxel eggs baked per biome theme into EditableMesh MeshParts (Body, Glow, Glass). Motion swaps them over the server part eggs and uses them for the hatch |
 | ReplicatedStorage.Specimens, EggArt, RanchStyle, Cutter | Actors, deposits and shells, free placement and drill visuals. Cutter builds drills procedurally, except Blender-authored ones |
 | ReplicatedStorage.Content.ToolMesh, Tools | Bakes drill data (tools/ExportDrill.py: Bumble, Surge; tools/BuildDrills.py: drills 3-17) into MeshParts, ParticleEmitters and a PointLight |
 | ReplicatedStorage.Content.Rig, Rigs | Runtime for Blender-authored rigged creatures (CreaturePipeline/ output in Content.Rigs.<Name>): EditableMesh bake, Motor6D rig, clip player, FX. Crownfang (guardian 1) uses it; Motion drives it via Rig.update |
 | ReplicatedStorage.Interface, Motion | HUD, index, shops, upgrade SurfaceGuis, effects and grip/hatch animation |
+| ReplicatedStorage.HatchFX | Shared client textures, rare egg spawn and aura, rarity rays, rings, lift and landing dust |
 | ReplicatedStorage.UiKit | Shared UI style: candy surfaces with a bottom lip, navy pills, patterned fields, rarity shimmer, counting numbers |
 | StarterPlayer.StarterPlayerScripts.ExpeditionClient | Input, targeting, training and local atmosphere |
 | StarterPlayer.StarterPlayerScripts.Tutorial | First-session guide view: intro flyover, step card, one-time tips and affordable-purchase badges. Steps are owned by Ranch tutorial() |
 | ServerScriptService.Ranch | Authoritative loop, rewards, inventory and remote handling |
-| ServerScriptService.HatchRoll, Roaming | Predetermined reward draws and resident paths. RanchStyle.sample shares travel positions with Motion |
+| ServerScriptService.HatchRoll, Roaming | Server luck, species, size and mutation rolls and resident paths. RanchStyle.sample shares travel positions with Motion |
 | ServerScriptService.Profiles, Rankings | Profile migration, leases, saves and global scores |
-| ServerScriptService.Guardians, Events | Pursuit and special deposits |
+| ServerScriptService.Guardians, Events | Pursuit, per-server event eggs, entrance countdown and announcements |
 | ServerStorage.Treadmills | Themed treadmill skins by tier (see ASSET_CATALOG.md). RanchStyle.apply places one on each pen's invisible Mill/Belt |
 | Workspace.Expedition | Terrain, biome scenery, stalls, Standings, Fossils and Guardians. Pens/<slot> holds Lawn, Mill/Belt, RanchBoard and MillBoard |
 

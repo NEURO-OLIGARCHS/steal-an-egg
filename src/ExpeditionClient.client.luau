@@ -27,16 +27,11 @@ local held,active,subject,wasNear=false,nil,nil,false
 local lastShot=0
 local revealing=0
 local nearPet
-local function pickupText(model)
-    local expires=model and model:GetAttribute("Expires")
-    if not expires then return "Pick up" end
-    return "Pick up ("..math.max(0,math.ceil(expires-workspace:GetServerTimeNow())).."s)"
-end
--- Compact world-space pickup badge (key plus countdown) replacing the old wide plate.
+-- Compact pickup badge. The countdown lives on the pet.
 -- Touch keeps the on-screen buttons because they are the tap targets.
 local pickTag=Instance.new("BillboardGui")
 pickTag.Name="PickupTag"
-pickTag.Size=UDim2.fromOffset(64,62)
+pickTag.Size=UDim2.fromOffset(42,42)
 pickTag.AlwaysOnTop=true
 pickTag.LightInfluence=0
 pickTag.Enabled=false
@@ -54,23 +49,12 @@ local keyStroke=Instance.new("UIStroke",pickKey)
 keyStroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
 keyStroke.Color=Color3.fromHex("2a1b3d")
 keyStroke.Thickness=2.5
-local pickTime=Instance.new("TextLabel",pickTag)
-pickTime.AnchorPoint=Vector2.new(.5,1)
-pickTime.Position=UDim2.fromScale(.5,1)
-pickTime.Size=UDim2.fromOffset(64,20)
-pickTime.BackgroundTransparency=1
-pickTime.TextColor3=Color3.fromHex("ffffff")
-pickTime.Font=Enum.Font.FredokaOne
-pickTime.TextSize=17
-local timeStroke=Instance.new("UIStroke",pickTime)
-timeStroke.Color=Color3.fromHex("2a1b3d")
-timeStroke.Thickness=2
 pickTag.Parent=p:WaitForChild("PlayerGui")
 local pickModel,pickHeight
 local function showPickup(model,keyName)
     if model~=pickModel then
         pickModel=model
-        pickHeight=model and model:GetExtentsSize().Y*.5+1.2 or 0
+        pickHeight=model and -math.min(2,model:GetExtentsSize().Y*.22) or 0
     end
     local host=model and (model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart"))
     pickTag.Adornee=host
@@ -78,10 +62,6 @@ local function showPickup(model,keyName)
     if not host then return end
     pickTag.StudsOffsetWorldSpace=Vector3.new(0,pickHeight-(host.Position.Y-model:GetPivot().Position.Y),0)
     pickKey.Text=keyName
-    local expires=model:GetAttribute("Expires")
-    pickTime.Text=expires and math.max(0,math.ceil(expires-workspace:GetServerTimeNow())).."s" or ""
-    local left=expires and expires-workspace:GetServerTimeNow() or 99
-    pickTime.TextColor3=Color3.fromHex(left<6 and "ff6b5e" or "ffffff")
 end
 U.secondary=function()
     if not U.menu and nearPet then signal:FireServer("Pick",nearPet) end
@@ -680,7 +660,11 @@ local function layoutLabels()
         local point,inside=camera:WorldToViewportPoint(marker.Position)
         local distance=(camera.CFrame.Position-marker.Position).Magnitude
         if inside and distance<=gui.MaxDistance then
-            local priority=marker.Parent==subject and -1 or distance
+            local model=marker.Parent
+            local priority=distance
+            if model==subject then priority=-500
+            elseif model:GetAttribute("Expires") then priority-=340
+            elseif model:GetAttribute("LuckBoost") then priority-=160 end
             table.insert(visible,{gui=gui,point=point,priority=priority})
         else
             gui.Enabled=false
@@ -717,7 +701,7 @@ local function registerStripe(v)
     end
 end
 W.Pens.DescendantAdded:Connect(registerStripe)
--- Developer request: every uncollected pet shows a live despawn countdown above it (C.Lifetime, 35 s).
+-- Full 35 seconds after the server unlocks the hatchling.
 task.spawn(function()
     local folder=W:WaitForChild("Hatchlings")
     while true do
@@ -725,29 +709,13 @@ task.spawn(function()
         for _,m in folder:GetChildren() do
             local expires=m:GetAttribute("Expires")
             local marker=m:FindFirstChild("Marker")
-            if not expires or not marker then continue end
-            local tag=marker:FindFirstChild("Despawn")
-            if not tag then
-                tag=Instance.new("BillboardGui")
-                tag.Name="Despawn"
-                tag.Size=UDim2.fromOffset(92,30)
-                tag.StudsOffset=V(0,2.3,0)
-                tag.MaxDistance=60
-                tag.LightInfluence=0
-                local t=Instance.new("TextLabel",tag)
-                t.Name="Time"
-                t.BackgroundTransparency=1
-                t.Size=UDim2.fromScale(1,1)
-                t.Font=Enum.Font.FredokaOne
-                t.TextScaled=true
-                local s=Instance.new("UIStroke",t)
-                s.Thickness=2.4
-                s.Color=hex("201527")
-                tag.Parent=marker
+            local info=marker and marker:FindFirstChild("Info")
+            local timer=info and info:FindFirstChild("Time")
+            if timer and expires then
+                local left=math.clamp(math.ceil(expires-now),0,C.Lifetime)
+                timer.Text="⏳ "..left.."s"
+                timer.TextColor3=hex(left<=10 and "ff6157" or "37ceff")
             end
-            local left=math.max(0,math.ceil(expires-now))
-            tag.Time.Text="⏱ "..left.."s"
-            tag.Time.TextColor3=hex(left<=10 and "ff5a4a" or "ffffff")
         end
         task.wait(.2)
     end
@@ -1122,7 +1090,7 @@ local function frame(dt)
             guide(root,V(39,2,17))
         elseif attr("Income")~="0" then
             local nextTier=C.Drills[attr("Drill")+1]
-            hint=nextTier and (nextTier[1].." drill  •  $"..N.fmt(nextTier[3]).."  |  Train for speed") or "Seek a Starfall Egg!"
+            hint=nextTier and (nextTier[1].." drill  •  $"..N.fmt(nextTier[3]).."  |  Train for speed") or "Check the ×50 / ×100 egg timer!"
         else
             guide(root,V(1,2,-10))
         end
@@ -1146,11 +1114,11 @@ local function frame(dt)
     local pickTarget=active=="Pick" and subject or nearPet
     showPickup(not touch and not U.menu and not carry and pickTarget or nil,active=="Pick" and "E" or "Q")
     U.extra.Visible=touch and not U.menu and not carry and nearPet~=nil
-    U.extraText.Text=pickupText(nearPet)
+    U.extraText.Text="Pick up"
     U.action.Visible=active~=nil and not U.menu and not (active=="Pick" and not touch)
     U.runes.Visible=attr("Offer")~=nil and not carry
     if U.menu=="Runes" and not U.runes.Visible then U.close() end
-    U.verb.Text=(Input.PreferredInput==Enum.PreferredInput.Touch and "" or "[E]  ")..(active=="Mine" and "Hold to drill" or active=="Pick" and pickupText(subject) or active=="Pet" and "Pet animal" or "Place animal")
+    U.verb.Text=(Input.PreferredInput==Enum.PreferredInput.Touch and "" or "[E]  ")..(active=="Mine" and "Hold to drill" or active=="Pick" and "Pick up" or active=="Pet" and "Pet animal" or "Place animal")
     local target=active=="Mine" and subject or nil
     if target~=targeted then showHP(targeted,false) showHP(target,true) targeted=target end
     highlight.Adornee=typeof(subject)=="Instance" and subject or nil

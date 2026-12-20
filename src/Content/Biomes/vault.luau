@@ -5,12 +5,10 @@ return {
     ambience=9120526794, soundPitch=0.86, theme="vault", recommended="1600000000000000",
     guardian="Jadetusk", title="Jade Colossus", motion="stomp", height=20,
     speed=64, accel=63, reach=7.7, recovery=1.70, kick=77,
-    incomePercent=100, hpPercent=100, animals={36,78,79,80,81,37,102,103},
+    incomePercent=100, hpPercent=100, animals={36,102,78,80,103,81,37,79},
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, species IDs (weights in Balance), optional hp percent.
     fossils={
         {22,"Coin Hoard",5,17,"Large Gold",{36,37,78,79,102}},
-        {23,"Jade Idol",6,17,"Large Gold",{37,36,80,81,103},150},
+        {23,"Jade Idol",6,17,"Large Gold",{37,36,80,81,103,79},150},
     },
-    -- Single deposit that always rolls x1000 luck. Stable fossil ID 24.
-    jackpot={24,"Jackpot",6,17,"Large Gold",{37,80,81},400},
 }

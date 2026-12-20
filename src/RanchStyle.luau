@@ -6,7 +6,7 @@ local V,CF,hex=Vector3.new,CFrame.new,Color3.fromHex
 local palette={"e99541","70cc48","27ceee","a477ff","ff61a3","ffca28","58ffe5"}
 function Style.radius(a)
     local pet=C.Animals[a[1]]
-    local rarity=pet[4]
+    local rarity=C.petGrade(pet[4])
     local visual=(pet[6] or 0)*(3.2+rarity*.28)
     return math.max(1.87+rarity*.16,visual)*C.footprint(a[3])*C.PetScale
 end
@@ -14,7 +14,7 @@ end
 -- neighbours instead of finding no room. Style.radius stays the visual footprint.
 function Style.spacing(a)
     local pet=C.Animals[a[1]]
-    local rarity=pet[4]
+    local rarity=C.petGrade(pet[4])
     local visual=(pet[6] or 0)*(3.2+rarity*.28)
     return math.min(4.5,math.max(1.87+rarity*.16,visual)*C.PetScale)
 end

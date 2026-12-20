@@ -5,7 +5,7 @@ return {
     ambience=9112761455, soundPitch=0.92, theme="frost", recommended="120000000000",
     guardian="Yetiny", title="Frostmaw", motion="grump", height=18,
     speed=50.2, accel=51, reach=6.95, recovery=2.12, kick=68,
-    incomePercent=100, hpPercent=100, animals={30,66,67,68,69,31,96,97},
+    incomePercent=100, hpPercent=100, animals={30,96,66,68,67,97,69,31},
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, species IDs (weights in Balance), optional hp percent.
     fossils={
         {16,"Rimeshard",5,14,"LargeDiamond",{30,31,66,68,96}},

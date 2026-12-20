@@ -12,6 +12,9 @@ local cutter=require(R.Cutter)
 local W=workspace:WaitForChild("Expedition")
 local V,CF,A,hex=Vector3.new,CFrame.new,CFrame.Angles,Color3.fromHex
 local F={hatchLabels={}}
+local K=require(R.UiKit)
+local FX=require(R.HatchFX)
+task.defer(FX.warm)
 local N=require(R.Amount)
 local rand=Random.new()
 local function tween(obj,t,props)
@@ -510,34 +513,11 @@ local function shatter(egg,cf,stretch,floor,hue,power,scale)
     end)
 end
 -- Casino-style luck celebration on the finder's screen. Purely cosmetic.
-local LUCK_COLORS={"87eaa5","ffcf62","ffb962","65dcff","609fff","ba8aff","e775ff","ff69b0","ff9e59","ffd23a","ffffff"}
+local LUCK_COLORS={"87eaa5","ffcf62","ffb962","65dcff","609fff","ba8aff","e775ff","ff69b0","ffd23a","ffffff"}
 local function rainbowSequence(shift)
     local seq={}
     for i=0,6 do table.insert(seq,ColorSequenceKeypoint.new(i/6,Color3.fromHSV((i/6+shift)%1,.8,1))) end
     return ColorSequence.new(seq)
-end
-local function confetti(screen,count,speed)
-    if F.reduced then count=math.min(count,6) end
-    for i=1,count do
-        local chip=Instance.new("Frame")
-        chip.BorderSizePixel=0
-        chip.AnchorPoint=Vector2.new(.5,.5)
-        chip.Size=UDim2.fromOffset(rand:NextInteger(8,16),rand:NextInteger(12,22))
-        chip.BackgroundColor3=Color3.fromHSV(rand:NextNumber(),.75,1)
-        chip.Position=UDim2.fromScale(.5+rand:NextNumber(-.08,.08),.3)
-        chip.Rotation=rand:NextNumber(0,360)
-        chip.ZIndex=4
-        chip.Parent=screen
-        local x=rand:NextNumber(-.48,.48)
-        local up=TweenInfo.new(.32*speed,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
-        TS:Create(chip,up,{Position=UDim2.fromScale(.5+x*.6,.3-rand:NextNumber(.04,.2)),Rotation=chip.Rotation+rand:NextNumber(-200,200)}):Play()
-        task.delay(.32*speed,function()
-            if not chip.Parent then return end
-            TS:Create(chip,TweenInfo.new(rand:NextNumber(.9,1.4)*speed,Enum.EasingStyle.Quad,Enum.EasingDirection.In),
-                {Position=UDim2.fromScale(.5+x,1.08),Rotation=chip.Rotation+rand:NextNumber(-360,360),BackgroundTransparency=.3}):Play()
-        end)
-        Debris:AddItem(chip,1.9*speed)
-    end
 end
 local function screenFlash(screen,color,strength)
     if F.reduced then strength*=.35 end
@@ -553,37 +533,6 @@ local function screenFlash(screen,color,strength)
     tween(flash,.38,{BackgroundTransparency=1})
     Debris:AddItem(flash,.4)
 end
-local function banner(screen,text,color,y,size,life)
-    local label=Instance.new("TextLabel")
-    label.AnchorPoint=Vector2.new(.5,.5)
-    label.Position=UDim2.fromScale(.5,y)
-    label.Size=UDim2.fromScale(.7,size)
-    label.BackgroundTransparency=1
-    label.Font=Enum.Font.FredokaOne
-    label.TextScaled=true
-    label.Text=text
-    label.TextColor3=Color3.new(1,1,1)
-    label.ZIndex=5
-    local stroke=Instance.new("UIStroke",label)
-    stroke.Thickness=4
-    stroke.Color=hex("1d1030")
-    local gradient=Instance.new("UIGradient",label)
-    gradient.Rotation=90
-    gradient.Color=color=="rainbow" and rainbowSequence(0) or ColorSequence.new(hex("ffffff"),color)
-    local pop=Instance.new("UIScale",label)
-    pop.Scale=.2
-    label.Parent=screen
-    TS:Create(pop,TweenInfo.new(.28,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play()
-    task.delay(life,function()
-        if not label.Parent then return end
-        tween(pop,.2,{Scale=1.25})
-        tween(label,.2,{TextTransparency=1})
-        tween(stroke,.2,{Transparency=1})
-    end)
-    Debris:AddItem(label,life+.22)
-    return label,gradient
-end
-F.banner=banner
 -- Successful extraction: a short bright flash, a gold ring at the feet and a light camera punch.
 function F.secured()
     local root=p.Character and p.Character.PrimaryPart
@@ -608,24 +557,19 @@ function F.secured()
         F.zooming=false
     end)
 end
--- x1000 grand finale: light pillar, particle fountain, fireworks and a gold rain on screen.
-function F.grandFinale(center,base,grow,own)
-    if F.reduced then return end
+-- Keep the x500 fountain above the reveal. The shared hatch handles audio and flash.
+local function grandFinale(center,base,grow)
+    local compact=game:GetService("UserInputService").TouchEnabled
     local P="rbxasset://textures/particles/"
     local holder=part(center,"ffffff",V(1,1,1))
     holder.Transparency=1
-    Debris:AddItem(holder,7)
-    local pillar=part(base,"ffe066",V(260,6*grow,6*grow))
+    Debris:AddItem(holder,2.4)
+    local pillar=part(base,"fff2aa",V(46,1.3*grow,1.3*grow))
     pillar.Shape=Enum.PartType.Cylinder
-    pillar.CFrame=CF(base+V(0,130,0))*A(0,0,math.pi/2)
-    pillar.Transparency=.25
-    TS:Create(pillar,TweenInfo.new(3.2,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Transparency=1,Size=V(260,14*grow,14*grow)}):Play()
-    Debris:AddItem(pillar,3.3)
-    local light=Instance.new("PointLight",holder)
-    light.Range=60
-    light.Brightness=6
-    light.Color=hex("ffe28a")
-    tween(light,3,{Brightness=0})
+    pillar.CFrame=CF(base+V(0,23,0))*A(0,0,math.pi/2)
+    pillar.Transparency=.52
+    tween(pillar,.42,{Transparency=1,Size=V(46,3*grow,3*grow)})
+    Debris:AddItem(pillar,.45)
     local function emitter(texture,size,speed,life,accel,spread)
         local e=Instance.new("ParticleEmitter")
         e.Texture=P..texture
@@ -644,98 +588,40 @@ function F.grandFinale(center,base,grow,own)
         e.Parent=holder
         return e
     end
-    local cubes=emitter("SquareParticle.png",.9,{45,85},{2.4,3.4},-55,32)
-    local gold=emitter("sparkles_main.dds",1.6,{35,75},{2,3},-45,40)
+    local cubes=emitter("SquareParticle.png",.62,{28,49},{.95,1.65},-42,30)
+    local gold=emitter("sparkles_main.dds",1.3,{22,45},{.9,1.6},-38,42)
     gold.Color=ColorSequence.new(hex("fff2a0"),hex("ffb800"))
-    local glow=emitter("forcefield_glow_main.dds",2.4,{20,50},{1.4,2.2},-20,55)
     task.spawn(function()
-        for i=1,26 do
+        for i=1,6 do
             if not holder.Parent then return end
-            cubes:Emit(36) gold:Emit(24) glow:Emit(6)
-            task.wait(.1)
+            cubes:Emit(compact and 5 or 10)
+            gold:Emit(compact and 4 or 8)
+            task.wait(.095)
         end
     end)
-    -- Fireworks in the sky around the finder.
-    for i=1,12 do
-        task.delay(.25+i*.22,function()
-            local at=center+V(rand:NextNumber(-28,28),rand:NextNumber(28,62),rand:NextNumber(-28,28))
+    for i=1,(compact and 2 or 4) do
+        task.delay(.15+i*.21,function()
+            local a=i*2.4
+            local at=center+V(12*math.cos(a),14+i*2,12*math.sin(a))
             local shell=part(at,"ffffff",V(.5,.5,.5))
             shell.Transparency=1
             local e=Instance.new("ParticleEmitter")
             e.Texture=P.."sparkles_main.dds"
             e.Rate=0
-            e.Speed=NumberRange.new(26,34)
+            e.Speed=NumberRange.new(19,26)
             e.Drag=2.5
-            e.Lifetime=NumberRange.new(1.2,1.9)
+            e.Lifetime=NumberRange.new(.85,1.3)
             e.Acceleration=V(0,-8,0)
             e.SpreadAngle=Vector2.new(180,180)
             e.LightEmission=1
-            e.Size=NumberSequence.new(1.4,0)
-            local hue=rand:NextNumber()
+            e.Size=NumberSequence.new(1.25,0)
+            local hue=(i*.27)%1
             e.Color=ColorSequence.new(Color3.fromHSV(hue,.5,1),Color3.fromHSV((hue+.12)%1,.9,1))
             e.Parent=shell
-            e:Emit(160)
-            local flash=Instance.new("PointLight",shell)
-            flash.Range=40
-            flash.Brightness=5
-            flash.Color=Color3.fromHSV(hue,.6,1)
-            tween(flash,.6,{Brightness=0})
-            Debris:AddItem(shell,2.2)
-            if own then F.sound("impact",.12,1.6+rand:NextNumber(-.2,.2)) end
+            e:Emit(compact and 16 or 30)
+            Debris:AddItem(shell,1.4)
         end)
     end
-    for i=1,3 do
-        task.delay(i*.3,function()
-            halo(base+V(0,.3,0),V(0,1,0),V(1,0,0),18+i*10,Color3.fromHSV(rand:NextNumber(),.6,1),.9,true)
-        end)
-    end
-    if not own then return end
-    local screen=Instance.new("ScreenGui")
-    screen.Name="GrandFinale"
-    screen.IgnoreGuiInset=true
-    screen.ResetOnSpawn=false
-    screen.DisplayOrder=5
-    screen.Parent=p.PlayerGui
-    Debris:AddItem(screen,4.6)
-    screenFlash(screen,hex("fff6c8"),.75)
-    local label,gradient=banner(screen,"JACKPOT!!!","rainbow",.58,.2,3.4)
-    task.spawn(function()
-        local t0=os.clock()
-        while label.Parent and os.clock()-t0<3.4 do
-            gradient.Color=rainbowSequence((os.clock()-t0)*.9)
-            label.Rotation=math.sin((os.clock()-t0)*14)*4
-            task.wait()
-        end
-    end)
-    -- Gold rain across the whole screen.
-    task.spawn(function()
-        for wave=1,14 do
-            if not screen.Parent then return end
-            for i=1,14 do
-                local coin=Instance.new("Frame")
-                coin.BorderSizePixel=0
-                coin.AnchorPoint=Vector2.new(.5,.5)
-                local d=rand:NextInteger(14,28)
-                coin.Size=UDim2.fromOffset(d,d)
-                coin.BackgroundColor3=Color3.fromHSV(rand:NextNumber(.1,.15),.75,1)
-                Instance.new("UICorner",coin).CornerRadius=UDim.new(.5,0)
-                local stroke=Instance.new("UIStroke",coin)
-                stroke.Color=hex("b36b00")
-                stroke.Thickness=2
-                coin.Position=UDim2.fromScale(rand:NextNumber(),-.05)
-                coin.ZIndex=3
-                coin.Parent=screen
-                TS:Create(coin,TweenInfo.new(rand:NextNumber(.9,1.5),Enum.EasingStyle.Quad,Enum.EasingDirection.In),
-                    {Position=UDim2.fromScale(coin.Position.X.Scale+rand:NextNumber(-.08,.08),1.08),Rotation=rand:NextNumber(-360,360)}):Play()
-                Debris:AddItem(coin,1.6)
-            end
-            confetti(screen,10,1)
-            task.wait(.18)
-        end
-    end)
-    F.sound("slotJackpot",.32,1.1)
-    task.delay(.6,function() F.sound("win",.3,1.05) end)
-    task.delay(1.2,function() F.sound("coinRain",.25,1.1) end)
 end
 local hitSlot=0
 local hits={}
@@ -939,13 +825,14 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     -- numbers are animation frames and never trigger additional draws.
     local palette=LUCK_COLORS
     local stage,lastTick,lastSound=1,-1,-1
-    local exceptional=luck>=64
-    -- From x128 the hatch plays the full jackpot treatment; x1000 adds the grand finale.
-    local mega=luck>=128
+    local exceptional=luck>=25
+    -- From x100 the hatch plays the full jackpot treatment; x500 adds the grand finale.
+    local mega=luck>=100
     local boost=mega and 3 or 0
     local nextFlare,risen=0,false
-    if exceptional then peak=math.max(peak,math.min(2.85,(luck>=1000 and 2.45 or 2.14)/scale)) end
+    if exceptional then peak=math.max(peak,math.min(2.85,(luck>=C.MaxLuck and 2.45 or 2.14)/scale)) end
     local steps=C.luckStep(luck)-1
+    local rainbowStep=C.luckStep(50)
     local climbTime=math.min(2.15,1.05+.11*steps)
     local fortune=hex(palette[1])
     local lastChange=-1
@@ -1060,7 +947,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
                 math.noise(t*32,7)*amplitude*.32+recoil*.13,recoil*.34)
         end)
     end
-    if audible and player==p and luck>=32 then
+    if audible and player==p and luck>=25 then
         task.delay(math.max(0,duration-2.3),function() F.sound("riser",mega and .22 or .14,1) end)
     end
     local nextBeat,nextPop=1,1
@@ -1113,25 +1000,12 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         halo(base+V(0,.23,0),V(0,1,0),V(1,0,0),7.2*math.sqrt(grow),glow,.72,true)
         ripple(1.45+power*.19)
         burst(center,hue:ToHex(),17+power*4)
-        if stage+boost>=6 and not F.reduced then
-            for i=1,math.min(3,stage+boost-4) do
-                task.delay(i*.07,function()
-                    burst(center+V(rand:NextNumber(-2,2),rand:NextNumber(0,2),rand:NextNumber(-2,2))*scale,Color3.fromHSV(rand:NextNumber(),.75,1):ToHex(),20)
-                    halo(base+V(0,.2,0),V(0,1,0),V(1,0,0),(8+i*2.5)*math.sqrt(grow),Color3.fromHSV(rand:NextNumber(),.6,1),.6,true)
-                end)
-            end
-            if screen then
-                local blast=Instance.new("ScreenGui")
-                blast.Name="HatchBlast"
-                blast.IgnoreGuiInset=true
-                blast.ResetOnSpawn=false
-                blast.DisplayOrder=4
-                blast.Parent=p.PlayerGui
-                Debris:AddItem(blast,2.8)
-                screenFlash(blast,glow,.31)
-                confetti(blast,40+(stage+boost)*4,1.2)
-            end
-            if luck>=1000 then F.grandFinale(center,base,grow,player==p) end
+        if exceptional and not F.reduced then
+            local level=math.log(luck/25)/math.log(C.MaxLuck/25)
+            FX.flash(center,9+level*5,glow)
+            FX.ring(base+V(0,.27,0),9+level*6,glow,.87)
+            if screen then screenFlash(screen,glow,.14+level*.12) end
+            if luck>=C.MaxLuck then grandFinale(center,base,grow) end
         end
         if audible then
             F.sound("crack",.13,giant and .8 or rand:NextNumber(.94,1.02))
@@ -1162,14 +1036,14 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         if rolling then shown=luck^progress end
         while C.Luck[stage+1] and shown>=C.Luck[stage+1][1] do stage+=1 end
         local number=progress>=1 and string.format("%.2f",luck) or string.format("%.2f",math.floor(shown*100)/100)
-        local caption="🍀 "..number.."x Luck"
+        local caption="🍀 ×"..number.." LUCK"
         if text.Text~=caption then text.Text=caption end
         if stage~=previous then
             local value=C.Luck[stage][1]
             lastTick=sec
             lastChange=sec
             fortune=hex(palette[stage])
-            textGradient.Color=stage>=11 and rainbowSequence(0) or ColorSequence.new(hex("ffffff"),fortune)
+            textGradient.Color=stage>=rainbowStep and rainbowSequence(0) or ColorSequence.new(hex("ffffff"),fortune)
             local k=stage-1
             if audible and player==p then
                 -- Slot-machine tick that climbs in pitch with every luck step.
@@ -1182,19 +1056,8 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
                 ripple(1+k*.12)
                 burst(dot.Position,fortune:ToHex(),math.floor(6+k*3))
             end
-            if screen then
+            if screen and not F.reduced then
                 screenFlash(screen,fortune,math.min(.42,.06+k*.035))
-                if k>=4 then confetti(screen,math.floor(k*4),1) end
-                if k+boost>=6 then
-                    -- Strobe vignette from stage x64 upward (x8 upward on mega rolls).
-                    task.spawn(function()
-                        for _=1,3 do
-                            if not screen.Parent then return end
-                            screenFlash(screen,Color3.fromHSV(rand:NextNumber(),.8,1),.22)
-                            task.wait(.07)
-                        end
-                    end)
-                end
                 if not F.reduced and not F.zooming then
                     F.zooming=true
                     local cam=workspace.CurrentCamera
@@ -1210,7 +1073,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
             local name=C.LuckNames[value]
             if name then
                 tierText.Text=name
-                tierGradient.Color=stage>=11 and rainbowSequence(0) or ColorSequence.new(hex("ffffff"),fortune)
+                tierGradient.Color=stage>=rainbowStep and rainbowSequence(0) or ColorSequence.new(hex("ffffff"),fortune)
                 tierPop.Scale=.2
                 TS:Create(tierPop,TweenInfo.new(.3,Enum.EasingStyle.Back),{Scale=1}):Play()
             end
@@ -1221,10 +1084,10 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
             end
             if value==luck and exceptional then
                 ripple(2)
-                burst(dot.Position,fortune:ToHex(),luck>=1000 and 48 or 30)
+                burst(dot.Position,fortune:ToHex(),luck>=C.MaxLuck and 48 or 30)
             end
         end
-        if stage>=11 then textGradient.Color=rainbowSequence(sec*.6) end
+        if stage>=rainbowStep then textGradient.Color=rainbowSequence(sec*.6) end
         local beat=math.max(0,1-(sec-lastChange)/.31)
         local tickPulse=math.max(0,1-(sec-lastTick)/.095)
         pulse.Scale=1+(F.reduced and 0 or (.32+(exceptional and .16 or 0))*math.sin(beat*math.pi)+.065*tickPulse)
@@ -1293,8 +1156,8 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         local stretch=V(1-squash*.48+.11*windup,1+squash-.19*windup,1-squash*.48+.11*windup)*grow
         local tilt=math.sin(sec*9.3)*(.17-.1*charge)+math.sin(sec*42)*.045*build*(1-windup)
         local lift=smooth((sec-1.8)/.85)*(exceptional and 1.48 or .68)
-        -- Jitter grows with luck: from x8 the egg rattles, from x64 it convulses.
-        local fx=math.min(11,stage+boost)
+        -- Jitter grows with luck: from x8 the egg rattles, from x50 it convulses.
+        local fx=math.min(#C.Luck,stage+boost)
         local rattle=F.reduced and 0 or math.clamp((fx-3)/7,0,1)*(.35+.65*build)+math.min(1,kick*.25)
         shake=rattle*(.5+charge)
         kick=math.max(0,kick-4.8*(now-previousFrame))
@@ -1302,9 +1165,9 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         local jitter=V(rand:NextNumber(-1,1),rand:NextNumber(-.5,.5),rand:NextNumber(-1,1))*rattle*.16*scale
         local cf=CF(base+away*swell+jitter+V(0,2*stretch.Y+jump+lift+.34*math.max(0,1-sec*10),0))*
             A(rand:NextNumber(-1,1)*rattle*.09,.17*id+sec*.87+build*2.7+rattle*sec*4,(F.reduced and 0 or tilt)+rand:NextNumber(-1,1)*rattle*.12)
-        if fx>=7 and not F.reduced then
-            -- Rainbow strobe on the shell at mega luck.
-            hue=hue:Lerp(Color3.fromHSV((sec*2.4)%1,.75,1),math.clamp((fx-6)/4,0,1)*.6)
+        if exceptional and not F.reduced then
+            -- Cycle through the x50 reference colours as the shell charges.
+            hue=hue:Lerp(Color3.fromHSV((sec*.57)%1,.75,1),math.clamp((fx-4)/5,0,1)*.82)
         end
         if not breakAt and sec>=2.44 and sec<3.69 and now>=nextFlare then
             nextFlare=now+(exceptional and .315 or .41)
@@ -1377,8 +1240,8 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
             gui.Visible=visible
         end
         F.hatchLabels[text]=visible and text.Visible and point or nil
-        if stage>=11 then tierGradient.Color=rainbowSequence(sec*.8) end
-        text.TextColor3=fortune:Lerp(hex("ffffff"),beat*.68)
+        if stage>=rainbowStep then tierGradient.Color=rainbowSequence(sec*.8) end
+        text.TextColor3=stage>=rainbowStep and hex("ffffff") or fortune:Lerp(hex("ffffff"),beat*.68)
         if not charged and now>=deadline-.155 then
             charged=sec
             crack(cf,stretch,grow,hue,power)
@@ -1408,10 +1271,10 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     egg:Destroy()
 end
 -- Post-break cue for the finder. Size, mutation and rarity are read from the pet
--- itself (aura and a small local tag from register), never from screen banners.
+-- itself (aura and the shared world label), never from screen banners.
 function F.result(size,mutation,rarity,luck)
     local mutated=mutation and mutation>1
-    if C.sizeRank(size)>=4 or (mutated and C.Mutations[mutation][6]>=6) or luck>=256 then
+    if C.sizeRank(size)>=4 or (mutated and C.Mutations[mutation][6]>=6) or luck>=250 then
         F.sound("pluck",.09,1.2)
         task.delay(.18,function() F.sound("coin",.05,1.3) end)
     end
@@ -1879,125 +1742,50 @@ local function updateActor(player,now,dt)
         end
     end
 end
--- Loose pets: a soft rarity glow behind the body, and for a fresh notable hatch a
--- compact local tag (rarity, size, mutation) that fades. Rare and up only.
-local AURA="rbxasset://textures/particles/forcefield_glow_main.dds"
-local function dressHatchling(m)
-    local spec=C.Animals[m:GetAttribute("Animal")]
-    local mut=m:GetAttribute("Mutation") or 1
-    local sizeId=m:GetAttribute("SizeId") or 2
-    local rarity=spec[4]
-    local cf,extent=m:GetBoundingBox()
-    local tint=hex(mut>1 and C.Mutations[mut][3] or C.Colors[rarity])
-    local anchor
-    if rarity>=3 or mut>1 then
-        anchor=Instance.new("Part")
-        anchor.Name="RarityAura"
-        anchor.Transparency=1
-        anchor.Anchored=true
-        anchor.CanCollide=false
-        anchor.CanQuery=false
-        anchor.CanTouch=false
-        anchor.Size=V(.2,.2,.2)
-        anchor.CFrame=CF(cf.Position)
-        local glow=Instance.new("ParticleEmitter")
-        glow.Texture=AURA
-        glow.Color=ColorSequence.new(tint)
-        glow.LightEmission=.7
-        glow.LightInfluence=0
-        glow.LockedToPart=true
-        glow.Speed=NumberRange.new(0)
-        glow.Lifetime=NumberRange.new(1.4)
-        glow.Rate=2.2
-        glow.ZOffset=-3
-        glow.Rotation=NumberRange.new(0,360)
-        glow.RotSpeed=NumberRange.new(-20,20)
-        local r=math.max(extent.X,extent.Y)*(.95+rarity*.07)
-        glow.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,r*.82),NumberSequenceKeypoint.new(.5,r),NumberSequenceKeypoint.new(1,r*.9)})
-        local base=math.clamp(.86-rarity*.06,.5,.8)
-        glow.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.35,base),NumberSequenceKeypoint.new(1,1)})
-        glow.Enabled=not F.reduced
-        glow.Parent=anchor
-        if rarity>=5 then
-            local motes=S.particles(anchor,tint:ToHex(),2+rarity)
-            motes.ZOffset=-1
-        end
-        anchor.Parent=m
-    end
-    local notable=rarity>=3 or mut>1 or C.sizeRank(sizeId)>=2
-    if not (m:GetAttribute("Fresh") and notable) then return end
-    local host=anchor or m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
-    if not host then return end
-    local words={C.Tiers[rarity]}
-    if C.sizeRank(sizeId)>=2 then table.insert(words,C.Sizes[sizeId][1]) end
-    if mut>1 then table.insert(words,C.Mutations[mut][1]) end
-    local tag=Instance.new("BillboardGui")
-    tag.Name="HatchTag"
-    tag.Size=UDim2.fromOffset(190,28)
-    tag.StudsOffsetWorldSpace=V(0,extent.Y*.5+1.4,0)
-    tag.MaxDistance=70
-    tag.LightInfluence=0
-    local label=Instance.new("TextLabel",tag)
-    label.Size=UDim2.fromScale(1,1)
-    label.BackgroundTransparency=1
-    label.Font=Enum.Font.FredokaOne
-    label.TextSize=22
-    label.Text=table.concat(words,"  •  ")
-    label.TextColor3=hex("ffffff")
-    local gradient=Instance.new("UIGradient",label)
-    gradient.Color=ColorSequence.new(hex("ffffff"),tint)
-    gradient.Rotation=90
-    local stroke=Instance.new("UIStroke",label)
-    stroke.Color=hex("1d1030")
-    stroke.Thickness=2.2
-    local pop=Instance.new("UIScale",label)
-    pop.Scale=.4
-    tag.Parent=host
-    task.delay(C.HatchLock*.55,function()
-        if not label.Parent then return end
-        TS:Create(pop,TweenInfo.new(.28,Enum.EasingStyle.Back),{Scale=1}):Play()
-    end)
-    task.delay(3.4,function()
-        if not label.Parent then return end
-        tween(label,.4,{TextTransparency=1})
-        tween(stroke,.4,{Transparency=1})
-        Debris:AddItem(tag,.45)
-    end)
-end
+-- Match the server's pickup window, including time spent streaming or baking a pet.
 local function register(m)
-    if not m:IsA("Model") then return end
+    if not m:IsA("Model") or poses[m] then return end
+    local spec=C.Animals[m:GetAttribute("Animal")]
+    if not spec then return end
+    local rarity=spec[4]
+    local info=m:FindFirstChild("Marker") and m.Marker:FindFirstChild("Info")
+    if info then K.rarity(info.Title,rarity) end
     Models.attach(m,true)
     Models.dress(m)
     if not m.Parent then return end
     local initial=m:GetPivot()
-    poses[m]={base=initial,offset=rand:NextNumber(0,6),start=os.clock(),scale=m:GetScale(),
-        hatch=m.Parent==W.Hatchlings and m:GetAttribute("Fresh") and not F.reduced}
-    if m.Parent==W.Hatchlings then dressHatchling(m) end
-    if m.Parent==W.Hatchlings and (m:GetAttribute("Fresh") or not m:GetAttribute("Reserved")) and (initial.Position-workspace.CurrentCamera.CFrame.Position).Magnitude<82 then
-        local spec=C.Animals[m:GetAttribute("Animal")]
-        local mut=m:GetAttribute("Mutation")
-        local grade=math.max(spec[4],mut>1 and math.min(6,2+math.floor(C.Mutations[mut][6]/2)) or 1)
-        local tint=mut>1 and C.Mutations[mut][3] or C.Colors[grade]
-        if m:GetAttribute("Fresh") and not F.reduced then
-            local existing=m:FindFirstChildOfClass("Highlight")
-            local glow=existing or Instance.new("Highlight",m)
-            local target={FillColor=glow.FillColor,FillTransparency=existing and glow.FillTransparency or 1,
-                OutlineColor=glow.OutlineColor,OutlineTransparency=existing and glow.OutlineTransparency or 1}
-            glow.DepthMode=Enum.HighlightDepthMode.Occluded
-            glow.FillColor=hex("fffdeb")
-            glow.FillTransparency=.04
-            glow.OutlineColor=hex(tint)
-            glow.OutlineTransparency=0
-            TS:Create(glow,TweenInfo.new(.43,Enum.EasingStyle.Sine),target):Play()
-            if not existing then Debris:AddItem(glow,.46) end
-            halo(initial.Position, -workspace.CurrentCamera.CFrame.LookVector,
-                workspace.CurrentCamera.CFrame.RightVector,4.7+grade*.34,hex(tint),.52,false)
-        end
-        burst(initial.Position,tint,6*grade)
-        if m:GetAttribute("Fresh") then reward(grade) end
-        if grade>=5 then
-            task.delay(.32,function() burst(initial.Position+V(0,1,0),"ffda62",29) end)
-        end
+    local fresh=m.Parent==W.Hatchlings and m:GetAttribute("Fresh")
+    local left=fresh and (m:GetAttribute("Locked") or 0)-workspace:GetServerTimeNow() or 0
+    local age=fresh and math.clamp(C.HatchLock-left,0,C.HatchLock) or 0
+    local pose={base=initial,offset=rand:NextNumber(0,6),start=os.clock()-age,scale=m:GetScale()}
+    poses[m]=pose
+    if left<=0 or (initial.Position-workspace.CurrentCamera.CFrame.Position).Magnitude>=95 then return end
+    if age<.55 then reward(C.petGrade(rarity)) end
+    if F.reduced then return end
+    local host=m:FindFirstChild("Bounds") or m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
+    if not host then return end
+    local height=math.max(1,initial.Position.Y*2)
+    local radius=math.clamp(height*(1.12+math.min(rarity,6)*.054),3.7,22)
+    local tint=hex(C.Colors[rarity])
+    pose.hatch=true
+    pose.height=math.clamp(height*.56,2.4,6)
+    pose.dust=math.clamp(height*.6,2.2,8)
+    pose.rays,pose.light=FX.rays(host,radius,tint,rarity)
+    Debris:AddItem(pose.light,left+.08)
+    if age<.32 then
+        local existing=m:FindFirstChildOfClass("Highlight")
+        local glow=existing or Instance.new("Highlight",m)
+        local target={FillColor=glow.FillColor,FillTransparency=existing and glow.FillTransparency or 1,
+            OutlineColor=glow.OutlineColor,OutlineTransparency=existing and glow.OutlineTransparency or 1}
+        glow.DepthMode=Enum.HighlightDepthMode.Occluded
+        glow.FillColor=hex("fffdeb")
+        glow.FillTransparency=.06
+        glow.OutlineColor=tint
+        glow.OutlineTransparency=0
+        TS:Create(glow,TweenInfo.new(.3,Enum.EasingStyle.Sine),target):Play()
+        if not existing then Debris:AddItem(glow,.35) end
+        FX.flash(initial.Position,math.min(15,radius*1.35),tint)
+        FX.ring(initial.Position,math.min(14,radius*1.25),tint,.62)
     end
 end
 function F.pet(player,m)
@@ -2262,7 +2050,7 @@ local function dressEgg(m,egg)
     local kind=m:GetAttribute("Kind")
     local pal=EggArt.palette(kind)
     local theme=EggArt.theme(kind)
-    local tier=C.Rocks[kind][2]
+    local tier=C.petGrade(C.Rocks[kind][2])
     -- Replication does not keep child order, so measure the narrowest shell layer (0.72 x 2).
     local narrow=math.huge
     for _,v in egg:GetChildren() do
@@ -2272,16 +2060,17 @@ local function dressEgg(m,egg)
     -- Theme colour stays on the wisps; the aura reads rarity, and grows with it.
     local themeTint=hex(pal[4])
     local accent=hex(C.Colors[math.clamp(tier,1,#C.Colors)])
-    local jackpot=theme=="jackpot"
-    local fx={egg=egg,k=k,rings={},beams={},emitters={},orbs={},on=true,seed=rand:NextNumber(0,6),accent=accent,glow={},rainbow=jackpot}
+    local luck=m:GetAttribute("LuckBoost")
+    local lucky=luck and luck>=25
+    local fx={egg=egg,k=k,rings={},beams={},emitters={},orbs={},on=true,seed=rand:NextNumber(0,6),accent=accent,glow={},rainbow=lucky}
     eggFx[m]=fx
-    if tier>=2 or jackpot then
+    if tier>=2 or lucky then
         local ground,beams=orbitRing(m,2.6*k,accent,(.18+tier*.05)*k)
         table.insert(fx.rings,{pivot=ground,tilt=0,speed=1.2,bob=0,ground=true})
         for _,b in beams do table.insert(fx.beams,b) end
     end
     -- Orbiting light orbs leave curved swoosh trails: none below Rare, one per tier above.
-    for i=1,jackpot and 6 or math.max(0,tier-2) do
+    for i=1,lucky and math.min(5,C.luckStep(luck)-4) or math.max(0,tier-2) do
         local orb=anchorPart("EggOrb",m,V(.58,.58,.58)*k)
         orb.Shape=Enum.PartType.Ball
         orb.Material=Enum.Material.Neon
@@ -2317,8 +2106,12 @@ local function dressEgg(m,egg)
     local core=anchorPart("EggWisps",m,V(1,1,1)*k)
     core.CFrame=egg:GetPivot()
     fx.core=core
+    if lucky then
+        fx.aura=FX.egg(core,luck,k)
+        fx.born=os.clock()-math.max(0,workspace:GetServerTimeNow()-(m:GetAttribute("Born") or 0))
+    end
     table.insert(fx.emitters,emitter(core,THEME_FX[theme] or THEME_FX.event,themeTint,k))
-    if tier>=3 or jackpot then
+    if tier>=3 or lucky then
         local bubbles=emitter(core,{"forcefield_glow_main.dds",4,1.1,.6,tier,1.1,.7},accent,k)
         table.insert(fx.emitters,bubbles)
     end
@@ -2345,8 +2138,8 @@ local function dressEgg(m,egg)
         e.Parent=base
         table.insert(fx.emitters,e)
     end
-    if tier>=4 or jackpot then flat("forcefield_vortex_main.dds",1.6,1.4,3.4,3.9,140) end
-    if tier>=3 or jackpot then flat("explosion01_shockwave_main.dds",.4+tier*.06,1.3,1.5,4.6,0) end
+    if tier>=4 or lucky then flat("forcefield_vortex_main.dds",1.6,1.4,3.4,3.9,140) end
+    if tier>=3 or lucky then flat("explosion01_shockwave_main.dds",.4+tier*.06,1.3,1.5,4.6,0) end
     fx.kind=kind
     fx.m=m
     return fx
@@ -2424,6 +2217,7 @@ local function updateEggs(now)
         if d>225 then undress(m,fx) continue end
         if d<175 then swapIn(fx) end
         local on=d<95 and not F.reduced
+        if fx.aura then fx.aura(now,on,now-fx.born) end
         if on~=fx.on then
             fx.on=on
             for _,b in fx.beams do b.Enabled=on end
@@ -2507,15 +2301,39 @@ local function fossil(m)
     end
     deposit.connection=m:GetAttributeChangedSignal("HP"):Connect(crack)
     crack()
-    if m:GetAttribute("Born") and workspace:GetServerTimeNow()-m:GetAttribute("Born")<1 then
-        local cf=m:GetPivot()
-        burst(cf.Position+V(0,1.6,0),"ffea80",8)
-        for i=1,20 do
-            if not m.Parent then return end
-            m:PivotTo(cf*CF(0,-5*(1-i/20)^2,0))
-            task.wait(.02)
-        end
+    local luck=m:GetAttribute("LuckBoost")
+    if luck and luck>=25 then
+        local info=marker.Info
+        local label=info.Title:Clone()
+        label.Name="Luck"
+        label.Text="🍀 "..C.luckText(luck)
+        label.Position=UDim2.fromScale(0,-.37)
+        label.Size=UDim2.fromScale(1,.36)
+        FX.luckTag(label)
+        info.ClipsDescendants=false
+        info.MaxDistance=140
+        label.Parent=info
     end
+    K.rarity(marker.Info.Detail,C.Rocks[m:GetAttribute("Kind")][2])
+    local born=m:GetAttribute("Born")
+    local cf=m:GetPivot()
+    if not born or workspace:GetServerTimeNow()-born>1 or (cf.Position-workspace.CurrentCamera.CFrame.Position).Magnitude>95 then return end
+    if F.reduced then return end
+    if luck and luck>=25 then
+        FX.spawn(cf.Position,luck,C.EggSizes[m:GetAttribute("EggSize")][3],F.sound)
+    else
+        burst(cf.Position+V(0,1.6,0),"ffea80",8)
+    end
+    local life=luck and .58 or .4
+    local start=os.clock()
+    repeat
+        if not m.Parent then return end
+        local u=math.min(1,(os.clock()-start)/life)
+        local bounce=luck and math.sin(math.pi*u)*.64 or 0
+        m:PivotTo(cf*CF(0,-5*(1-u)^3+bounce,0))
+        if u==1 then break end
+        game:GetService("RunService").RenderStepped:Wait()
+    until false
 end
 W.Fossils.ChildAdded:Connect(fossil)
 for _,m in W.Fossils:GetChildren() do task.spawn(fossil,m) end
@@ -2538,7 +2356,10 @@ function F.step(dt)
     for _,player in Players:GetPlayers() do updateActor(player,now,dt) end
     for m,pose in poses do
         if not m.Parent then poses[m]=nil continue end
-        if (workspace.CurrentCamera.CFrame.Position-pose.base.Position).Magnitude>100 then continue end
+        if (workspace.CurrentCamera.CFrame.Position-pose.base.Position).Magnitude>100 then
+            if pose.hatch and now-pose.start>C.HatchLock then pose.hatch,pose.light,pose.rays=false,nil,nil end
+            continue
+        end
         local t=now+pose.offset
         if F.reduced~=pose.low then
             pose.low=F.reduced
@@ -2575,7 +2396,7 @@ function F.step(dt)
             hop+=math.abs(math.sin(t*3))*.22
             nod+=math.max(0,math.sin(t*1.3))^8*.24
         end
-        if age<.5 then
+        if age<.5 and not F.reduced then
             local growth=.2+.8*math.min(1,age*3)+.15*math.sin(age*math.pi*2)
             if m.Parent==W.Hatchlings and m:GetAttribute("Fresh") then
                 growth=.58+.42*smooth(age/.19)+.13*math.sin(math.pi*smooth(age/.43))
@@ -2610,22 +2431,25 @@ function F.step(dt)
                 roll+=.17*math.sin(t*13)
             end
         end
-        if pose.hatch and age<C.HatchLock+.25 then
-            -- Fresh hatch: pop up, hover with a bob, settle to the ground, small landing bounce.
-            local height=1.9+.5*math.min(3,pose.scale)
-            local lift
-            if age<.38 then
-                local u=age/.38
-                lift=height*(1-(1-u)^3)*(1+.12*math.sin(u*math.pi))
-            elseif age<1.12 then
-                lift=height+.22*math.sin((age-.38)*7.5)
-            elseif age<C.HatchLock then
-                lift=height*(1-smooth((age-1.12)/(C.HatchLock-1.12)))
-            else
-                lift=.18*math.sin(math.pi*(age-C.HatchLock)/.25)
+        if pose.hatch then
+            local elapsed=age-C.HatchLock
+            local blend=smooth(elapsed/.28)
+            hop=hop*blend+FX.lift(age,pose.height)+.21*math.sin(math.pi*blend)
+            roll*=.4+.6*blend
+            turn=turn*(.35+.65*blend)-.5*(1-smooth(age/.47))
+            if pose.light and pose.light.Parent then
+                pose.light.Enabled=not F.reduced
+                if not F.reduced then pose.rays(age,1-smooth((age/C.HatchLock-.72)/.28)) end
             end
-            hop+=lift
-            turn+=math.pi*2*smooth(age/1.05)
+            if elapsed>=0 and pose.dust then
+                if not F.reduced and elapsed<.22 then
+                    FX.land(center.Position*V(1,0,1),pose.dust)
+                    F.sound("impact",.09,1.25)
+                end
+                pose.dust=nil
+                pose.rays,pose.light=nil,nil
+            end
+            if blend>=1 then pose.hatch=false end
         end
         if petting then
             local lean=math.sin(math.pi*petAge/.7)

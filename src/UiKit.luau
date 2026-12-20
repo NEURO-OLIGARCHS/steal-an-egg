@@ -3,6 +3,7 @@
 -- animated rarity shimmer and counting numbers. Interface builds everything from here.
 local TS=game:GetService("TweenService")
 local Run=game:GetService("RunService")
+local C=require(script.Parent.Balance)
 local hex=Color3.fromHex
 local K={}
 K.font=Enum.Font.FredokaOne
@@ -61,7 +62,7 @@ function K.pill(parent,position,size,color)
     create("UIStroke",inner,{Color=K.navyEdge,Thickness=2,Transparency=.2})
     return outer,inner
 end
--- Moving white band for Rare+ surfaces. One RenderStepped loop drives every band.
+-- White sheen for actions and shop surfaces. Text uses a separate colour ramp.
 local bands=setmetatable({},{__mode="k"})
 function K.shimmer(frame,strength,speed)
     local sheen=create("Frame",frame,{Name="Shimmer",BackgroundColor3=K.white,BorderSizePixel=0,
@@ -75,16 +76,70 @@ function K.shimmer(frame,strength,speed)
     bands[g]={speed=speed or .45,phase=math.random()}
     return sheen
 end
--- Rainbow hue drift for the top tiers (Mythic, Rainbow mutation).
+-- The two ends use the same tier tint so the sweep can wrap off the right edge.
+-- Keep Divine red through the glint. Higher tiers get a wider spectrum within six stops.
+local highlights={
+    [6]={{.39,"ff6fa7"},{.5,"ffd6e5"},{.61,"ff6fa7"}},
+    [7]={{.41,"ff393e"},{.5,"ffc5b0"},{.59,"ff393e"}},
+    [8]={{.22,"9756ff"},{.41,"399aff"},{.5,"e0faff"},{.59,"438aff"}},
+    [9]={{.19,"9154ff"},{.4,"ff66df"},{.5,"fff0ff"},{.6,"ce56ff"}},
+    [10]={{.16,"ff5864"},{.39,"ffb938"},{.5,"ffffe6"},{.61,"ffe052"}},
+    [11]={{.32,"698bff"},{.43,"64eaff"},{.5,"ffffff"},{.67,"e965ff"}},
+    [12]={{.18,"ff61b8"},{.38,"ff8fc8"},{.5,"fffdf0"},{.76,"e781ff"}},
+    [13]={{.12,"4aceff"},{.34,"a493ff"},{.5,"ffffff"},{.71,"6effee"}},
+    [14]={{.18,"fffdeb"},{.36,"ffb649"},{.5,"ffffff"},{.75,"ffb637"}},
+    [15]={{.17,"9f80ff"},{.36,"ff61b2"},{.5,"ffffff"},{.69,"fff066"}},
+}
+local ramps={}
+function K.rarity(label,rank)
+    local old=label:FindFirstChild("RaritySheen")
+    if old then
+        if bands[old] and bands[old].rank==rank then return label end
+        old:Destroy()
+    end
+    local tint=hex(C.Colors[rank])
+    local stroke=label:FindFirstChildOfClass("UIStroke")
+    if stroke then stroke.Color=hex("100d19") end
+    if not highlights[rank] then
+        label.TextColor3=tint
+        return label
+    end
+    if not ramps[rank] then
+        local points={ColorSequenceKeypoint.new(0,tint)}
+        for _,k in highlights[rank] do table.insert(points,ColorSequenceKeypoint.new(k[1],hex(k[2]))) end
+        table.insert(points,ColorSequenceKeypoint.new(1,tint))
+        ramps[rank]=ColorSequence.new(points)
+    end
+    -- UIGradient multiplies the font colour. The outline stays dark throughout.
+    label.TextColor3=K.white
+    local g=create("UIGradient",label,{Name="RaritySheen",Rotation=10,Color=ramps[rank]})
+    bands[g]={rank=rank,speed=.34+.02*(rank-6),phase=rank*.13,host=label:FindFirstAncestorWhichIsA("BillboardGui")}
+    return label
+end
+-- Rainbow hue drift for the Rainbow mutation.
 local hues=setmetatable({},{__mode="k"})
 function K.rainbow(gradient)
     hues[gradient]=true
 end
+local reduced=false
+function K.setReduced(low)
+    reduced=low
+    if low then
+        for g,b in bands do
+            if g.Parent then g.Offset=b.rank and Vector2.zero or Vector2.new(-1.6,0) end
+        end
+    end
+end
 Run.RenderStepped:Connect(function()
     local t=os.clock()
     for g,b in bands do
-        if g.Parent then g.Offset=Vector2.new(((t*b.speed+b.phase)%1.6)*2-1.6,0) end
+        if not g.Parent then bands[g]=nil
+        elseif not reduced and (not b.host or b.host.Enabled) then
+            local span=b.rank and 1 or 1.6
+            g.Offset=Vector2.new(((t*b.speed+b.phase)%span)*2-span,0)
+        end
     end
+    if reduced then return end
     for g in hues do
         if g.Parent then
             local h=(t*.12)%1
