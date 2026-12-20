@@ -156,7 +156,7 @@ end
 -- Lathe shell: stacked rings of outward tiles give a clean egg silhouette with
 -- reference-style bevelled bricks. Ledges between rings are tiled too.
 local RINGS=11
-local function lathe(groups,paint)
+local function lathe(groups,paint,checkpoint)
     local function builder(name)
         local b=groups[name]
         if not b then b=newBuilder() groups[name]=b end
@@ -170,6 +170,7 @@ local function lathe(groups,paint)
         segs[j]=math.max(6,math.floor(math.pi*2*radii[j]/S/2+.5)*2)
     end
     for j=1,RINGS do
+        checkpoint()
         local y0,y1=-HY+(j-1)*h,-HY+j*h
         local r,n=radii[j],segs[j]
         for s=0,n-1 do
@@ -212,10 +213,11 @@ local function insideShell(i,j,k)
     local r=shellRadius(p.Y)-.6*S
     return r>0 and p.X^2+p.Z^2<r*r
 end
-local function emitGrid(grid)
+local function emitGrid(grid,checkpoint)
     local groups={}
-    if grid.paint then lathe(groups,grid.paint) end
+    if grid.paint then lathe(groups,grid.paint,checkpoint) end
     for _,c in grid.cells do
+        checkpoint()
         local b=groups[c.group]
         if not b then b=newBuilder() groups[c.group]=b end
         local p=center(c.i,c.j,c.k)
@@ -230,7 +232,7 @@ local function emitGrid(grid)
     end
     return groups
 end
-local function bake(b,name)
+local function bake(b,name,checkpoint)
     local mesh=assert(AssetService:CreateEditableMesh(),"Mesh memory budget exhausted")
     local colors={}
     local function colorId(c)
@@ -251,7 +253,8 @@ local function bake(b,name)
         if not id then id=mesh:AddNormal(n) normals[k]=id end
         return id
     end
-    for _,f in b.faces do
+    for i,f in b.faces do
+        if i%16==1 then checkpoint() end
         local ids={}
         for i,q in f.points do ids[i]=mesh:AddVertex(q-mid) end
         for _,q in f.quads do
@@ -593,10 +596,19 @@ function M.warm(id)
         local design=designs[theme] or designs.event
         design(grid,pal)
         crystals(grid,pal,3,#theme)
-        local groups=emitGrid(grid)
+        -- Bound synchronous mesh work while crossing themes at full speed.
+        local deadline=os.clock()+.002
+        local function checkpoint()
+            if os.clock()>deadline then
+                task.wait()
+                deadline=os.clock()+.002
+            end
+        end
+        local groups=emitGrid(grid,checkpoint)
         for name,b in groups do
             task.wait()
-            local item=bake(b,name)
+            deadline=os.clock()+.002
+            local item=bake(b,name,checkpoint)
             local p=item.part
             if name=="Glow" then
                 p.Material=Enum.Material.Neon

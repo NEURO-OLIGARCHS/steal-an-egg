@@ -43,7 +43,7 @@ local function separateFaces(model,secondPass,scenery)
     end
     for _,piece in model:GetDescendants() do
         if not piece:IsA("Part") or piece.Shape~=Enum.PartType.Block or piece.Transparency>=.97 then continue end
-        if scenery and (piece.CanCollide or piece:FindFirstChildOfClass("SpecialMesh")) then continue end
+        if scenery and (piece:FindFirstAncestor("Terrain") or piece.CanCollide or piece:FindFirstChildOfClass("SpecialMesh")) then continue end
         local cf=piece.CFrame
         local axes={cf.RightVector,cf.UpVector,-cf.LookVector}
         for j=1,3 do
@@ -133,35 +133,45 @@ local function sign(parent,name,pos,words,color,width,dist)
 end
 local L=game.Lighting
 local sky=L:FindFirstChildOfClass("Sky")
-if sky then sky.SkyboxOrientation=V(0,98,0) end
+if sky then
+    sky.SkyboxOrientation=V(0,145,0)
+    sky.CelestialBodiesShown=false
+end
+local clouds=workspace.Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+clouds.Cover=.47
+clouds.Density=.24
+clouds.Color=hex("fff5ff")
+clouds.Parent=workspace.Terrain
+workspace.StreamingMinRadius=192
+workspace.StreamingTargetRadius=768
 L.LightingStyle=Enum.LightingStyle.Realistic
 L.GlobalShadows=true
 L.PrioritizeLightingQuality=true
-L.ClockTime=15.15
+L.ClockTime=14.2
 L.GeographicLatitude=34
 L.Brightness=2.58
 L.ExposureCompensation=-.04
-L.Ambient=hex("696486")
-L.OutdoorAmbient=hex("929bb9")
+L.Ambient=hex("806f9a")
+L.OutdoorAmbient=hex("98add0")
 L.EnvironmentDiffuseScale=.45
-L.EnvironmentSpecularScale=.35
-L.ShadowSoftness=.42
+L.EnvironmentSpecularScale=.22
+L.ShadowSoftness=.86
 L.ColorShift_Top=hex("201409")
 for _,v in L:GetChildren() do if v:IsA("PostEffect") or v:IsA("Atmosphere") then v:Destroy() end end
 local cc=Instance.new("ColorCorrectionEffect",L)
-cc.Saturation=.065
-cc.TintColor=hex("fffbf6")
+cc.Saturation=.105
+cc.TintColor=hex("fffaff")
 cc.Contrast=.025
 local bloom=Instance.new("BloomEffect",L)
 bloom.Intensity=.085
 bloom.Size=16
 bloom.Threshold=1.65
 local haze=Instance.new("Atmosphere",L)
-haze.Color=hex("c8eaff")
-haze.Decay=hex("779adc")
-haze.Density=.315
+haze.Color=hex("abdfff")
+haze.Decay=hex("8076d8")
+haze.Density=.39
 haze.Offset=.04
-haze.Haze=1.72
+haze.Haze=2.04
 haze.Glare=.09
 local rays=Instance.new("SunRaysEffect",L)
 rays.Intensity=.032
@@ -198,12 +208,20 @@ local function cluster(zone,x,y,z)
         if C.Zones[zone].theme=='jungle' then place(foliage,"(Editable) Low Poly Mushrooms",v+V(0,0,2),1.3) end
     end
 end
+local function assembly(parent,name)
+    local model=Instance.new("Model")
+    model.Name=name
+    model.ModelStreamingMode=Enum.ModelStreamingMode.Atomic
+    model.Parent=parent
+    return model
+end
 local function landmarks(zone,def,area)
-    local group=folder(area,"Landmarks")
-    local top=-(zone-1)*C.Depth
-    -- Stagger the large landmarks. Their silhouettes should never form a gate.
+    local landmarksRoot=folder(area,"Landmarks")
+    local top=-C.entry(zone)
+    local length=C.zoneDepth(zone)
     local function sites(side)
-        return side==1 and {top-45,top-157} or {top-99}
+        if def.theme=="factory" then return side==1 and {top-45,top-length+63} or {top-length*.45} end
+        return {top-length*.46}
     end
     local function metal(name,size,cf,color)
         local m=block(group,name,size,cf,color)
@@ -211,6 +229,7 @@ local function landmarks(zone,def,area)
         return m
     end
     for side=-1,1,2 do
+        local group=assembly(landmarksRoot,side<0 and "West" or "East")
         if def.theme=="factory" then
             local function cog(base,r)
                 local function plate(radius,d,col)
@@ -228,7 +247,7 @@ local function landmarks(zone,def,area)
             end
             for _,z in sites(side) do
                 local base=CF(side*71,27,z)*rot(0,-side*.67,0)
-                metal("Column",V(4,26,4),base*CF(0,-11,-3),"262139")
+                metal("Column",V(4,29,4),base*CF(0,-12.5,-3),"262139")
                 cog(base,8)
                 cog(base*CF(9*side,8,.21)*rot(0,0,.29),4)
                 for k=1,2 do
@@ -252,18 +271,34 @@ local function landmarks(zone,def,area)
                 require(R.Specimens).particles(jewel,"ec6497",2)
             end
         elseif def.theme=="celestial" then
-            for j=1,2 do
-                local base=CF(side*(62+j%2*8),46+9*j,top-84*j+side*22)
-                for k=-1,1 do
-                    local puff=block(group,"Cloud",V(11,7-3*math.abs(k),9),base*CF(k*6,0,0),"fff6fb")
-                    puff.Shape=Enum.PartType.Ball
-                end
-                local star=base*CF(0,8,0)*rot(0,-side*.7,0)
-                for _,turn in {0,math.pi/2} do
-                    block(group,"Star",V(1.9,10,1.9),star*rot(0,0,turn),"ffe879","Light").Shape=Enum.PartType.Ball
-                end
-                block(group,"Jewel",V(3,3,3),star*rot(0,0,.785),"fff5bd","Light")
+            -- One instrument and one beacon per bank, both rooted at the verge.
+            local harp=CF(side*74,0,top-length*.29)*rot(0,-side*.82,0)
+            for _,v in {{2,4,32,"7162b7"},{5,2,29,"ffc652"},{7,2,25,"fff5df"}} do
+                block(group,"Dais",V(v[3],v[2],12),harp*CF(0,v[1],0),v[4])
             end
+            local function rail(name,x,y,u,v,w,color)
+                beam(group,name,(harp*CF(side*x,y,0)).Position,(harp*CF(side*u,v,0)).Position,w,color,"Metal")
+            end
+            rail("Pillar",-11,8,-11,52,4,"ffc452")
+            rail("Soundboard",10,8,-9,48,4.6,"fff2da")
+            rail("Neck",-11,53,10,42,3.8,"ffbd42")
+            rail("Frame",10,42,10,8,2.4,"ffe278")
+            for k=0,4 do
+                local x=-6+k*3.25
+                rail("String",x,40-k*6.8,x,50-k*1.72,.68,"fff2a1")
+            end
+            ball(group,"Finial",6,harp*CF(-11*side,55,0),"ffda65")
+            local tower=CF(side*76,0,top-length*.76)
+            for _,v in {{5,10,12,"7062c2"},{11,2,13,"ffc855"},{30,36,9,"fff1ff"},
+                {49,2,11,"e3a038"},{53,6,9,"7675d9"},{57,2,12,"ffe17d"}} do
+                column(group,"Beacon",v[2],v[3],tower*CF(0,v[1],0),v[4])
+            end
+            for k=0,5 do
+                local frame=tower*rot(0,k*math.pi/3,0)
+                block(group,"Lancet",V(4,23,1.3),frame*CF(0,32,8.85),"7675cf")
+                block(group,"Apex",V(3,3,1.2),frame*CF(0,43.6,8.85)*rot(0,0,.785),"7675cf")
+            end
+            block(group,"North star",V(11,11,11),tower*CF(0,65,0)*rot(0,.64,.785),"ffe379","Light")
         elseif def.theme=="savanna" then
             -- Sun-bleached rib cages half buried along the verge.
             for _,z0 in sites(side) do
@@ -288,8 +323,8 @@ local function landmarks(zone,def,area)
             end
         elseif def.theme=="frost" then
             -- Glacier crystal spires under a drifting aurora.
-            for j=1,3 do
-                local z=top-12-j*54+side*17
+            for _,j in {1,3} do
+                local z=top-length*j/4
                 for _,spec in {{rand(50,58),rand(16,24),0},{rand(45,49),rand(6,10),6}} do
                     local crystal=place(group,"LargeDiamond",V(side*(spec[1]+22),0,z+spec[3]),spec[2],rand(-60,60))
                     for _,v in crystal:GetChildren() do
@@ -300,22 +335,23 @@ local function landmarks(zone,def,area)
                 end
             end
             -- Aurora ribbons: stacked light beams fade softly at the ends and toward the edges.
-            local anchor=block(group,"Aurora",V(.2,.2,.2),CF(side*58,85,top-C.Depth/2),"ffffff")
+            local anchor=block(group,"Aurora",V(.2,.2,.2),CF(side*58,85,top-length/2),"ffffff")
             anchor.Transparency=1
             local hue=ColorSequence.new({ColorSequenceKeypoint.new(0,hex("5fffc9")),ColorSequenceKeypoint.new(.55,hex("7af7ff")),ColorSequenceKeypoint.new(1,hex("9b7bff"))})
             for i=1,3 do
                 local a0=Instance.new("Attachment",anchor)
-                a0.WorldPosition=V(side*(46+i*6),79+i*4,top-8-i*6)
+                local depth=top-length*(side==1 and .39 or .82)-i*9
+                a0.WorldCFrame=CF(-102,71+i*5,depth-27)*rot(0,.92,0)
                 local a1=Instance.new("Attachment",anchor)
-                a1.WorldPosition=V(side*(52+i*5),82+i*3,top-C.Depth+12+i*8)
-                for _,layer in {{8,.38},{15,.82}} do
+                a1.WorldCFrame=CF(102,68+i*4,depth+21)*rot(0,.76,0)
+                for _,layer in {{13,.5},{32,.82}} do
                     local ribbon=Instance.new("Beam",anchor)
                     ribbon.Attachment0,ribbon.Attachment1=a0,a1
                     ribbon.Width0,ribbon.Width1=layer[1],layer[1]*.75
-                    ribbon.CurveSize0=(i%2==0 and -16 or 16)
-                    ribbon.CurveSize1=(i%2==0 and 12 or -12)
+                    ribbon.CurveSize0=79+i*8
+                    ribbon.CurveSize1=74+i*6
                     ribbon.Segments=24
-                    ribbon.FaceCamera=false
+                    ribbon.FaceCamera=true
                     ribbon.LightEmission=1
                     ribbon.LightInfluence=0
                     ribbon.Color=hue
@@ -324,7 +360,7 @@ local function landmarks(zone,def,area)
                 end
             end
         elseif def.theme=="marble" then
-            -- Colonnade gateways crowned with a gilded sun.
+            -- Marble colonnade.
             for _,z in sites(side) do
                 local base=CF(side*72,0,z)*rot(0,-side*.6,0)
                 for k=-1,1,2 do
@@ -335,23 +371,6 @@ local function landmarks(zone,def,area)
                 end
                 block(group,"Architrave",V(24,2.4,5.4),base*CF(0,23,0),"f3efe8").Material=Enum.Material.Marble
                 block(group,"Frieze",V(24.2,.5,5.6),base*CF(0,21.9,0),"ffd25a").Material=Enum.Material.Metal
-                local sun=base*CF(0,31.5,0)
-                column(group,"Sun",.7,2.8,sun*rot(math.pi/2,0,0),"ffe27a","Light")
-                for i=0,11 do
-                    block(group,"Ray",V(.55,2.3,.45),sun*rot(0,0,i*math.pi/6)*CF(0,4.2,0),"ffd25a","Light")
-                end
-            end
-        elseif def.theme=="neon" then
-            -- Floating light rings framing the circuit.
-            for _,z in sites(side) do
-                local base=CF(side*73,39,z)*rot(0,-side*.55,0)
-                for i=0,23 do
-                    block(group,"Arc",V(3.1,.7,.7),base*rot(0,0,i*math.pi/12)*CF(0,11,0),i%2==0 and "3df6ff" or "ff3fd6","Light")
-                end
-                for i=0,11 do
-                    block(group,"Inner",V(3.6,.5,.5),base*rot(0,0,i*math.pi/6+.2)*CF(0,7,0),"7a62ff","Light").Transparency=.25
-                end
-                block(group,"Core",V(3,3,3),base*rot(.62,.785,0),"ffffff","Light")
             end
         elseif def.theme=="vault" then
             -- Black-gold treasury towers topped with emerald beacons.
@@ -376,9 +395,10 @@ local function landmarks(zone,def,area)
                 for _,v in gem:GetChildren() do v.Color=hex("1fe67e") v.Material=Enum.Material.Glass end
             end
         end
+        if #group:GetChildren()==0 then group:Destroy() end
     end
-    if #group:GetChildren()==0 then group:Destroy() return end
-    for _,p in group:GetDescendants() do
+    if #landmarksRoot:GetChildren()==0 then landmarksRoot:Destroy() return end
+    for _,p in landmarksRoot:GetDescendants() do
         if p:IsA("BasePart") then
             p.CastShadow=false
             p.CanCollide=false
@@ -405,6 +425,7 @@ local landscapes={
 
 local function landscape(zone,def,area)
     local terrain,art=folder(area,"Terrain"),folder(area,"Scenery")
+    local scenery=art
     local theme,pal=def.theme,def.palette
     local turf,bank,water,flow,foam,ridge,rock,light,finish=unpack(landscapes[theme])
     local machine=theme=="factory" or theme=="neon" or theme=="vault"
@@ -412,8 +433,8 @@ local function landscape(zone,def,area)
     local jungle=theme=="jungle"
     local ledges={20,21,21,18,20,19,17,20}
     local seed=Random.new(158+zone*17)
-    local top=-(zone-1)*C.Depth
-    local step=C.Depth/8
+    local top=-C.entry(zone)
+    local step=C.zoneDepth(zone)/8
     local function range(a,b) return seed:NextNumber(a,b) end
     local offset=0
     local function part(name,size,cf,color,surface)
@@ -426,12 +447,19 @@ local function landscape(zone,def,area)
         return part(name,V(w,h,d),CF(x,y,z),color,surface)
     end
     local footing=PhysicalProperties.new(Enum.Material.Plastic)
+    -- One level contact surface per biome. The visible mosaic carries no physics.
+    local path=block(terrain,"Path",V(176,2,C.zoneDepth(zone)),CF(0,-1,top-C.zoneDepth(zone)/2),"ffffff",nil,true)
+    path.Transparency=1
+    path.CastShadow=false
+    path.CustomPhysicalProperties=footing
+    local stretches={}
+    for i=1,8 do stretches[i]=assembly(terrain,"Surface"..i) end
     local function solid(name,x,y,z,w,h,d,color,surface)
         local p=box(name,x,y,z,w,h,d,color,surface)
         p.CustomPhysicalProperties=footing
-        p.CanCollide=true
-        p.CanQuery=true
-        p.Parent=terrain
+        p.CanCollide=name=="Bedrock"
+        p.CanQuery=p.CanCollide
+        p.Parent=p.CanCollide and terrain or stretches[math.clamp(math.ceil(-z/step),1,8)]
         return p
     end
     local function oval(name,cf,size,color)
@@ -444,7 +472,7 @@ local function landscape(zone,def,area)
     -- Fit the bank and channel into the floor instead of layering thin planes on top.
     local bends={-4,-4,-1,3,7,10,10,8,4,3,5,9,10,8,4,1,-2,-2,1,5,5,2,-2,-3,-5,-7,-7,-3,1,2,-1,-4}
     local row=step/4
-    local function courseX(i)
+    local function bend(i)
         local x=bends[i]
         if theme=="neon" then return 0 end
         if machine then return math.floor(x/5)*4 end
@@ -452,24 +480,44 @@ local function landscape(zone,def,area)
         if theme=="marble" then return math.round(x/4)*3 end
         return x
     end
-    local groundFinish=({plush="Fabric",marble="Marble",factory="Metal",frost="Snow"})[theme] or "Stud"
+    local groundFinish=({plush="Fabric",marble="Marble",factory="Metal",frost="Snow"})[theme] or "SmoothPlastic"
     local groundA,groundB=jungle and "9cea52" or pal[1],jungle and "88df4e" or pal[2]
     if theme=="neon" then groundA,groundB="14132b","1b1935" end
     if theme=="cursed" then groundA,groundB="29243c","34314a" end
     local function floorColor(i,col) return (math.ceil(i/2)+col)%2==0 and groundA or groundB end
+    -- Both banks taper to the same centered ten-stud mouth at every border.
+    local radius=theme=="neon" and 1.15 or theme=="cursed" and 3.5 or machine and 4 or 6
+    local function course(i)
+        local t=math.min(1,(i-1)/4,(#bends-i)/4)
+        return math.round(bend(i)*t),5+(radius-5)*t
+    end
     for i=1,#bends do
-        local x=courseX(i)
+        local x,r=course(i)
         local z=(.5-i)*row
-        local r=theme=="neon" and 1.15 or theme=="cursed" and 3.5 or machine and 4 or 6
-        solid("Channel",x,-1,z,2*r,2,row,water,finish or "SmoothPlastic")
+        -- Split the terminal row, never overlay a second surface on the river.
+        local neighbor=i==1 and C.Zones[zone-1] or i==#bends and C.Zones[zone+1]
+        local colors=neighbor and landscapes[neighbor.theme]
+        local function reach(name,cx,width,color,material,index)
+            local sections=colors and 4 or 1
+            local dz=row/sections
+            for n=1,sections do
+                local segment=solid(name,cx,-1,z+row/2-(n-.5)*dz,width,2,dz,color,material)
+                if colors then
+                    local t=(i==1 and sections-n or n-1)/6
+                    local here,there=hex(color),hex(colors[index])
+                    segment.Color=i==1 and there:Lerp(here,1-t) or here:Lerp(there,t)
+                end
+            end
+        end
+        reach("Channel",x,2*r,water,finish or "SmoothPlastic",3)
         for _,sign in {-1,1} do
             local inner=r+sign*x
-            solid("Bank",sign*(inner+1),-1,z,2,2,row,bank,machine and "Metal" or "SmoothPlastic")
+            reach("Bank",sign*(inner+1),2,bank,machine and "Metal" or "SmoothPlastic",2)
             -- Short transverse runs complete the stepped shoreline at each corner.
             local a,b=0,0
             for _,dir in {-1,1} do
-                local u=courseX(math.clamp(i+dir,1,#bends))
-                local extend=math.max(0,sign*(u-x))
+                local u,other=course(math.clamp(i+dir,1,#bends))
+                local extend=math.max(0,sign*(u-x)+other-r)
                 if dir==-1 then a=extend else b=extend end
             end
             local left=inner+2
@@ -492,17 +540,18 @@ local function landscape(zone,def,area)
             end
         end
         if theme=="neon" then
-            if i%4==0 then box("Grid",0,.065,z,154,.06,.22,turf,"Light") end
+            if i%4==0 then
+                for _,side in {-1,1} do box("Grid",side*42,.065,z,70,.06,.22,turf,"Light") end
+            end
         elseif i%3==0 or winter and i%2==0 then
             local at=CF(x+range(-2,2),.065,z+range(-1,1))
             part("Glint",V(range(1,3),.06,.28),at*rot(0,winter and .74 or 0,0),light,"Light")
             if winter then part("Fissure",V(1.7,.058,.17),at*CF(1.55,.058,-.8)*rot(0,-.38,0),"c4faff") end
         end
     end
-    if zone>1 then box("Threshold",0,.055,-.45,175.8,.09,.65,pal[6],"Light") end
     if jungle then
         for _,i in {4,6,17,23,29} do
-            local x,z=bends[i]+(i%2==0 and 3 or -3),(.5-i)*row
+            local x,z=course(i)+(i%2==0 and 3 or -3),(.5-i)*row
             part("Lily pad",V(2.4,.11,2.4),CF(x,.09,z)*rot(0,i*.7,0),"5acf40")
             box("Lotus",x,.44,z,.69,.65,.69,"ff86cd")
             box("Lotus",x,.82,z,.36,.25,.36,"fff195")
@@ -697,13 +746,19 @@ local function landscape(zone,def,area)
     for _,side in {-1,1} do
         -- Translate the whole bank, keeping trees, foam and structures at their original scale.
         offset=side*18
-        local firstFall=side==1 and 2 or 4
+        local factory=theme=="factory"
+        local firstFall=factory and (side==1 and 2 or 4) or (jungle and 2 or 2+zone%2)
         for i=1,8 do
             local z=(.5-i)*step
-            local j=side==1 and i or 9-i
+            art=assembly(scenery,(side<0 and "West" or "East")..i)
+            local j=(not factory or side==1) and i or 9-i
             local h=ledges[j]
             local high=({36,39,34,32,31,37,35,38})[j]+range(-2.8,3.8)
             local back=({56,52,48,55,59,50,53,57})[j]+range(-4,6)
+            if not factory then
+                h=math.max(jungle and 18 or 11,ledges[j]+math.round(6*math.sin(zone*2+i*1.6)))
+                back=({43,66,34,47,78,40,67,48})[1+(i+zone)%8]
+            end
             local edge=70
             local cliff=jungle and (j%2==0 and "9c512f" or "aa5932") or pal[3+j%2]
             local wall=solid("Bedrock",side*81,23,z,22,50,step,cliff,wallFinish)
@@ -720,45 +775,98 @@ local function landscape(zone,def,area)
             end
             tier("Stratum",77.7,h-2,16,3,.18,rock,wallFinish)
             tier("Rim",77,h,18,2.7,.45,turf,groundFinish)
-            tier("Bluff",86+i*.12,high/2,16,high,1.3,jungle and "bc623a" or pal[4],wallFinish)
-            tier("Shelf",85,high,20,2.5,1.7,jungle and "6ae336" or turf,groundFinish)
-            tier("Ridge",103+j*.22,back/2-.5,23,back+1,7.8,ridge,wallFinish)
-            tier("Ridge cap",102,back,26,3,7.4,jungle and "53c649" or turf,groundFinish)
-            if i%2==0 then
-                local peak=back+range(10,26)
-                box("Mesa",side*134,peak/2-1,z+7,42,peak+2,40,ridge,wallFinish)
-                box("Mesa cap",side*134,peak,z+7,45,3,41,jungle and "65d459" or turf,groundFinish)
+            if factory then
+                tier("Bluff",86+i*.12,high/2,16,high,1.3,jungle and "bc623a" or pal[4],wallFinish)
+                tier("Shelf",85,high,20,2.5,1.7,jungle and "6ae336" or turf,groundFinish)
+                tier("Ridge",103+j*.22,back/2-.5,23,back+1,7.8,ridge,wallFinish)
+                tier("Ridge cap",102,back,26,3,7.4,jungle and "53c649" or turf,groundFinish)
+                if i%2==0 then
+                    local peak=back+range(10,26)
+                    box("Mesa",side*134,peak/2-1,z+7,42,peak+2,40,ridge,wallFinish)
+                    box("Mesa cap",side*134,peak,z+7,45,3,41,jungle and "65d459" or turf,groundFinish)
+                end
+            else
+                -- Large silhouettes read from the previous biome. Keep the foreground open.
+                local function mass(name,x,y,dz,w,height,d,color,surface)
+                    box(name,side*x,y,z+dz,w,height,d,color,surface)
+                end
+                local focus=i==3 or i==6
+                if jungle or theme=="valley" then
+                    mass("Outcrop",96,back*.36,0,31,back*.72,step-.4,ridge)
+                    if focus or i==1 or (jungle and i==8) then
+                        accent(side*95,back*.72,z,focus and 2.6 or 1.65,i==3)
+                    end
+                elseif theme=="plush" or theme=="celestial" then
+                    local felt=theme=="plush"
+                    if (felt and (focus or i==1 or i==8)) or (not felt and (i==2 or i==5 or i==8)) then
+                        for k=-1,1 do
+                            local height=k==0 and (felt and 73 or 61) or 36
+                            oval(felt and "Quilt" or "Cloudbank",CF(side*(100+k*5),h-4,z+k*step*.61),
+                                V(43,height,step*1.48),felt and (k==0 and "ff94c3" or "ffc6df") or (k==0 and "fffaff" or "cdcfff"))
+                        end
+                    end
+                    if felt and focus then accent(side*74,h+1.35,z,2.05,i==3) end
+                elseif theme=="savanna" then
+                    local peak=focus and 85 or back*.76
+                    mass("Butte",99,peak/2,0,34,peak,step*.92,ridge)
+                    if focus or i==1 then
+                        mass("Sandstone",98,peak-7,0,36,4,step*.95,"ec803e")
+                        mass("Cornice",98,peak,0,39,4,step*.98,turf)
+                        accent(side*92,peak+2,z,2,i~=6)
+                    end
+                elseif winter or theme=="cursed" then
+                    for _,k in (focus and {-1,0,1} or {0}) do
+                        local height=back*(k==0 and 1.26 or .87)
+                        local base=CF(side*(95+k*5),0,z+k*step*.33)*rot(k*.18,.24,-side*.09)
+                        part("Pinnacle",V(21,height,step*.56),base*CF(0,height/2,0),k==0 and ridge or rock,wallFinish)
+                        part("Crest",V(22,6,step*.57),base*CF(0,height,0),winter and turf or pal[4],winter and "Snow" or nil)
+                        if winter and k==0 and (focus or i==1) then
+                            part("Summit",V(16,16,step*.42),base*CF(0,height+7,0)*rot(0,0,.785),turf,"Snow")
+                        end
+                    end
+                elseif theme=="marble" or theme=="vault" then
+                    local marble=theme=="marble"
+                    local height=focus and 81 or (i<5 and 45 or 54)
+                    mass("Gallery",107,height/2,0,28,height,step,ridge,wallFinish)
+                    mass("Entablature",96,height,0,31,4,step,"ffc958","Metal")
+                    for _,d in (focus and {-1,1} or (i==1 or i==8) and {0} or {}) do
+                        column(art,"Pillar",height,4,CF(side*81+offset,height/2,top+z+d*step*.34),marble and turf or rock).CastShadow=false
+                        mass("Capital",81,height-3,d*step*.34,10,3,10,"ffce56","Metal")
+                    end
+                    if focus then
+                        part("Inlay",V(3,14,14),CF(side*92.5,height*.68,z)*rot(.785,0,0),marble and water or flow,"Light")
+                    end
+                end
             end
-            for k=1,5 do
-                if theme~="cursed" and (machine or range(0,1)<.34) then continue end
+            for k=1,(winter or jungle or theme=="cursed") and i%3~=2 and 4 or 0 do
+                if theme~="cursed" and range(0,1)<.34 then continue end
                 local drop=machine and 3+k%2*4 or range(2,winter and 9 or 6)
                 local width=machine and 1.15 or range(1.7,3.8)
-                box("Fringe",side*68.22,h-drop/2,z-15+k*5,1.35,drop,width,
+                box("Fringe",side*68.22,h-drop/2,z+(k-3)*step*.17,1.35,drop,width,
                     jungle and (k%3==0 and "6fe833" or "43d732") or turf,machine and "Metal" or nil)
-                if k%2==0 then
-                    box("Fringe",side*75,high-drop*.6,z-15+k*5,1.4,drop*1.35,2.6,jungle and "5ede39" or turf)
-                end
             end
             if theme=="neon" then
-                local height=range(42,91)
+                local height=back+16
                 local x=side*80
-                local cz=z+range(-3,3)
+                local cz=z-step*.16
+                box("Skyline",side*104,back*.45,z+step*.14,18,back*.9,step*.65,ridge,"Metal")
                 local hue=i%3==1 and water or turf
-                box("Highrise",x,height/2,cz,16,height,17,"13132c","Metal")
+                local span=i==3 and 29 or i==6 and 24 or 17
+                box("Highrise",x,height/2,cz,16,height,span,"13132c","Metal")
                 for _,d in {-1,1} do
-                    box("Facade",x-side*8.15,height/2,cz+d*7,.4,height,.54,hue,"Light")
+                    box("Facade",x-side*8.15,height/2,cz+d*(span/2-1.5),.7,height,1.08,hue,"Light")
                 end
-                for k=1,4 do
+                for k=1,(i==3 or i==6) and 4 or 0 do
                     box("Window",x-side*8.2,height-k*4,cz,.5,1.25,9,hue,"Light")
                 end
-                box("Rail",side*68.9,2,z,1.2,.42,step,hue,"Light")
+                box("Rail",side*68.9,2,z,1.2,.85,step,hue,"Light")
             elseif theme=="cursed" and i%2==1 then
-                for k=1,5 do
+                for k=1,3 do
                     local len=range(3,13)
-                    box("Slime",side*67.4,h-len/2,z-15+k*5,1.65,len,range(1,3),turf,"Light")
+                    box("Slime",side*67.4,h-len/2,z+(k-3)*step*.17,1.65,len,range(1,3),turf,"Light")
                 end
             end
-            if j==firstFall then
+            if j==firstFall or (zone>=7 and i==7) then
                 cascade(side,z,h+1.4)
             elseif jungle and (j==3 or j==6) then
                 -- Recessed grotto framed by stepped basalt and hanging vines.
@@ -798,20 +906,17 @@ local function landscape(zone,def,area)
                 end
             elseif jungle and (j==1 or j==5 or j==8 and side==1) then
                 palm(side*57,0,z,range(.96,1.24))
-            elseif not jungle and (side==1 and (i==4 or i==7) or side==-1 and (i==2 or i==8)) then
-                accent(side*range(55,61),0,z+range(-2,2),range(.68,1.22),side==1)
+            elseif factory and (i==4 or i==7) then
+                accent(side*58,0,z,1.18,true)
+            elseif not jungle and theme~="celestial" and (i==1 or i==6) then
+                accent(side*57,0,z+step*.18,i==1 and 1.25 or 1.65,i==1)
             end
-            if (i+zone+(side==1 and 1 or 0))%3==0 then
-                accent(side*73,h+1.35,z+range(-3,3),range(.74,1.28),i%3~=1)
-            elseif jungle and j==4 and side==1 then
-                palm(side*73,h+1.35,z+5,.88)
+            if factory then
+                if i==1 or i==4 or i==7 then accent(side*85,high+1.25,z,1.35,true) end
+            elseif theme~="celestial" and theme~="plush" and (i==4 or i==8) then
+                accent(side*73,h+1.35,z,1.56,i==4)
             end
-            if theme~="neon" and (range(0,1)<.58 or i==1) then
-                accent(side*85,high+1.25,z+range(-3,3),range(.78,1.41),range(0,1)<.55)
-            elseif i>1 and theme~="neon" then
-                accent(side*100,back+1.5,z-2,range(.82,1.28),false)
-            end
-            if range(0,1)<.38 then continue end
+            if theme=="celestial" or i==3 or i==6 or (not jungle and i~=2 and i~=5 and i~=8) then continue end
             if jungle then
                 for k=1,2 do
                     local b=range(2.6,5.6)
@@ -842,54 +947,16 @@ local function landscape(zone,def,area)
                         part("Cluster",V(1.45,ht,1.55),base*CF(k*1.36,ht*.4,0)*rot(0,.27,-k*.43),col,winter and "Glacier" or "Stud")
                     end
                 end
-                if i%3==1 then accent(side*55,0,z-8,range(.32,.54),j%3==1) end
             end
         end
     end
     offset=0
-    -- A high landmark gives each stretch a focal point without changing the sky.
-    local function orbit(at,r,color,count,width)
-        for k=1,count do
-            local cf=at*rot(0,0,k*2*math.pi/count)*CF(0,r,0)
-            part("Orbit",V(2*r*math.tan(math.pi/count)+.18,width,width*.92),cf,color,"Light")
-        end
-    end
-    local center=CF(zone%2==0 and -14 or 17,88,-153)
-    if theme=="plush" then
-        for n=-1,1 do
-            local at=CF(n*38+8,92-math.abs(n)*7+n*6,-130+n*24)*rot(0,0,n*.26)
-            local col=n==0 and "ff517c" or "71dfff"
-            for _,side in {-1,1} do
-                oval("Heart",at*CF(side*4,2,0)*rot(0,0,-side*.65),V(14,24,12),col)
-                part("Ribbon",V(1.7,7,1),at*CF(side*1.6,-14,0)*rot(0,0,side*.4),"ffdc68","Fabric")
-            end
-            oval("Stitch",at*CF(0,-10,0),V(4,3.8,4),"fff7bb")
-            oval("Highlight",at*CF(-6,7,5.3),V(3.1,2.4,1.3),"fffbeb")
-        end
-    elseif theme=="valley" then
-        for n=-1,1 do
-            local x,z=n*41-6,-135+n*29
-            local y=n==0 and 96 or 78+n*8
-            for k=1,3 do
-                local size=7+k*4
-                box("Sky garden",x,y-11+k*3,z,size,3,size, k==3 and turf or pal[4],groundFinish)
-            end
-            accent(x,y-.5,z,1.14,n~=0)
-            for k=-1,1 do
-                part("Drip",V(1.6,6+k,1.6),CF(x+k*4,y-10,z+2),k==0 and foam or flow,"Light")
-            end
-        end
-    elseif theme=="cursed" then
-        orbit(center,15,"5affcb",32,1.5)
-        orbit(center*rot(0,0,.4),19,"bd58f6",24,.72)
-        part("Eclipse",V(21,21,21),center,"231337").Shape=Enum.PartType.Ball
-        for n=-1,1,2 do
-            part("Eye",V(6,1.9,2.4),center*CF(n*4,1,9.7)*rot(0,0,.36*n),"ff3979","Light")
-        end
-    elseif theme=="factory" then
+    art=scenery
+    if theme=="factory" then
         for _,side in {-1,1} do
-            local base=CF(side*73,56,-141+side*25)
-            part("Crane",V(5,64,6),base*CF(0,-12,0),rock,"DiamondPlate")
+            art=assembly(scenery,"Crane")
+            local base=CF(side*73,56,-C.zoneDepth(zone)*.64+side*25)
+            part("Crane",V(5,76,6),base*CF(0,-18,0),rock,"DiamondPlate")
             part("Gantry",V(44,4,5),base*CF(-side*10,12,0),"ff9626","Metal")
             for k=1,6 do
                 part("Hazard",V(2,4.52,5.25),base*CF(-side*k*5,12,0)*rot(0,0,-.4),"292441")
@@ -900,66 +967,10 @@ local function landscape(zone,def,area)
             part("Crucible",V(12,9,10),base*CF(-side*28,-7,0),"413644","Metal")
             part("Smelt",V(12.6,2,10.6),base*CF(-side*28,-4,0),"ff7627","Light")
         end
-    elseif theme=="marble" then
-        -- Floating lyre above the colonnade.
-        for _,side in {-1,1} do
-            part("Lyre",V(4,22,4),center*CF(11*side,0,0)*rot(0,0,-side*.22),"ffb932","Metal")
-            part("Lyre",V(4.4,13,4.4),center*CF(side*5.2,-11,0)*rot(0,0,-side*1.06),"ffe271","Metal")
-            oval("Finial",center*CF(side*13.4,11,0),V(6,6,6),"fff2ab")
-        end
-        part("Yoke",V(26,2,2),center*CF(0,7,0),"ffda56","Metal")
-        for i=-2,2 do
-            part("String",V(.48,19-math.abs(i),.48),center*CF(i*3,-2,0),"fffcc2","Light")
-        end
-        orbit(center,22,"ffea84",36,.73)
-    elseif theme=="celestial" or theme=="savanna" then
-        local sun=theme=="savanna" and "ff9427" or "ffe265"
-        part("Solar disc",V(19,19,19),center,sun,"Light").Shape=Enum.PartType.Ball
-        orbit(center*rot(.28,0,.2),13,"ffea84",32,.84)
-        if theme=="celestial" then
-            orbit(center*rot(1.16,0,.48),23,"fff4b1",36,1.4)
-        else
-            for k=1,12 do
-                local at=center*rot(0,0,k*math.pi/6)*CF(0,17,0)
-                part("Ray",V(1.7,k%2==0 and 6 or 3.2,1.7),at,"ffce49","Light")
-            end
-        end
-    elseif theme=="vault" then
-        part("Crown",V(36,8,7),center*CF(0,-6,0),"ffbd27","Metal")
-        part("Filigree",V(37,1.6,7.8),center*CF(0,-10,0),"fff18a","Light")
-        for k=-2,2 do
-            local h=k==0 and 19 or math.abs(k)==2 and 14 or 9
-            local cf=center*CF(k*7.7,h/2-4,0)*rot(0,0,-k*.155)
-            part("Prong",V(6.7,h,6.6),cf,"ffcc35","Metal")
-            oval("Pearl",cf*CF(0,h/2,0),V(5,5,5),"ffed6a")
-            part("Inlay",V(3.8,3.8,1.8),center*CF(k*7.2,-5.7,3.6)*rot(0,0,.785),"28ffac","Light")
-        end
-    elseif theme=="neon" then
-        for k=1,3 do
-            local cf=center*rot(0,0,k*.29)
-            orbit(cf,9+k*5,k%2==0 and flow or turf,6,1.36)
-        end
-        part("Keystone",V(12,12,12),center*rot(.61,.78,0),"ff43ef","Metal")
-        part("Heart",V(6,6,6),center*CF(0,0,6)*rot(0,0,.78),light,"Light")
     end
     if not jungle then return end
-    local function balloon(x,y,z,s,c1,c2)
-        local at=CF(x,y,z)
-        for k=1,10 do
-            local angle=at*rot(0,k*math.pi/5,0)
-            oval("Silk",angle*CF(0,0,-4*s),V(6,16,6)*s,k%2==0 and c1 or c2)
-        end
-        box("Skirt",x,y-7*s,z,5*s,2.6*s,5*s,c1)
-        for _,k in {-1,1} do
-            part("Rope",V(.22,4,.22)*s,at*CF(k*1.92*s,-9.6*s,0)*rot(0,0,-k*.13),"784332")
-        end
-        box("Basket",x,y-12*s,z,3.8*s,2.8*s,3.8*s,"a9592e")
-        box("Basket rim",x,y-11*s,z,4.35*s,.85*s,4.35*s,"ffae34")
-    end
-    balloon(32,79,-117,1.09,"ff384c","ffdc28")
-    balloon(-44,94,-147,.87,"23bfff","ffffff")
     -- One arch, drawn in six strips instead of overlapping transparent domes.
-    local sky=box("Sunbow",5,19,-154,1,1,1,"ffffff")
+    local sky=box("Sunbow",0,19,-C.zoneDepth(zone)*.8,1,1,1,"ffffff")
     sky.Transparency=1
     for i,c in {"ff5864","ffad3e","fff153","67ef77","39d9ff","a773ff"} do
         local r=127-i*3.35
@@ -990,6 +1001,12 @@ for zone,def in C.Zones do
     local area=folder(biomes,def.id)
     landscape(zone,def,area)
     landmarks(zone,def,area)
+    for _,v in area:GetDescendants() do
+        if v:IsA("Part") then
+            v.TopSurface=Enum.SurfaceType.Smooth
+            v.BottomSurface=Enum.SurfaceType.Smooth
+        end
+    end
     separateFaces(area,false,true)
     task.wait()
 end
@@ -997,7 +1014,7 @@ end
 local endWall=folder(biomes.vault,"Treasury")
 for i=-6,6 do
     local h=34+10*math.cos(i*1.75)
-    local z=-#C.Zones*C.Depth
+    local z=-C.RouteLength
     block(endWall,"Onyx",V(14,h,10),CF(i*14,h/2-2,z-5),"261d38","Stud",true).CastShadow=false
     block(endWall,"Gilt",V(13.8,2,11),CF(i*14,h-1.6,z-5),"ffc63d","Light").CastShadow=false
     block(endWall,"Seal",V(6,6,1.4),CF(i*14,h*.5,z)*rot(0,0,.785),"24ebb4","Light").CastShadow=false

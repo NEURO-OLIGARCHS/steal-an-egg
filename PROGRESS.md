@@ -19,9 +19,22 @@
 
 ## Implemented
 
+- Integrated Sakura Oni with the progressive route. Both places and the common base use identical bird geometry. Restored the Plumage source mirror to those Studio values. The previous source-only values from b1649b1 are recorded here for reuse.
+
+    L(i==1 and a or d,s*(.52+.156*i),h+.604,.318,s*(.941+.187*i),h+1.259-i*.139,.145,.25,.299,.082)
+    k.feathers(s,.669,1.427,-.041,k.tier==6 and 1.896 or 1.749,d,c,a,g,true)
+
 - Sakura Oni practices beside the Trail Shop in the plaza. A client-side 17-joint rig loops idle, forward steps, an overhead kanabo strike and a walking retreat. It has no damage, collision, loot or AI. The original static model remains available. The animated Blender source and Studio rehearsal are in 3d_models/SakuraOni/.
 
 - 3d_models/SakuraOni/ contains a separate static samurai study from four supplied views. The local Studio scene rebuilds the figure on Play. The Blender and GLB files retain the painted geometry. This initial version predates the plaza character.
+
+- Merged 96dd6cc with c61fc76. Rebuilt the remote place with the progressive route and retained server luck rolls, 15 tiers and HatchFX. Encounter calculations use actual zone midpoints and site counts. BalanceCheck passed. Verified 27 runtime mirrors, 134 deposits, both early guardian rigs and the lift curve in Play. Full visual hatch review pending.
+
+- 2026-12-20 video follow-up. Fewer mirrored landmarks (5,683 to 3,802 decorative parts), paired harps and beacons in Celestial Kingdom, smooth ground finishes and lower specular intensity. One collision path per biome, eight atomic visual floor sections each. Channel and bank geometry, colors and materials match the prior build. Streaming radii remain 192/768. Client egg and guardian builds yield between batches, with earlier detail loading and at most one new egg effect assembly per frame.
+- Verified in Studio. No overlapping floor tiles or near-coplanar overlapping block faces in the scan, 3,213 collision rays passed. At 173 studs/s the two directional runs had p95 frame times 29/28 ms versus 34/35 ms before, with 4 frames over 50 ms versus 11 (different start points). At 124 studs/s with simulated 4G, p95 was 23 ms. No missing wall groups or floor sections within the sampled window (-50 to +200 studs), no backward corrections. Network settings restored, Play stopped, nine mirrors verified, saved locally. Physical mobile frame rates and visual approval remain unverified.
+
+- 2026-12-20 environment pass, superseding the uniform route below. The route grows from 182 to 402 studs (+22 per biome, 3,212 total). Server sites favor gaps, 134 across 11 zones. Shared boundaries drive spawns, events, movement checks and client transitions. Themed skylines, mirrored landmarks, retained factory machinery and jungle rainbow, blended channel ends, softer lighting and dynamic clouds. Atomic scenery groups, minimum/target streaming radii 192/768, opportunistic streaming retained.
+- Verified in local Studio Edit: 4,400 floor pieces without overlaps, 412 connected channel sections with matching boundary colors, 5,683 decorative parts without collision, queries, touch or shadows, 11 guardians, 134 sites, BalanceCheck and five runtime source mirrors. Play checked spawn streaming and requested Frostpine before final color rounding fix. Local save only. Final Play sweep moved replication focus at 110 studs/s over all 3,212 studs. No missing wall groups in 3,580 checks from 50 studs behind to 185 ahead. Fixture removed and Play stopped. Device-specific rendering, mobile frame rate and visual approval remain unverified.
 
 - The server rolls fractional luck at each spawn. The 15-tier roster, 22 loot pools, income, Index, labels and effects share the same rarity data. Existing IDs and discovery keys remain valid. HatchFX adds the egg aura and rarity-colored reveal. Motion limits the ×500 fountain and fireworks on touch devices. The entrance sign counts down to one extra event egg per server. The fixed Vault jackpot is retired. Earlier egg notes below describe previous builds.
 
@@ -72,6 +85,8 @@
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- Merge check in local Studio. Compared all 176 runtime sources and the incoming scene hierarchy and references. BalanceCheck passed for all 22 pools. Play verified 11 guardians, 88 discovery rewards, all 134 sites after respawn, streaming at zones 1, 6, 10 and 11, and both early guardian rigs. Sakura Oni ran all four clips on 17 joints with trail, impact and ground ring. An actual x36.44 hatch rejected early pickup, showed 35 seconds after landing and allowed pickup. Play stopped. No live data or publishing.
 
 - Sakura Oni loaded 17 Motor6Ds in Studio Play. Checked all four motion phases, ground contact, step travel, impact, range cleanup and single-instance reload. The server retained all 11 guardians and 88 discovery rewards. Verified the 18 source mirrors and saved the game locally. The separate rehearsal keeps the whole character in frame from the default camera.
 

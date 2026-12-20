@@ -53,10 +53,26 @@ C.Colors={"f4ffe4","82ff55","45dfff","b275ff","ffce35","ff579e","ff363e","7466ff
     "cf43ff","ff8535","6946ff","ffa2d9","69ffef","ffedac","afffff"}
 -- Retain the original physical scale for placement, height and reach.
 function C.petGrade(rarity) return math.clamp(rarity,1,7) end
-C.Depth=220
+-- One coordinate system for terrain, triggers, spawns and projected routes.
+function C.zoneDepth(i)
+    return 182+22*(i-1)
+end
+function C.entry(i)
+    return (i-1)*(C.zoneDepth(1)+C.zoneDepth(i-1))/2
+end
+C.RouteLength=C.entry(#C.Zones+1)
+function C.zoneAt(z)
+    for i=2,#C.Zones do
+        if -z<C.entry(i) then return i-1 end
+    end
+    return #C.Zones
+end
 -- World distance per original route stud. Plaza and training keep base WalkSpeed.
-C.RouteScale=C.Depth/168
+C.RouteScale=220/168
 C.Nodes=9
+function C.siteCount(zone)
+    return math.max(C.Nodes,math.round(C.zoneDepth(zone)*C.Nodes/220))
+end
 C.FossilSpacing=24
 C.FirstDepth=50*C.RouteScale
 C.SignRange=16
@@ -124,9 +140,9 @@ function C.spawnRate(zone,hatch)
             mining+=math.max(0,hits-1)*C.Tick*shell[2]/100/#z.nodes
         end
     end
-    local travel=2*(89+(zone-.5)*C.Depth/C.RouteScale)/C.walk(z.recommended,0)
+    local travel=2*(89+(C.entry(zone)+C.zoneDepth(zone)/2)/C.RouteScale)/C.walk(z.recommended,0)
     local cycle=travel+mining+(hatch or C.Hatch)+C.HatchLock+C.Encounter.overhead
-    local supply=math.min(C.Nodes/C.Respawn,(C.Nodes-1)/C.Refill)
+    local supply=math.min(C.siteCount(zone)/C.Respawn,(C.Nodes-1)/C.Refill)
     return 60*math.min(supply,C.Encounter.players/cycle),cycle
 end
 local luckTables={}

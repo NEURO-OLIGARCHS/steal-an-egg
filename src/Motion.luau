@@ -2064,7 +2064,6 @@ local function dressEgg(m,egg)
     local lucky=luck and luck>=25
     local fx={egg=egg,k=k,rings={},beams={},emitters={},orbs={},on=true,seed=rand:NextNumber(0,6),accent=accent,glow={},rainbow=lucky}
     eggFx[m]=fx
-    m.Destroying:Once(function() eggFx[m]=nil end)
     if tier>=2 or lucky then
         local ground,beams=orbitRing(m,2.6*k,accent,(.18+tier*.05)*k)
         table.insert(fx.rings,{pivot=ground,tilt=0,speed=1.2,bob=0,ground=true})
@@ -2149,7 +2148,8 @@ end
 local function swapIn(fx)
     if fx.loading or fx.mesh or os.clock()<(fx.retry or 0) then return end
     fx.loading=true
-    task.spawn(function()
+    task.defer(function()
+        if eggFx[fx.m]~=fx then return end
         local ok=EggMesh.acquire(fx.kind)
         fx.loading=false
         if not ok then fx.retry=os.clock()+1 return end
@@ -2204,16 +2204,18 @@ local white=hex("ffffff")
 local function updateEggs(now)
     local cam=workspace.CurrentCamera.CFrame.Position
     local near={}
+    local created=false
     for m,deposit in deposits do
         local fx=eggFx[m]
         if not fx then
-            if (deposit.center-cam).Magnitude>=140 or not m.Parent or not deposit.egg.Parent then continue end
+            if created or (deposit.center-cam).Magnitude>=175 or not m.Parent or not deposit.egg.Parent then continue end
+            created=true
             fx=dressEgg(m,deposit.egg)
         end
         local center=fx.egg:GetPivot().Position
         local d=(center-cam).Magnitude
-        if d>210 then undress(m,fx) continue end
-        if d<140 then swapIn(fx) end
+        if d>225 then undress(m,fx) continue end
+        if d<175 then swapIn(fx) end
         local on=d<95 and not F.reduced
         if fx.aura then fx.aura(now,on,now-fx.born) end
         if on~=fx.on then
@@ -2477,10 +2479,11 @@ function F.step(dt)
             retireGuardian(m)
             m:PivotTo(cf)
         end
-        if distance<250 and m:GetAttribute("Sculpture") and not m:GetAttribute("Rendering") then
+        if distance<325 and m:GetAttribute("Sculpture") and not m:GetAttribute("Rendering") then
             m:PivotTo(cf)
             m:SetAttribute("Rendering",true)
-            task.spawn(function()
+            task.defer(function()
+                if not m.Parent then m:SetAttribute("Rendering",nil) return end
                 Models.attach(m,true)
                 if not m:FindFirstChild("Sculpt") and not m:GetAttribute("RigReady") then
                     task.delay(3,function() m:SetAttribute("Rendering",nil) end)

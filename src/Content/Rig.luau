@@ -28,6 +28,13 @@ local DEFAULT_STYLE={
 }
 
 function Rig.bakeMesh(g)
+    local deadline=os.clock()+.002
+    local function checkpoint()
+        if os.clock()>deadline then
+            task.wait()
+            deadline=os.clock()+.002
+        end
+    end
     local v,n,c,t=g.v,g.n,g.c,g.t
     local mesh=assert(AssetService:CreateEditableMesh(),"Mesh memory budget exhausted")
     local points,normals,colors={},{},{}
@@ -36,6 +43,7 @@ function Rig.bakeMesh(g)
     for i,hex in c do colors[i]=mesh:AddColor(Color3.fromHex(hex),1) end
     if g.flat then
         for i=1,#t,5 do
+            if i%128==1 then checkpoint() end
             local face=mesh:AddTriangle(points[t[i]],points[t[i+1]],points[t[i+2]])
             local normal,color=normals[t[i+3]],colors[t[i+4]]
             mesh:SetFaceNormals(face,{normal,normal,normal})
@@ -43,6 +51,7 @@ function Rig.bakeMesh(g)
         end
     else
         for i=1,#t,9 do
+            if i%128==1 then checkpoint() end
             local face=mesh:AddTriangle(points[t[i]],points[t[i+3]],points[t[i+6]])
             mesh:SetFaceNormals(face,{normals[t[i+1]],normals[t[i+4]],normals[t[i+7]]})
             mesh:SetFaceColors(face,{colors[t[i+2]],colors[t[i+5]],colors[t[i+8]]})
