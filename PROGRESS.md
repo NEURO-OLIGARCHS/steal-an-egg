@@ -2,6 +2,8 @@
 
 ## Developer-approved
 
+- Locust is a separate plaza character alongside Sakura Oni. Idle, walking and a non-damaging lunge were requested.
+
 - Sakura Oni is a separate character. Keep all existing guardians.
 
 - Wickwing reveal and English labels approved. Keep the 1.75 s pickup lock and 35 full seconds after landing. Retain all 88 active species until the expansion. B10 has two each from Exotic through Ethereal. B11 has three Ethereal, three Absolute and two Prismatic. For six active players in one biome, target ×25+ every 2–5 min and ×50+ every 10–15 min. Keep ×500 at 0.01% and the 30-minute ×50 or ×100 event at 2 to 1.
@@ -18,6 +20,8 @@
 - Aim for roughly four seconds for a normal hatch. Game Feel videos and developer feedback guide presentation. Art and final polish await review.
 
 ## Implemented
+
+- LocustVigil brings the 18-stud Locust into the plaza at (-23.5, 0, 16.5) near the camera. The four clips include a retreat to the start. The model has 20 joints and 1,684 triangles, including a separate ivory face. The Blender sources, GLB exports and standalone Studio viewer are in 3d_models/Locust.
 
 - Integrated Sakura Oni with the progressive route. Both places and the common base use identical bird geometry. Restored the Plumage source mirror to those Studio values. The previous source-only values from b1649b1 are recorded here for reuse.
 
@@ -85,6 +89,8 @@
 - Bumble and Surge drills, rigged Crownfang and Grand Morel, and layered hatch audio. Asset details are in ASSET_CATALOG.md.
 
 ## Technically verified
+
+- Locust passed joint continuity, support-foot and limb clearance checks. Reimported the animated GLB and checked the pose at full reach. Studio Play verified both plaza actors together, range cleanup and a single instance on return. No collision, query or touch parts. The server retained 11 guardians, 134 egg sites and 88 discovery rewards. Verified all 184 saved source mirrors and tested the standalone camera, pause and clip controls. Play stopped. Visual approval pending.
 
 - Merge check in local Studio. Compared all 176 runtime sources and the incoming scene hierarchy and references. BalanceCheck passed for all 22 pools. Play verified 11 guardians, 88 discovery rewards, all 134 sites after respawn, streaming at zones 1, 6, 10 and 11, and both early guardian rigs. Sakura Oni ran all four clips on 17 joints with trail, impact and ground ring. An actual x36.44 hatch rejected early pickup, showed 35 seconds after landing and allowed pickup. Play stopped. No live data or publishing.
 
