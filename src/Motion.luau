@@ -809,7 +809,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     if hp~="0" then return end
     -- The hatch uses the baked voxel egg when it is ready, otherwise the part egg.
     local meshes=require(R.EggMesh)
-    local egg=Ore.shell(id) or meshes.build(id) or require(R.EggArt).egg(id)
+    local egg=Ore.shell(id) or (not Ore.has(id) and meshes.build(id)) or require(R.EggArt).egg(id)
     if egg.Name=="EggMesh" then
         -- A long hatch can outlive the last deposit's release delay.
         meshes.acquire(id)
@@ -2213,7 +2213,7 @@ local function updateEggs(now)
     for m,deposit in deposits do
         if deposit.concept then
             local distance=(deposit.center-cam).Magnitude
-            if not deposit.ore and not created and distance<195 and m.Parent then
+            if not deposit.ore and not created and distance<195 and m.Parent and Ore.ready(m:GetAttribute("Kind")) then
                 created=true
                 deposit.ore=Ore.attach(m,deposit.ratio)
                 deposit.hidden={}

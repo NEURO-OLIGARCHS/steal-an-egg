@@ -27,8 +27,9 @@ local function themeOf(id)
     return zone and C.Zones[zone].theme or "event"
 end
 E.theme=themeOf
+local desert={[4]={"71fff3","0285bf","ffe695","23f1dc","ffffff"},[6]={"753acc","222576","20d4cc","ffcd39","fff0ac"}}
 function E.palette(id)
-    return palettes[themeOf(id)] or palettes.jungle
+    return desert[id] or palettes[themeOf(id)] or palettes.jungle
 end
 local function block(parent,name,cf,size,color,material)
     local p=Instance.new("Part")
@@ -213,7 +214,7 @@ function E.egg(id)
     local egg=Instance.new("Model")
     egg.Name="Egg"
     local theme=themeOf(id)
-    local palette=palettes[theme] or palettes.jungle
+    local palette=E.palette(id)
     local tier=C.Rocks[id][2]
     local base=CF()
     for i,r in LAYERS do
@@ -250,7 +251,11 @@ function E.egg(id)
         end
     end
     local build=ornaments[theme] or ornaments.event
-    build(egg,palette,id)
+    if desert[id] then
+        neon(block(egg,"Gem",CF(0,2.1,0)*A(0,.45,.785),V(.63,.63,.63),palette[4]))
+    else
+        build(egg,palette,id)
+    end
     -- Rare crystals pierce the shell on Epic+ deposits.
     if tier>=4 then
         for j=0,tier-3 do

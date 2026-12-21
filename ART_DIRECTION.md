@@ -7,7 +7,7 @@ Design original collectibles with distinctive silhouettes, expressive faces and 
 | Biome | Palette and forms | Cast |
 | --- | --- | --- |
 | Primal Jungle | Citrus green, amber, coral cliffs, curled tails | Dewdrop, Emberjaw |
-| Freak Valley | Oversized mushrooms, punchy pinks, shaggy forms | Pompom, Grumble |
+| Oasis | Sandstone terraces, turquoise springs, flowering cacti | Pompom, Grumble |
 | Plush World | Blush and mint, felt seams, berries and satin stars | Pillowbun, Buttonberry |
 | Cursed Lands | Indigo, spectral cyan, glowing eyes and velvet wings | Moonpurr, CountPeep |
 | Monster Factory | Brass, cyan accents, moving springs and watch faces | Ticktock, Twizzle |

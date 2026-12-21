@@ -1,5 +1,12 @@
 # Progress
 
+## Oasis — approved designs and balance integrated
+
+- Developer approved the refined Oasis and Scarab variants and balance. Reviews: reviews/Oasis-Variants.jpg and reviews/Scarab-Variants.jpg. In-place scenery changes preserved the river, sky, path and collision.
+- Server uses designs 4 and 6 with equal selection and an independent 85% Normal / 15% Large roll. ID 5 remains registered for compatibility. Both designs have 1,250 / 1,950 HP. Size-specific loot and provenance use the same pool. No pet or profile changes.
+- Updated the nine Oasis sites in Edit at their existing positions. Client templates reuse OreVisuals, the compact drill baker, indexed masks and existing hit/hatch animations. ServerStorage.OasisStudies retains the authored data. Runtime imports live under Content.OasisEggs.
+- BalanceCheck passed in Edit. In Play, the server diagnostic checked 6,000 rolls, mean income 202.90 vs 201.86 originally, mean HP 1,355 vs 1,356.25 and modeled cycle 32.24 vs 32.20 s. Confirmed all four visual variants, range culling and both designs taking normal damage. Finished two hatches with Studio OneHit, then verified both respawns. Stopped Play. No device FPS measurement or publication.
+
 ## Developer-approved
 
 - Locust is a separate plaza character alongside Sakura Oni. Idle, walking and a non-damaging lunge were requested.

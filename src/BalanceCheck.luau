@@ -151,7 +151,7 @@ for rank,rock in byRank do
     local z=C.Zones[zone]
     local sites={}
     for _,f in z.fossils do
-        if f[4]==rank then table.insert(sites,f[1]) end
+        if not f.archived and (z.eggSizes or f[4]==rank) then table.insert(sites,f[1]) end
     end
     routeRanks[rank]={zone=zone,target=z.recommended,level=C.Economy[rank],sites=sites}
 end
@@ -228,7 +228,7 @@ local function route(seed,limit,boostedRunes,projected)
         for i=trail+1,t do price=N.add(price,C.cost("Trail",i)) end
         local outings=0
         repeat
-            local egg=C.eggSize(dice:NextInteger(1,100))
+            local egg=C.eggSize(dice:NextInteger(1,100),rank.sites and rank.sites[1])
             local pet,luck,hp
             if rank.pool then
                 luck=roll.luck(dice,zone)
@@ -348,11 +348,25 @@ assert(saved.Claims.r1 and saved.Cash==big and N.less(N.sub(big,"1"),saved.Cash)
 -- Cache exact integer payouts once per animal instead of doing decimal-string
 -- arithmetic for every integration point.
 local payouts={}
+local variants={}
+for id,rock in C.Rocks do
+    if rock.largePool then
+        variants[rock[5]]={id,2}
+        variants[rock.largePool]={id,3}
+        for ticket=1,100 do assert(C.eggSize(ticket,id)==(ticket<=85 and 2 or 3)) end
+        assert(C.eggHP(id,2)=="1250" and C.eggHP(id,3)=="1950")
+    end
+end
 local function conditional(pool,zone,prism,luck)
     local sizes={}
-    for egg,config in C.EggSizes do
-        for id,p in roll.size(nil,luck,egg,zone) do
-            sizes[id]=(sizes[id] or 0)+p*config[2]/100
+    if variants[pool] then
+        local id,size=unpack(variants[pool])
+        sizes=roll.size(nil,luck,size,zone,id)
+    else
+        for egg,config in C.EggSizes do
+            for id,p in roll.size(nil,luck,egg,zone) do
+                sizes[id]=(sizes[id] or 0)+p*config[2]/100
+            end
         end
     end
     local mutations=roll.mutation(nil,luck,prism)
@@ -381,7 +395,7 @@ local function conditional(pool,zone,prism,luck)
     assert(math.abs(total-1)<1e-10)
     return rate,sizes,mutations
 end
-local function odds(pool,featured,zone,prism)
+local function singleOdds(pool,featured,zone,prism)
     local result={mutated=0,giant=0,combined=0,featured=0,combo=0,extreme=0,x25=0,x50=0,top=0,hatch=0,rate=0}
     local previousRate=0
     for _,pair in C.luckSamples(zone) do
@@ -408,6 +422,17 @@ local function odds(pool,featured,zone,prism)
         result.hatch+=w*C.reveal(a,luck)
     end
     assert(math.abs(result.featured-roll.speciesChance(pool,featured,zone))<1e-10)
+    return result
+end
+local function odds(pool,featured,zone,prism)
+    local result=singleOdds(pool,featured,zone,prism)
+    if variants[pool] then
+        local id=variants[pool][1]
+        local large=singleOdds(C.eggPool(id,3),featured,zone,prism)
+        assert(large.rate>result.rate and large.featured>result.featured)
+        local weight=C.sizesFor(id)[3][2]/100
+        for key,value in result do result[key]=value+(large[key]-value)*weight end
+    end
     return result
 end
 local function featuredSpecies(z)
@@ -443,7 +468,7 @@ for zone,z in C.Zones do
         table.insert(incomeByEgg,report)
         local hits,count=0,512
         for n=1,count do
-            local pet=roll.draw(dice,id,0,C.eggSize(dice:NextInteger(1,100)))
+            local pet=roll.draw(dice,id,0,C.eggSize(dice:NextInteger(1,100),id))
             if pet[1]==featured and pet[2]~=1 and C.sizeRank(pet[3])>=2 then hits+=1 end
         end
         local expected=count*target.combo
@@ -466,7 +491,7 @@ for player=1,projection.players do
     local function fill(list,count)
         for n=1,count do
             local z=C.Zones[(n+player-2)%#C.Zones+1]
-            local pet=roll.draw(dice,z.nodes[1],0,C.eggSize(dice:NextInteger(1,100)))
+            local pet=roll.draw(dice,z.nodes[1],0,C.eggSize(dice:NextInteger(1,100),z.nodes[1]))
             list[n]=pet
             d.Found[tostring(pet[1])]=true
         end

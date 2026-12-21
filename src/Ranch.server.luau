@@ -16,11 +16,23 @@ local function seed(m)
     rolls[m]=luck
     m:SetAttribute("LuckBoost",luck>=25 and luck or nil)
 end
+-- Rotate the first design on each server so the odd Oasis slot is unbiased.
+local oasis=C.Biomes.valley
+local first=random:NextInteger(1,#oasis.nodes)
 for _,m in W.Fossils:GetChildren() do
-    -- Compatibility with older local scenes that still contain the retired jackpot site.
-    if m:GetAttribute("Kind")==24 then
-        local zone=m:GetAttribute("Zone")
-        local normal=S.fossil(C.Zones[zone].nodes[1],m:GetPivot().Position,zone)
+    local zone=m:GetAttribute("Zone")
+    local kind=m:GetAttribute("Kind")
+    local replacement
+    if C.Zones[zone]==oasis then
+        replacement=oasis.nodes[first]
+        first=first%#oasis.nodes+1
+    elseif kind==24 then
+        -- Compatibility with older local scenes that still contain the retired jackpot site.
+        replacement=C.Zones[zone].nodes[1]
+    end
+    if replacement and replacement~=kind then
+        local normal=S.fossil(replacement,m:GetPivot().Position,zone)
+        normal:SetAttribute("Starter",m:GetAttribute("Starter"))
         m:Destroy()
         m=normal
         m.Parent=W.Fossils

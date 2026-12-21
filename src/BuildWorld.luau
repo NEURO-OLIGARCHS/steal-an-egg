@@ -482,6 +482,7 @@ local function landscape(zone,def,area)
     end
     local groundFinish=({plush="Fabric",marble="Marble",factory="Metal",frost="Snow"})[theme] or "SmoothPlastic"
     local groundA,groundB=jungle and "9cea52" or pal[1],jungle and "88df4e" or pal[2]
+    if theme=="valley" then groundA,groundB,bank="ffcf77","ffc568","fff1be" end
     if theme=="neon" then groundA,groundB="14132b","1b1935" end
     if theme=="cursed" then groundA,groundB="29243c","34314a" end
     local function floorColor(i,col) return (math.ceil(i/2)+col)%2==0 and groundA or groundB end
@@ -489,7 +490,11 @@ local function landscape(zone,def,area)
     local radius=theme=="neon" and 1.15 or theme=="cursed" and 3.5 or machine and 4 or 6
     local function course(i)
         local t=math.min(1,(i-1)/4,(#bends-i)/4)
-        return math.round(bend(i)*t),5+(radius-5)*t
+        local width=5+(radius-5)*t
+        if theme=="valley" then
+            width+=math.max(0,6-math.abs(i-8)*1.6,5-math.abs(i-21)*1.25)
+        end
+        return math.round(bend(i)*t),width
     end
     for i=1,#bends do
         local x,r=course(i)
@@ -498,6 +503,7 @@ local function landscape(zone,def,area)
         local neighbor=i==1 and C.Zones[zone-1] or i==#bends and C.Zones[zone+1]
         local colors=neighbor and landscapes[neighbor.theme]
         local function reach(name,cx,width,color,material,index)
+            if theme=="valley" and colors and index==2 then color=landscapes.valley[2] end
             local sections=colors and 4 or 1
             local dz=row/sections
             for n=1,sections do
@@ -535,7 +541,7 @@ local function landscape(zone,def,area)
                 for k=1,4 do
                     local width=k==4 and 17 or 16
                     solid("Tile",sign*(23+16*(k-1)+width/2),-1,z+row/2,width,2,row*2,
-                        k==4 and (jungle and "67c73c" or pal[1]) or floorColor(i,col+k),groundFinish)
+                        k==4 and theme~="valley" and (jungle and "67c73c" or pal[1]) or floorColor(i,col+k),groundFinish)
                 end
             end
         end
@@ -556,6 +562,250 @@ local function landscape(zone,def,area)
             box("Lotus",x,.44,z,.69,.65,.69,"ff86cd")
             box("Lotus",x,.82,z,.36,.25,.36,"fff195")
         end
+    end
+
+    if theme=="valley" then
+        -- Keep the original invisible path and boundary colliders. All dressing is static.
+        local function mesh(name,x,y,z,height,color)
+            local m=lib[name]:Clone()
+            m:ScaleTo(m:GetScale()*height/m:GetExtentsSize().Y)
+            m:PivotTo(rot(0,range(-3,3),0))
+            local cf,size=m:GetBoundingBox()
+            m:PivotTo(m:GetPivot()+(V(x,y+size.Y/2,top+z)-cf.Position))
+            for _,p in m:GetDescendants() do
+                if p:IsA("BasePart") then
+                    p.Anchored=true
+                    p.CanCollide=false
+                    p.CanQuery=false
+                    p.CanTouch=false
+                    p.CastShadow=false
+                    if name~="Palm_1" or p.Color.G>p.Color.R then p.Color=hex(color) end
+                end
+            end
+            m.Parent=art
+        end
+        local function cactus(x,z,s)
+            local base=CF(x,0,z)*rot(0,range(.45,1.3),0)
+            local function pad(dx,y,h,w,angle,color)
+                oval("Prickly pear",base*CF(dx*s,y*s,0)*rot(0,0,angle),V(w,h,w*.79)*s,color)
+            end
+            pad(0,3,7,3.8,0,"22ad77")
+            pad(-2,5,4.6,2.6,.57,"60d74c")
+            pad(1.7,7,5.6,3,-.48,"91e83b")
+            for k=-1,1 do
+                pad(2.6+k*.78,9.8,2,1.24,-k*.68,k==0 and "ffb516" or "ff2872")
+            end
+        end
+        local function shrine(side,z,h)
+            local root=CF(side*80,0,z)*rot(0,-side*math.pi/2,0)
+            local function stone(name,x,y,d,w,a,b,c,angle)
+                part(name,V(w,a,b),root*CF(x,y,d)*rot(0,0,angle or 0),c)
+            end
+            for _,k in {-1,1} do
+                stone("Plinth",k*10,2,0,8,4,9,"e49042")
+                stone("Pillar",k*10,h/2,0,5,h,6,"ffe2a0")
+                stone("Faience",k*10,h-4,0,5.4,2,6.4,"008c99")
+                stone("Capital",k*10,h-1,0,7,4,8,"ffb731")
+                stone("Corbel",k*6,h-2,0,4,9,5,"ffcf79",k*-.76)
+            end
+            stone("Lintel",0,h+2,0,30,4,8,"ffdc90")
+            stone("Frieze",0,h+5,0,32,2,9,"0e999c")
+            stone("Cornice",0,h+7,0,34,2,10,"ffba39")
+            stone("Sun",0,h+4,5,9,9,2,"ff980f",math.pi/4)
+            stone("Heart",0,h+4,6.2,5.8,5.8,1,"23f0da",math.pi/4)
+            stone("Spring",0,h/2,0,12,h,3,flow)
+            stone("Silk",-3,h*.48,1.6,2,h*.96,.35,"72ffff")
+            stone("Basin",0,.125,5,17,.25,13,water)
+            for k=-2,2 do
+                oval("Spray",root*CF(k*2.7,.5,2.5),V(4,range(2,5),4),foam)
+            end
+        end
+        for _,side in {-1,1} do
+            local heights=side<0 and {26,48,64,39,33,57,76,31} or {43,30,37,72,56,32,46,54}
+            for i,peak in heights do
+                local z=(.5-i)*step
+                art=assembly(scenery,(side<0 and "West" or "East")..i)
+                local h=math.floor(peak*.38)
+                local wall=solid("Bedrock",side*99,23,z,22,50,step,"d87742")
+                local face=Instance.new("BlockMesh",wall)
+                face.Scale=V(1,(h+2)/50,1)
+                face.Offset=V(0,(h-48)*.5,0)
+                local function mesa(x,dz,w,d,a,angle,c)
+                    local cf=CF(side*x,0,z+dz)*rot(0,angle,0)
+                    part("Sandstone",V(w,a,d),cf*CF(0,a/2,0),c)
+                    part("Ochre",V(w+.6,2.3,d+.6),cf*CF(0,a-4,0),"ef9049")
+                    part("Sunlit ledge",V(w+2,2.6,d+2),cf*CF(0,a,0),"ffc36a")
+                end
+                mesa(111,0,range(30,40),(i==1 or i==8) and step-8 or step+1,peak,range(-.16,.16),i%2==0 and "c75538" or "df6939")
+                mesa(92,range(-3,3),range(15,21),step*.89,h,range(-.28,.28),"ec8747")
+                if peak>50 then
+                    mesa(97,-6,14,16,peak*.72,.31,"ee7843")
+                    mesh("Palm_1",side*110,peak+1,z,range(18,30),"91e92f")
+                end
+                if i%3~=1 then
+                    local stone=lib["Rock 1"]:Clone()
+                    local p=stone:FindFirstChildWhichIsA("MeshPart")
+                    p.Size=V(16,h+9,13)
+                    p.CFrame=CF(side*88,h*.42,top+z+5)*rot(.14,i,-side*.11)
+                    p.Color=hex("f8984e")
+                    p.Anchored=true
+                    p.CanCollide=false
+                    p.CanTouch=false
+                    p.CanQuery=false
+                    p.CastShadow=false
+                    stone.Parent=art
+                end
+                local gate=side<0 and i==5 or side>0 and i==3
+                if gate then
+                    shrine(side,z,side<0 and 29 or 21)
+                elseif (i+side)%3==0 then
+                    for k=1,2 do
+                        local a=k==1 and 16 or 7
+                        box("Broken column",side*74,a/2,z+k*9-13,5,a,5,"ffdc91")
+                        box("Band",side*74,a-1,z+k*9-13,5.6,1.5,5.6,"1fa198")
+                    end
+                else
+                    mesh("Palm_1",side*range(68,76),-.35,z,range(26,39),i%2==0 and "5ee438" or "22cc79")
+                    if peak<55 then mesh("Palm_1",side*79,-.3,z-7,17,"a1ed28") end
+                end
+                local verge=side*range(64,71)
+                if gate or peak>43 then
+                    mesh("Palm_1",verge,-.35,z+(gate and -11 or 9),range(19,28),"6eef32")
+                    mesh("Low Poly bush",verge,-.7,z+(gate and -10 or 8),6,"22b45d")
+                end
+                if not gate then
+                    mesh("Rock 1",side*85,-3,z-5,range(10,17),"db693c")
+                    mesh("Low Poly bush",side*79,-1,z-6,7,"28bd69")
+                end
+                local x=side*range(55,64)
+                local dz=z+range(-8,8)
+                if gate then dz=z+11 end
+                if (i+side*2)%3~=0 then cactus(x,dz,range(.9,1.48)) end
+                mesh("Rock 1",x+side*6,-1,dz+2,range(4,8),"f0974f")
+                mesh("Low Poly bush",x+side*3,-.4,dz-2,range(3,6),"65d930")
+                mesh("Grass",x-side*3,-.2,dz+2,range(2,4),"b3e934")
+            end
+        end
+        -- Dress the existing banks in place. Keep all terrain and river instances intact.
+        local function dressOasis()
+            seed=Random.new(572)
+            local function move(m,x,y,z,height,tilt)
+                m:ScaleTo(m:GetScale()*height/m:GetExtentsSize().Y)
+                m:PivotTo(rot(0,x*.74,tilt or 0))
+                local pivot,size=m:GetBoundingBox()
+                m:PivotTo(m:GetPivot()+(V(x,y+size.Y/2,top+z)-pivot.Position))
+            end
+            local function relocate(group,name,index,x,y,z,height,tilt)
+                local matches={}
+                for _,obj in group:GetChildren() do
+                    if obj.Name==name and obj:GetPivot().Position.Y<45 then table.insert(matches,obj) end
+                end
+                table.sort(matches,function(a,b) return a:GetExtentsSize().Y>b:GetExtentsSize().Y end)
+                move(matches[index],x,y,z,height,tilt)
+            end
+            local w,e=scenery.West5,scenery.East3
+            -- A terraced spring replaces the western duplicate of the sun gate.
+            art=w
+            for _,p in w:GetChildren() do
+                if table.find({"Sun","Heart","Frieze","Cornice","Lintel","Pillar","Faience","Corbel","Capital","Plinth"},p.Name) then
+                    p:Destroy()
+                end
+            end
+            local z=-step*4.5
+            w.Spring.Size=V(3,24,12)
+            w.Silk.Size=V(.35,21,2)
+            box("Spillway",-86,22,z,11,4,16,"ec8747")
+            box("Crest",-84.5,24,z,12,.54,12,foam)
+            for _,spec in {{-84,0,9,24},{-82,-2,-10,21},{-76,-2,10,14},{-71,-1,-8,8}} do
+                mesh("Rock 1",spec[1],spec[2],z+spec[3],spec[4],"d87742")
+            end
+            for _,spec in {{-83,22,6,6},{-80,18,-9,5},{-74,10,10,6},{-70,-1,-7,7}} do
+                mesh("Low Poly bush",spec[1],spec[2],z+spec[3],spec[4],"22b45d")
+            end
+            w.Spring.CFrame=CF(-76,12,top+z)
+            w.Silk.CFrame=CF(-74.4,10.5,top+z-3)
+            w.Crest.Size=V(16,.54,12)
+            w.Crest.Position=V(-82,24,top+z)
+            w.Basin.Size=V(19,.25,17)
+            w.Basin.CFrame=CF(-72,.125,top+z)
+            for _,p in w:GetChildren() do
+                if p.Name=="Spray" then p.CFrame+=V(5,0,0) end
+            end
+            box("Terrace",-76,5,z,10,10,14,"d87742")
+            box("Lip",-74,10,z,9.5,.65,13,foam)
+            box("Cascade",-70,5,z,1.6,10,12,flow)
+            box("Veil",-69,4.6,z+3,.5,9.2,3,water)
+            box("Veil",-69.1,4.9,z-2,.4,9.8,1,foam)
+            for k=-2,2 do
+                oval("Mist",CF(-68,1,z+k*2.7),V(4,3.8-k%2,4),foam)
+            end
+            local ivy=R.OreVisuals.JadeBloom.Ivy
+            for _,spec in {{-76,20,7,9},{-75,17,-8,6},{-74,11,9,7}} do
+                local vine=ivy:Clone()
+                move(vine,spec[1],spec[2]-spec[4],z+spec[3],spec[4])
+                vine.Parent=w
+            end
+            -- Group trees into groves and leave stretches of exposed stone.
+            relocate(scenery.East1,"Palm_1",1,68,-1,-17,35,.23)
+            relocate(scenery.East1,"Palm_1",2,76,-.7,-10,12,-.1)
+            relocate(scenery.East4,"Palm_1",2,64,-.8,-84,16,-.18)
+            relocate(scenery.East4,"Palm_1",1,72,-1,-82,33,.25)
+            relocate(scenery.West2,"Palm_1",1,-73,-1,-43,36,-.19)
+            relocate(scenery.West2,"Palm_1",3,-65,-.4,-28,13,.1)
+            relocate(scenery.West3,"Palm_1",1,-78,-1,-57,20,.17)
+            relocate(scenery.West6,"Palm_1",1,-72,-1,-134,32,-.27)
+            relocate(scenery.East7,"Palm_1",1,77,-1,-174,28,.32)
+            relocate(scenery.East7,"Palm_1",2,65,-.6,-168,14,-.12)
+            relocate(scenery.East6,"Palm_1",1,81,-.6,-143,21,-.12)
+            relocate(scenery.East6,"Palm_1",2,59,-.3,-151,10,.07)
+            for _,group in {scenery.East2,scenery.West6,scenery.East8} do
+                for _,p in group:GetChildren() do
+                    if p.Name=="Prickly pear" then p:Destroy() end
+                end
+            end
+            art=scenery.West3
+            cactus(-64,-56,.57)
+            art=scenery.East6
+            cactus(56,-135,.61)
+            cactus(65,-144,1.56)
+            for _,group in {scenery.East4,scenery.West6,scenery.West7} do
+                for _,p in group:GetChildren() do
+                    if p.Name=="Palm_1" and p:GetPivot().Position.Y>45 then p:Destroy() end
+                end
+            end
+            -- Fallen colonnade, leaning relics and a single sun needle.
+            for _,spec in {{scenery.East2,1.49,2.1},{scenery.West1,-.28,7},{scenery.West4,-1.38,3},
+                    {scenery.East5,.18,7.2},{scenery.West7,.74,5},{scenery.East8,-1.52,2}} do
+                local group,angle,height=unpack(spec)
+                for _,p in group:GetChildren() do
+                    if p.Name=="Broken column" or p.Name=="Band" then
+                        local high=p.Position.Y>7
+                        if high then
+                            local at=CF(p.Position.X,height,p.Position.Z)*rot(0,angle*.47,angle)
+                            p.CFrame=at*CF(0,p.Name=="Band" and 7 or 0,0)
+                        elseif group==scenery.East2 or group==scenery.West7 then
+                            p:Destroy()
+                        end
+                    end
+                end
+            end
+            art=scenery.East5
+            local at=CF(79,0,-103)*rot(0,.35,0)
+            for _,q in {{2,4,10,"d87742"},{5,2,8,"ffb731"},{15,18,6,"ffe2a0"},{25,2,6.4,"008c99"},{27,2,5,"ffb731"}} do
+                part("Sun needle",V(q[3],q[2],q[3]),at*CF(0,q[1],0),q[4])
+            end
+            part("Sunstone",V(4,4,4),at*CF(0,30,0)*rot(.62,0,.785),"23f0da")
+            art=e
+            for _,side in {-1,1} do
+                for j=1,3 do
+                    local h=({6,9,4})[j]
+                    box("Temple silk",75,23-h/2,-step*2.5+side*(11+j),.4,h,.96,"008c99")
+                    box("Gold fringe",75,23-h,-step*2.5+side*(11+j),.5,.7,1,"ffb731")
+                end
+            end
+        end
+        dressOasis()
+        return
     end
 
     local function tree(x,y,z,s,yaw)
@@ -620,17 +870,6 @@ local function landscape(zone,def,area)
         end
         if jungle then
             tree(x,y,z,s,range(-.5,.5))
-        elseif theme=="valley" then
-            local cap=variant and "ff478c" or "bb52ff"
-            disc("Stem",5,2.1,10,"ffefd4")
-            disc("Gills",9.6,6.6,1.3,"ffe4ac")
-            disc("Cap",11,7.3,1.9,cap)
-            puff(0,11.8,0,13.3,9,13.3,cap)
-            for k=1,5 do
-                local t=k*math.pi*.4
-                puff(4.5*math.sin(t),14.7,4.5*math.cos(t),2.3,1.5,2.3,"fff5da")
-            end
-            puff(0,16.05,0,3.8,1,3.8,"fff7ec")
         elseif theme=="plush" then
             disc("Spool",4.7,1.28,9.5,"ffa777","Wood")
             for k=1,5 do
@@ -791,7 +1030,7 @@ local function landscape(zone,def,area)
                     box(name,side*x,y,z+dz,w,height,d,color,surface)
                 end
                 local focus=i==3 or i==6
-                if jungle or theme=="valley" then
+                if jungle then
                     mass("Outcrop",96,back*.36,0,31,back*.72,step-.4,ridge)
                     if focus or i==1 or (jungle and i==8) then
                         accent(side*95,back*.72,z,focus and 2.6 or 1.65,i==3)
@@ -938,7 +1177,7 @@ local function landscape(zone,def,area)
                 for k=-1,1 do
                     local col=k==0 and pal[7] or turf
                     local ht=k==0 and 4 or 2.4
-                    if theme=="plush" or theme=="valley" then
+                    if theme=="plush" then
                         oval("Candy",base*CF(1.7*k,ht*.31,k),V(2.6,ht,2.6),k==0 and foam or pal[7])
                     elseif machine then
                         part("Relay",V(1.7,ht,1.7),base*CF(k*1.92,ht*.5,0),rock,"Metal")

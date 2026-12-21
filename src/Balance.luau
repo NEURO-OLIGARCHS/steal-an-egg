@@ -25,14 +25,23 @@ C.EggSizes={
     {"Normal",60,1,1,100},
     {"Large",15,1.5,2.5,200},
 }
-function C.eggHP(rock,eggSize) return N.scale(C.Rocks[rock][3],C.EggSizes[eggSize or 2][5],100) end
+function C.sizesFor(id)
+    return id and C.Rocks[id].sizes or C.EggSizes
+end
+function C.eggHP(id,eggSize)
+    return N.scale(C.Rocks[id][3],C.sizesFor(id)[eggSize or 2][5],100)
+end
+function C.eggPool(id,size)
+    local rock=C.Rocks[id]
+    return size==3 and rock.largePool or rock[5]
+end
 -- World pets are drawn this much taller (approved 2026-12-19); ranch spacing follows it.
 C.PetScale=1.5
 local total=0
 for _,egg in C.EggSizes do total+=egg[2] end
 assert(total==100,"Invalid egg weights")
-function C.eggSize(n)
-    for i,egg in C.EggSizes do
+function C.eggSize(n,id)
+    for i,egg in C.sizesFor(id) do
         n-=egg[2]
         if n<=0 then return i end
     end
@@ -135,7 +144,7 @@ function C.spawnRate(zone,hatch)
     local drill=C.Economy[rank].damage
     local mining=0
     for _,id in z.nodes do
-        for size,shell in C.EggSizes do
+        for size,shell in C.sizesFor(id) do
             local hits=math.ceil(N.ratio(C.eggHP(id,size),drill)-1e-5)
             mining+=math.max(0,hits-1)*C.Tick*shell[2]/100/#z.nodes
         end
@@ -296,9 +305,9 @@ local loot={
     [1]={[15]=25,[82]=75},
     [2]={[15]=30,[16]=0.01,[42]=26.25,[45]=20.99,[82]=10,[83]=8.75,[43]=4},
     [3]={[16]=0.15,[15]=5,[43]=35,[44]=0.6,[42]=59.25},
-    [4]={[17]=48.4,[46]=45,[84]=6.6},
+    [4]={[17]=39.7,[46]=22,[84]=6,[47]=23,[48]=5,[49]=4.264,[85]=.032,[18]=.004},
     [5]={[17]=37,[18]=0.005,[47]=37,[48]=22.995,[49]=3},
-    [6]={[18]=0.05,[17]=19.95,[47]=55,[49]=24.7,[85]=0.3},
+    [6]={[17]=44.7,[46]=17,[47]=28,[48]=6,[49]=4.264,[85]=.032,[18]=.004},
     [7]={[19]=41.25,[50]=30,[51]=15,[86]=13.75},
     [8]={[20]=1,[19]=46.25,[52]=24,[53]=7,[51]=13.75,[87]=8},
     [9]={[21]=29,[22]=0.4,[38]=26,[39]=22,[40]=4,[41]=1.6,[88]=9,[89]=8},
@@ -423,8 +432,25 @@ for zone,z in C.Zones do
             assert(math.abs(total-100)<1e-8,"Invalid pool "..f[1])
             C.PoolWeights[pool]=weights
         end
-        C.Rocks[f[1]]={f[2],f[3],hp,f[5],pool,z.color,zone}
-        table.insert(z.nodes,f[1])
+        local rock={f[2],f[3],hp,f[5],pool,f.tint or z.color,zone}
+        C.Rocks[f[1]]=rock
+        if not f.archived then
+            table.insert(z.nodes,f[1])
+            rock.sizes=z.eggSizes
+            if z.normalHP then rock[3]=N.read(z.normalHP) end
+        end
+        if f.large then
+            local large,total={},0
+            assert(#f.large==#pool)
+            for i,id in pool do
+                assert(f.large[i]>0)
+                large[id]=f.large[i]
+                total+=f.large[i]
+            end
+            assert(math.abs(total-100)<1e-8,"Invalid Large pool "..f[1])
+            rock.largePool=table.clone(pool)
+            C.PoolWeights[rock.largePool]=large
+        end
     end
     -- Spread the original reward range over the local tiers, including new intermediate rarities.
     local base,top=#C.Tiers,1

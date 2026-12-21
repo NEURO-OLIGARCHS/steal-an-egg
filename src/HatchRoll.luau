@@ -98,8 +98,8 @@ local function sizeRowsFor(zone)
     end
     return sizeRows[zone]
 end
-function Roll.size(rng,luck,eggSize,zone)
-    local factor=C.EggSizes[eggSize or 2][4]
+function Roll.size(rng,luck,eggSize,zone,id)
+    local factor=C.sizesFor(id)[eggSize or 2][4]
     local k=math.max(1,factor)+factor*(luck^C.SizeExponent-1)
     return tilted(rng,sizeRowsFor(zone),k)
 end
@@ -126,10 +126,11 @@ function Roll.draw(rng,id,prism,eggSize,fixedLuck)
     local rock=C.Rocks[id]
     local zone=rock[7] or 1
     local luck=fixedLuck and math.clamp(fixedLuck,1,C.MaxLuck) or Roll.luck(rng,zone)
-    local species=Roll.species(rng,rock[5],luck)
+    local pool=C.eggPool(id,eggSize)
+    local species=Roll.species(rng,pool,luck)
     local variant=Roll.mutation(rng,luck,prism)
-    local size=Roll.size(rng,luck,eggSize,zone)
+    local size=Roll.size(rng,luck,eggSize,zone,id)
     -- Save the pre-hatch species chance for this egg. Older specimens have no provenance.
-    return {species,variant,size,false,rock.event or "",false,false,Roll.speciesChance(rock[5],species,zone)},luck
+    return {species,variant,size,false,rock.event or "",false,false,Roll.speciesChance(pool,species,zone)},luck
 end
 return Roll

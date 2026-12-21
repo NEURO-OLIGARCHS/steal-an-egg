@@ -46,6 +46,9 @@ local function bake(group)
     return {part=part,center=center,mesh=mesh}
 end
 
+-- Also used by the two client-only Oasis shells.
+ToolMesh.bake=bake
+
 function ToolMesh.warm(key)
     local entry=cache[key]
     if entry then

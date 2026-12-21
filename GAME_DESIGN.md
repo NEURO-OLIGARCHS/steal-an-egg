@@ -29,7 +29,7 @@ Each guardian prioritizes the nearest active carrier from its zone. Idle → Ale
 | Biome | Base income per animal | Recommended speed | Base walk | Base guardian speed | Reach | Recovery |
 | --- | --- | --- | --- | --- | --- | --- |
 | Primal Jungle | $2–150/s | 5 | 23.90 | 17.14 | 5.2 | 3.60 s |
-| Freak Valley | $70–2.5K/s | 30 | 30.36 | 28.92 | 5.45 | 3.38 s |
+| Oasis | $70–2.5K/s | 30 | 30.36 | 28.92 | 5.45 | 3.38 s |
 | Plush World | $1.65K–18.5K/s | 1K | 42.22 | 40.21 | 5.7 | 3.16 s |
 | Cursed Lands | $14K–55K/s | 33K | 53.63 | 51.08 | 5.95 | 2.94 s |
 | Monster Factory | $65K–260K/s | 5.2M | 70.11 | 66.77 | 6.2 | 2.72 s |
@@ -42,6 +42,8 @@ Each guardian prioritizes the nearest active carrier from its zone. Idle → Ale
 
 The table uses base speeds. The server multiplies player WalkSpeed by 220/168 beyond the red line and restores base speed on the plaza. Guardian steering, acceleration, lead and return use the original course units, mapping longitudinal movement back into world space. Capture reach stays in physical studs. Only the current target hears the chase loop.
 
+Oasis uses a separate roll for its two equally likely designs. Normal has 85% probability, 1,250 HP and size factor ×0.75. Large has 15% probability, 1,950 HP and size factor ×2 with a higher-tier loot pool. Other biomes retain the defaults below.
+
 | Egg | Spawn | Scale | Size-roll luck factor |
 | --- | --- | --- | --- |
 | Small | 25% | 0.7 | ×0.5 |
@@ -52,7 +54,7 @@ Persistent sizes include Normal 1.0 (100% income), Big 1.6 (153%), Large 2.6 (19
 
 ### Economy tuning
 
-Balance sets per-species income, deposit weights, claim bases, drill and mill ranks, Trails and ranch prices. Both claim amounts increase geometrically between the lowest and highest rarity in each biome. The local maximum pays ×16 in Jungle, ×32 in Valley, ×4 in Vault and ×2 elsewhere. Claims fund early purchases and reduce training time. Trails multiply the current mill gain. Mill 9 with Trail 5 gives 7.5M Speed/s, or 4.5B in ten minutes online.
+Balance sets per-species income, deposit weights, claim bases, drill and mill ranks, Trails and ranch prices. Both claim amounts increase geometrically between the lowest and highest rarity in each biome. The local maximum pays ×16 in Jungle, ×32 in Oasis, ×4 in Vault and ×2 elsewhere. Claims fund early purchases and reduce training time. Trails multiply the current mill gain. Mill 9 with Trail 5 gives 7.5M Speed/s, or 4.5B in ten minutes online.
 
 Natural luck runs from ×1.00 to ×500.00. The server draws an integer ticket from one million. For biome b, let g = 1 + 0.28 × (b − 1)/(b + 10) and r be natural replacements per minute. Each row gives the cumulative number of tickets at or above the threshold, rounded to the nearest integer.
 

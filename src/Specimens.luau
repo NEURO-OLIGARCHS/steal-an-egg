@@ -80,9 +80,10 @@ function S.particles(part,tint,rate)
 end
 local eggRandom=Random.new()
 function S.prepareEgg(m)
-    local rock=C.Rocks[m:GetAttribute("Kind")]
-    local eggSize=C.eggSize(eggRandom:NextInteger(1,100))
-    local egg=C.EggSizes[eggSize]
+    local id=m:GetAttribute("Kind")
+    local rock=C.Rocks[id]
+    local eggSize=C.eggSize(eggRandom:NextInteger(1,100),id)
+    local egg=C.sizesFor(id)[eggSize]
     m:SetAttribute("EggSize",eggSize)
     m:SetAttribute("HP",C.eggHP(m:GetAttribute("Kind"),eggSize))
     m:ScaleTo(egg[3])

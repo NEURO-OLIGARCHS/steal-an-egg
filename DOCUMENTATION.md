@@ -73,7 +73,7 @@ Biomes are data modules in `ReplicatedStorage.Content.Biomes`, sorted by `order`
 | # | Biome (id) | Recommended Speed | Base walk at target | Guardian | Base guardian speed | Reach | Recovery | Species |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Primal Jungle (jungle) | 5 | 23.90 | Crownfang (original rig) | 17.14 | 5.20 | 3.60 s | Fluffkit, Dewdrop, Pinecrest, Canopy Mask, Mossbun, Sunscale, Vineclaw, Emberjaw |
-| 2 | Freak Valley (valley) | 30 | 30.36 | Grand Morel (original rig) | 28.92 | 5.45 | 3.38 s | Pompom, Sporechick, Jellyblink, Capcub, Sugarwing, Bramblefang, Gigglehorn, Grumble |
+| 2 | Oasis (valley) | 30 | 30.36 | Grand Morel (original rig) | 28.92 | 5.45 | 3.38 s | Pompom, Sporechick, Jellyblink, Capcub, Sugarwing, Bramblefang, Gigglehorn, Grumble |
 | 3 | Plush World (plush) | 1K | 42.22 | Marshmallow (Buttonberry) | 40.21 | 5.70 | 3.16 s | Pillowbun, Stitchpaw, Snowplush, Buttonbeak, Patchstripe, Yarnbear, Starstitch, Buttonberry |
 | 4 | Cursed Lands (cursed) | 33K | 53.63 | Hollow King (CountPeep) | 51.08 | 5.95 | 2.94 s | Moonpurr, Hexkit, Wickwing, Veiltail, Gloomhorn, Void Warden, Brine Hex, Void Drake |
 | 5 | Monster Factory (factory) | 5.2M | 70.11 | Longspring (Ticktock) | 66.77 | 6.20 | 2.72 s | Cogpup, Ticktock, Visorclaw, Rivet Rex, Pistonhog, Kilnheart, Pressmaster, Servo |
@@ -91,7 +91,7 @@ Guardian top speed follows the recommended walk speed with a lead of 3.5 studs/s
 | Biome | Look and atmosphere | Signature scenery |
 | --- | --- | --- |
 | Primal Jungle | Lime grass, amber earth, drifting pollen | Palms, fossil caves, stepped lagoon, rainbow and mirrored falls |
-| Freak Valley | Lilac slopes, pink spores | Giant mushrooms, orchid-colored outcrops and turquoise falls |
+| Oasis | Sandstone cliffs, golden sand | Palm groves, flowering cacti and turquoise temple springs |
 | Plush World | Pink felt and vanilla trim | Stitched flowers, quilted hills and a ribbon of pink fabric |
 | Cursed Lands | Indigo stone, lime spillways | Withered trees, rune arches, jagged spires and a luminous green stream |
 | Monster Factory | Gunmetal, orange sparks | Furnaces, cranes, brass gears and molten spillways |
@@ -146,14 +146,14 @@ Divine is red and Celestial blends blue and purple. Mythical and higher labels s
 | 43 | Sunscale | Primal Jungle | Rare | 3 | 15 | flap | Sunscale |
 | 44 | Vineclaw | Primal Jungle | Epic | 2 | 47 | stomp | Sproutback |
 | 16 | Emberjaw | Primal Jungle | Legendary | 3 | 150 | stomp | Emberjaw |
-| 17 | Pompom | Freak Valley | Common | 4 | 70 | wobble | Pompom |
-| 46 | Sporechick | Freak Valley | Common | 4 | 100 | wobble | Bellcap |
-| 47 | Jellyblink | Freak Valley | Uncommon | 5 | 150 | spring | Jellyblink |
-| 84 | Capcub | Freak Valley | Uncommon | 4 | 150 | hop | Capcub |
-| 48 | Sugarwing | Freak Valley | Rare | 5 | 180 | flutter | Honeybuzz |
-| 49 | Bramblefang | Freak Valley | Epic | 6 | 320 | hop | Pricklepop |
-| 85 | Gigglehorn | Freak Valley | Legendary | 6 | 895 | hop | Gigglehorn |
-| 18 | Grumble | Freak Valley | Mythical | 6 | 2,500 | grump | Grumble |
+| 17 | Pompom | Oasis | Common | 4 | 70 | wobble | Pompom |
+| 46 | Sporechick | Oasis | Common | 4 | 100 | wobble | Bellcap |
+| 47 | Jellyblink | Oasis | Uncommon | 5 | 150 | spring | Jellyblink |
+| 84 | Capcub | Oasis | Uncommon | 4 | 150 | hop | Capcub |
+| 48 | Sugarwing | Oasis | Rare | 5 | 180 | flutter | Honeybuzz |
+| 49 | Bramblefang | Oasis | Epic | 6 | 320 | hop | Pricklepop |
+| 85 | Gigglehorn | Oasis | Legendary | 6 | 895 | hop | Gigglehorn |
+| 18 | Grumble | Oasis | Mythical | 6 | 2,500 | grump | Grumble |
 | 19 | Pillowbun | Plush World | Rare | 7 | 1,650 | hop | Pillowbun |
 | 86 | Stitchpaw | Plush World | Rare | 7 | 1,650 | hop | Stitchpaw |
 | 50 | Snowplush | Plush World | Epic | 7 | 2,100 | hop | Thimblewool |
@@ -261,9 +261,9 @@ Each biome lists its deposits as `{id, title, rarity, rank, mineral, species, [h
 | 1 | Sunstone | Jungle | Common | 1 | 25 | Small Iron | Dewdrop 25%, Fluffkit 75% |
 | 2 | Fernheart | Jungle | Uncommon | 2 | 72 | Large Copper | Dewdrop 30%, Emberjaw 0.01%, Canopy Mask 26.25%, Pinecrest 20.99%, Fluffkit 10%, Mossbun 8.75%, Sunscale 4% |
 | 3 | Raptor | Jungle | Rare | 3 | 180 | Large Gold | Emberjaw 0.15%, Dewdrop 5%, Sunscale 35%, Vineclaw 0.6%, Canopy Mask 59.25% |
-| 4 | Sporecap | Valley | Uncommon | 4 | 375 | Large Copper | Pompom 48.4%, Sporechick 45%, Capcub 6.6% |
-| 5 | Giggle Geode | Valley | Rare | 5 | 1K | Large Gold | Pompom 37%, Grumble 0.005%, Jellyblink 37%, Sugarwing 22.995%, Bramblefang 3% |
-| 6 | Wyrmwood | Valley | Epic | 6 | 2.5K | LargeDiamond | Grumble 0.05%, Pompom 19.95%, Jellyblink 55%, Bramblefang 24.7%, Gigglehorn 0.3% |
+| 4 | Oasis | Oasis | Rare | 4 | 1,250 | Large Copper | Pompom 39.7%, Sporechick 22%, Capcub 6%, Jellyblink 23%, Sugarwing 5%, Bramblefang 4.264%, Gigglehorn 0.032%, Grumble 0.004% |
+| 5 | Giggle Geode (archived) | Oasis | Rare | 5 | 1K | Large Gold | Pompom 37%, Grumble 0.005%, Jellyblink 37%, Sugarwing 22.995%, Bramblefang 3% |
+| 6 | Scarab | Oasis | Rare | 6 | 1,250 | LargeDiamond | Pompom 44.7%, Sporechick 17%, Jellyblink 28%, Sugarwing 6%, Bramblefang 4.264%, Gigglehorn 0.032%, Grumble 0.004% |
 | 7 | Velvet | Plush | Rare | 7 | 6K | LargeDiamond | Pillowbun 41.25%, Snowplush 30%, Buttonbeak 15%, Stitchpaw 13.75% |
 | 8 | Button Bloom | Plush | Epic | 8 | 14K | Large Copper | Buttonberry 1%, Pillowbun 46.25%, Patchstripe 24%, Starstitch 7%, Buttonbeak 13.75%, Yarnbear 8% |
 | 9 | Witchglass | Cursed | Epic | 9 | 50K | LargeDiamond | Moonpurr 29%, Void Drake 0.4%, Wickwing 26%, Veiltail 22%, Void Warden 4%, Brine Hex 1.6%, Hexkit 9%, Gloomhorn 8% |
@@ -288,6 +288,13 @@ Deposit IDs are persistent and independent of drill ranks. Mythical deposits in 
 `EggArt` builds each deposit as a stepped, spotted egg inside translucent matte rock and mineral layers. Every biome has a five-color egg palette and every deposit ID has a decoration style: `ear`, `horn`, `spine`, `star`, `crown`, `gear`, `cap` and others. Branching fractures are projected onto the shell at 75%, 50% and 25% HP. A label shows the deposit name, rarity and an HP bar. At ×25 and above a rainbow aura identifies boosted eggs. Higher luck increases the radius and brightness of the flash, ring and sustained glow. Nearby spawns play a whoosh and a pluck.
 
 ### Egg sizes
+
+Oasis chooses between designs 4 and 6 equally. Its independent size roll gives Normal 85% (1,250 HP, scale 1, size luck ×0.75) and Large 15% (1,950 HP, scale 1.5, size luck ×2). ID 5 remains readable but is excluded from new sites. The table above lists Normal odds at ×1. Large uses the same species order with these base percentages.
+
+- Large Oasis: 16, 11, 7, 28, 20, 17.737, 0.21, 0.053.
+- Large Scarab: 20, 7, 35, 20, 17.737, 0.21, 0.053.
+
+The following defaults apply outside Oasis.
 
 When a deposit spawns, it rolls a physical egg size that also skews the hatched creature's size. Small, normal and large eggs use 60%, 100% and 200% of the listed base HP.
 
@@ -460,7 +467,7 @@ All currency, income, damage, HP and Speed values are nonnegative decimal string
 
 ### Rank progression and Index rewards
 
-Balance defines damage, HP, training, next drill price and current mill price by rank. Index claims use the stable key `<biomeId>_find<speciesId>`. A discovery pays once. Cash and Speed rise geometrically across local rarity ranks, with the percentage rounded to the nearest whole point. The highest rarity pays ×16 in Jungle, ×32 in Valley, ×4 in Vault and ×2 elsewhere. Jungle starts at $100 and 10 Speed, Valley at $1,500 and 50 Speed.
+Balance defines damage, HP, training, next drill price and current mill price by rank. Index claims use the stable key `<biomeId>_find<speciesId>`. A discovery pays once. Cash and Speed rise geometrically across local rarity ranks, with the percentage rounded to the nearest whole point. The highest rarity pays ×16 in Jungle, ×32 in Oasis, ×4 in Vault and ×2 elsewhere. Jungle starts at $100 and 10 Speed, Oasis at $1,500 and 50 Speed.
 
 ### Pacing check
 
