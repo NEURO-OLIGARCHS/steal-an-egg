@@ -258,9 +258,9 @@ Each biome lists its deposits as `{id, title, rarity, rank, mineral, species, [h
 
 | ID | Deposit | Biome | Rarity | Rank | HP | Mineral | Base weights at ×1 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Sunstone | Jungle | Common | 1 | 25 | Small Iron | Dewdrop 25%, Fluffkit 75% |
-| 2 | Fernheart | Jungle | Uncommon | 2 | 72 | Large Copper | Dewdrop 30%, Emberjaw 0.01%, Canopy Mask 26.25%, Pinecrest 20.99%, Fluffkit 10%, Mossbun 8.75%, Sunscale 4% |
-| 3 | Raptor | Jungle | Rare | 3 | 180 | Large Gold | Emberjaw 0.15%, Dewdrop 5%, Sunscale 35%, Vineclaw 0.6%, Canopy Mask 59.25% |
+| 1 | Ancient Jungle | Jungle | Common | 1 | 25 | Small Iron | Dewdrop 31%, Fluffkit 68%, Canopy Mask 0.4%, Pinecrest 0.3%, Mossbun 0.2%, Sunscale 0.099%, Emberjaw 0.0002%, Vineclaw 0.0008% |
+| 2 | Fernheart | Jungle | Uncommon | 2 | 154 | Large Copper | Dewdrop 11%, Emberjaw 0.07%, Canopy Mask 52%, Pinecrest 10%, Fluffkit 1%, Mossbun 6%, Sunscale 19.65%, Vineclaw 0.28% |
+| 3 | Raptor (archived) | Jungle | Rare | 3 | 180 | Large Gold | Emberjaw 0.15%, Dewdrop 5%, Sunscale 35%, Vineclaw 0.6%, Canopy Mask 59.25% |
 | 4 | Oasis | Oasis | Rare | 4 | 1,250 | Large Copper | Pompom 39.7%, Sporechick 22%, Capcub 6%, Jellyblink 23%, Sugarwing 5%, Bramblefang 4.264%, Gigglehorn 0.032%, Grumble 0.004% |
 | 5 | Giggle Geode (archived) | Oasis | Rare | 5 | 1K | Large Gold | Pompom 37%, Grumble 0.005%, Jellyblink 37%, Sugarwing 22.995%, Bramblefang 3% |
 | 6 | Scarab | Oasis | Rare | 6 | 1,250 | LargeDiamond | Pompom 44.7%, Sporechick 17%, Jellyblink 28%, Sugarwing 6%, Bramblefang 4.264%, Gigglehorn 0.032%, Grumble 0.004% |
@@ -288,6 +288,8 @@ Deposit IDs are persistent and independent of drill ranks. Mythical deposits in 
 `EggArt` builds each deposit as a stepped, spotted egg inside translucent matte rock and mineral layers. Every biome has a five-color egg palette and every deposit ID has a decoration style: `ear`, `horn`, `spine`, `star`, `crown`, `gear`, `cap` and others. Branching fractures are projected onto the shell at 75%, 50% and 25% HP. A label shows the deposit name, rarity and an HP bar. At ×25 and above a rainbow aura identifies boosted eggs. Higher luck increases the radius and brightness of the flash, ring and sustained glow. Nearby spawns play a whoosh and a pluck.
 
 ### Egg sizes
+
+Jungle uses the Oasis size roll and multipliers below. The starter site uses Ancient Jungle. Large HP is 39 for Ancient Jungle and 240 for Fernheart. In the species order above, Large percentages are 22, 53, 16, 5, 2, 1.94, 0.015, 0.045 for Ancient Jungle and 4, 0.25, 32, 3, 2, 2, 56, 0.75 for Fernheart.
 
 Oasis chooses between designs 4 and 6 equally. Its independent size roll gives Normal 85% (1,250 HP, scale 1, size luck ×0.75) and Large 15% (1,950 HP, scale 1.5, size luck ×2). ID 5 remains readable but is excluded from new sites. The table above lists Normal odds at ×1. Large uses the same species order with these base percentages.
 

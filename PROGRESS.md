@@ -1,5 +1,15 @@
 # Progress
 
+## Shared egg workflow
+
+- Extracted shared presentation and built the Edit check, batch import, Play checks and fixed preview in tools/Eggs. Approved geometry and reward data retained.
+- Edit rejected a deliberately invalid pool on a clone. Verified fresh import on two isolated exports and unchanged detection on four. BalanceCheck passed. One Play session verified eight variants, 12,000 rolls and 1,200 simulated replacements. One verification capture per design. No new art approval or mobile FPS measurement. Play stopped and place saved locally.
+
+## Primal Jungle eggs — approved and integrated
+
+- Approved both designs in reviews/AncientJungle-Variants.jpg and reviews/Fernheart-Variants.jpg. Replaced the nine local Jungle sites in place. ID 3 remains registered. Added Large clearance, reservations during reveal and motion in FX Low.
+- Studio Play passed 6,000 rolls and 600 simulated replacements (minimum center spacing 24.09). All nine nearby shells moved with active sheen. Mean HP 97 vs 96.93, modeled income 7.95 vs 7.90. BalanceCheck passed with fresh module copies. Play stopped and saved locally. No publication.
+
 ## Oasis — approved designs and balance integrated
 
 - Developer approved the refined Oasis and Scarab variants and balance. Reviews: reviews/Oasis-Variants.jpg and reviews/Scarab-Variants.jpg. In-place scenery changes preserved the river, sky, path and collision.

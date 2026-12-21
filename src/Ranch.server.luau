@@ -18,19 +18,31 @@ local function seed(m)
 end
 -- Rotate the first design on each server so the odd Oasis slot is unbiased.
 local oasis=C.Biomes.valley
+local junglePoints={}
+local jungleSlot=random:NextInteger(1,2)
 local first=random:NextInteger(1,#oasis.nodes)
 for _,m in W.Fossils:GetChildren() do
     local zone=m:GetAttribute("Zone")
     local kind=m:GetAttribute("Kind")
     local replacement
-    if C.Zones[zone]==oasis then
+    if zone==1 then
+        local starter=m:GetAttribute("Starter")
+        local point=m:GetPivot().Position
+        if not S.clear(point,zone,junglePoints) then
+            point=assert(S.scatter(random,zone,junglePoints,starter),"No clear jungle site")
+            m:PivotTo(CF(point))
+        end
+        table.insert(junglePoints,point)
+        replacement=C.Zones[zone].nodes[starter and 1 or jungleSlot]
+        if not starter then jungleSlot=3-jungleSlot end
+    elseif C.Zones[zone]==oasis then
         replacement=oasis.nodes[first]
         first=first%#oasis.nodes+1
     elseif kind==24 then
         -- Compatibility with older local scenes that still contain the retired jackpot site.
         replacement=C.Zones[zone].nodes[1]
     end
-    if replacement and replacement~=kind then
+    if replacement and (zone==1 or replacement~=kind) then
         local normal=S.fossil(replacement,m:GetPivot().Position,zone)
         normal:SetAttribute("Starter",m:GetAttribute("Starter"))
         m:Destroy()
@@ -294,11 +306,13 @@ local function spawnAnimal(a,pos,zone,owner,finder,lock)
     return m
 end
 local refill=table.create(#C.Zones,0)
+local revealing={}
 local function occupiedSites(zone)
     local points={}
     for _,other in W.Fossils:GetChildren() do
         if other:GetAttribute("Zone")==zone then table.insert(points,other:GetPivot().Position) end
     end
+    if zone==1 then for _,pos in revealing do table.insert(points,pos) end end
     return points
 end
 local function valid(pos,zone)
@@ -357,7 +371,9 @@ local function mine(p,s,root,m)
     local duration,power,tint=C.reveal(a,luck)
     local deadlineAt=clock()+duration
     signal:FireAllClients("Hit",p,pos+V(0,2,0),id,hp,damage,crit,luck,duration,power,tint,echo,deadlineAt,a[3],a[2],C.Animals[a[1]][4],eggSize)
+    if zone==1 then revealing[m]=pos end
     task.delay(duration,function()
+        revealing[m]=nil
         spawnAnimal(a,pos,zone,nil,p,C.HatchLock)
     end)
     if C.Rocks[id].event or eventEgg then return end

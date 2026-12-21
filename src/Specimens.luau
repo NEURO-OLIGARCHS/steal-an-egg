@@ -153,6 +153,8 @@ function S.clear(pos,zone,points)
     if math.abs(pos.X)>43 or depth<(zone==1 and C.FirstDepth or 17*C.RouteScale) or depth>C.zoneDepth(zone)-15*C.RouteScale then return false end
     if routeDistance(pos-S.guardPost(zone))<16 then return false end
     for _,other in points do
+        -- Reserve both maximum footprints even before rolling sizes (includes moving ivy).
+        if zone==1 and ((pos-other)*V(1,0,1)).Magnitude<2*6.6*C.Biomes.jungle.eggSizes[3][3]+1 then return false end
         if routeDistance(pos-other)<C.FossilSpacing then return false end
     end
     return true

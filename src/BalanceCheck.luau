@@ -354,7 +354,9 @@ for id,rock in C.Rocks do
         variants[rock[5]]={id,2}
         variants[rock.largePool]={id,3}
         for ticket=1,100 do assert(C.eggSize(ticket,id)==(ticket<=85 and 2 or 3)) end
-        assert(C.eggHP(id,2)=="1250" and C.eggHP(id,3)=="1950")
+        local hp=({[1]={"25","39"},[2]={"154","240"},[4]={"1250","1950"},[6]={"1250","1950"}})[id]
+        assert(tonumber(C.eggHP(id,3))>tonumber(C.eggHP(id,2)))
+        if hp then assert(C.eggHP(id,2)==hp[1] and C.eggHP(id,3)==hp[2]) end
     end
 end
 local function conditional(pool,zone,prism,luck)

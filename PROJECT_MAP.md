@@ -16,8 +16,9 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ReplicatedStorage.Content.Rig, Rigs | Runtime for Blender-authored rigged creatures (CreaturePipeline/ output in Content.Rigs.<Name>): EditableMesh bake, Motor6D rig, clip player, FX. Crownfang (guardian 1) uses it; Motion drives it via Rig.update |
 | ReplicatedStorage.Interface, Motion | HUD, index, shops, upgrade SurfaceGuis, effects and grip/hatch animation |
 | ReplicatedStorage.HatchFX | Shared client textures, rare egg spawn and aura, rarity rays, rings, lift and landing dust |
-| ReplicatedStorage.Content.OasisEggs | Shared client templates for Oasis and Scarab. Preserve Oasis, OasisTail, Scarab and ScarabTail StringValues when syncing. Export tools/Oasis/Eggs.py to TEMP and split each compact JSON at character 160000. Play checks in tools/Oasis/DrillCheck.luau (server) and Preview.luau (client). |
-| ReplicatedStorage.OreVisuals | Client ore skins and HP-driven breakup for IDs 2, 4, 6, 10 and 17. Preserve the JadeBloom, CinderCrown and PolarisGeode model children when syncing the module. ServerStorage.OreConcepts holds the original studies. |
+| ReplicatedStorage.Content.EggVisuals | Egg design registry, shared mesh bake, rocks and aura masks. Workflow and Studio checks in tools/Eggs/README.md. |
+| Content.JungleEggs, OasisEggs | Biome decorations and approved StringValue exports. Preserve all children when syncing. Existing Blender scripts live in tools/Jungle and tools/Oasis. |
+| ReplicatedStorage.OreVisuals | Client ore skins and HP-driven breakup for IDs 1, 2, 4, 6, 10 and 17. Preserve the JadeBloom, CinderCrown and PolarisGeode model children when syncing the module. ServerStorage.OreConcepts holds the original studies. |
 | ReplicatedStorage.SakuraPractice | Local Sakura Oni plaza performance. Motion steps the four clips in Content.Rigs.SakuraOni through Rig.pose |
 | ReplicatedStorage.LocustVigil | Non-interactive Locust performance opposite Sakura Oni. Motion plays the four Content.Rigs.Locust clips with Rig.pose. Blender, GLB and the standalone viewer are in 3d_models/Locust |
 | ReplicatedStorage.UiKit | Shared UI style: candy surfaces with a bottom lip, navy pills, patterned fields, rarity shimmer, counting numbers |

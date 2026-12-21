@@ -6,30 +6,32 @@ local V,CF,A,H=Vector3.new,CFrame.new,CFrame.Angles,Color3.fromHex
 local sin,cos,pi=math.sin,math.cos,math.pi
 local mobile=game:GetService("UserInputService").TouchEnabled
 local Ore={}
-local names={[2]="JadeBloom",[10]="CinderCrown",[17]="PolarisGeode"}
+local names={[10]="CinderCrown",[17]="PolarisGeode"}
 local templates={}
 for id,name in names do templates[id]=script:WaitForChild(name) end
 local function smooth(x)
     x=math.clamp(x,0,1)
     return x*x*(3-2*x)
 end
-local desert={[4]="Oasis",[6]="Scarab"}
+local designs=require(R.Content.EggVisuals).designs
 local pending={}
 local busy=false
-function Ore.has(id) return templates[id]~=nil or desert[id]~=nil end
+function Ore.has(id) return templates[id]~=nil or designs[id]~=nil end
 
 -- Never yield in Motion's update loop. Retain the drillable server art if
 -- EditableMesh allocation fails, and avoid retrying every rendered frame.
 function Ore.ready(id)
     if templates[id] then return true end
-    if desert[id] and not busy and not pending[id] then
+    local design=designs[id]
+    if design and not busy and not pending[id] then
         pending[id]=true
         busy=true
         task.defer(function()
             local ok,result=pcall(function()
-                return require(R.Content.OasisEggs)(desert[id])
+                return require(R.Content[design.module])(design.name)
             end)
             busy=false
+            if not ok and id==2 then templates[id]=script.JadeBloom end
             if ok then templates[id]=result else warn("Egg mesh unavailable",id,result) end
         end)
     end
@@ -78,6 +80,7 @@ local function effects(s)
         table.insert(s.emitters,e)
         return e
     end
+    local style=s.design and s.design.particles
     for _,side in {-1,1} do
         if s.id==10 then
             local flame=add(V(2*side,1.62,.9)*k,"rbxasset://textures/particles/fire_main.dds",16,2.1*k,2.3*k,"ffdf54","ff3304")
@@ -86,17 +89,17 @@ local function effects(s)
             local sparks=add(V(2*side,1.7,1)*k,"rbxassetid://15153511168",10,.17*k,3*k,"fff9a4","ff5209")
             sparks.Acceleration=V(.65*side,1,0)
             sparks.Squash=NumberSequence.new(-.38)
-        elseif s.id==4 then
+        elseif style=="sand" then
             local sand=add(V(2.66*side,.94,2.22)*k,"rbxassetid://15153511168",5,.11*k,1.18*k,"ffe699","efa948")
             sand.Name="Sand"
             sand.LightEmission=.32
             sand.Lifetime=NumberRange.new(.85,1.45)
             sand.Acceleration=V(1.55,-.53,.1)*k
-        elseif s.id==6 then
+        elseif style=="gold" then
             local gold=add(V(2.35*side,1.15,.85)*k,"rbxassetid://14960943986",4,.43*k,2.5*k,"fff9b2","ffae30")
             gold.Lifetime=NumberRange.new(1.6,2.5)
             gold.RotSpeed=NumberRange.new(-95,95)
-        elseif s.id==2 then
+        elseif style=="pollen" then
             local pollen=add(V(2.4*side,1.38,1.2)*k,"rbxassetid://15153511168",10,.23*k,1.76*k,"fff7af","91ffce")
             pollen.Lifetime=NumberRange.new(1.5,2.65)
             pollen.Acceleration=V(.53*side,.22,0)
@@ -208,9 +211,9 @@ function Ore.attach(m,ratio)
     local model=templates[id]:Clone()
     local origin=m:GetPivot()
     local k=C.sizesFor(id)[m:GetAttribute("EggSize")][3]
-    if not desert[id] then k*=(1+(tier-1)*.056)*.93 end
+    if not designs[id] then k*=(1+(tier-1)*.056)*.93 end
     local luck=m:GetAttribute("LuckBoost") or 1
-    local s={id=id,model=model,origin=origin,k=k,seed=origin.Z*.37,luck=luck,born=os.clock(),
+    local s={id=id,design=designs[id],model=model,origin=origin,k=k,seed=origin.Z*.37,luck=luck,born=os.clock(),
         tint=H(C.Colors[tier]),power=math.clamp(tier/12+C.luckStep(luck)*.055,.16,1),
         rocks={},motion={},gems={},shell={},beams={},emitters={},next=0,hp=ratio,target=ratio}
     model:ScaleTo(k)
@@ -229,6 +232,7 @@ function Ore.attach(m,ratio)
             s.lightColor=v.Color
         end
     end
+    if s.design and s.design.bob then s.home=origin:ToObjectSpace(model.Heart:GetPivot()) end
     effects(s)
     model.Parent=workspace
     return s
@@ -260,7 +264,7 @@ local function animate(s,t)
             local beat=sin(21*t+q.phase)
             local offset=V(q.side*.84*sin(wave*1.33),.47*cos(wave*2.35)+beat*.045,.62*sin(wave*1.9))
             cf=(cf+offset*k)*A(.16*sin(2*wave),.5*cos(wave*1.33),.24*beat+.25*sin(wave))
-        elseif q.kind=="Feather" and s.id==6 then
+        elseif q.kind=="Feather" and s.design and s.design.wings then
             local beat=sin(2.85*t)+.18*sin(5.7*t+.55)
             local pivot=CF(-q.side*1.75*k,0,0)
             cf=cf*pivot*A(.08*beat,q.side*.11*cos(2.85*t),q.side*.14*beat)*pivot:Inverse()+V(0,.14*k*beat,0)
@@ -280,8 +284,7 @@ local function shine(s,t)
     local phase=t*(.105+s.power*.065)
     local hue=s.tint:Lerp(Color3.fromHSV(phase%1,.68,1),.43+.4*s.power)
     local gleam=Color3.fromHSV((phase+.23)%1,.53,1)
-    if s.id==4 then hue,gleam=H("37ffd8"),H("dcfffc")
-    elseif s.id==6 then hue,gleam=H("ffad27"),H("fff4ac") end
+    if s.design then hue,gleam=H(s.design.hue),H(s.design.gleam) end
     local pulse=.5+.5*sin(t*2.8)
     for _,q in s.shell do q[1].Color=q[2]:Lerp(hue,.13+.18*pulse) end
     for _,q in s.gems do
@@ -329,6 +332,7 @@ function Ore.step(s,m,now,d,reduced)
     local dt=math.min(.15,now-(s.last or now))
     s.last=now
     s.next=now+(near and (mobile and 1/30 or 1/60) or .18)
+    if s.home and reduced and near then s.next=now+.083 end
     local frame=m:GetPivot()
     if frame~=s.origin then
         s.origin=frame
@@ -348,6 +352,16 @@ function Ore.step(s,m,now,d,reduced)
         table.clear(s.rocks)
         record(s,v.Parent,v)
         s.damage=nil
+    end
+    if s.home and near then
+        if s.target<(s.previous or s.hp) then s.hit=now end
+        s.previous=s.target
+        local u=math.min(1,(now-(s.hit or -1))/.26)
+        local kick=sin(pi*u)*(1-u)
+        local pose=s.home*CF(0,s.k*(.083*sin(t*2.2)-.35*kick),0)*A(0,.056*sin(t*1.6),.028*sin(2*t)+.18*kick)
+        s.model.Heart:PivotTo(frame*pose)
+        s.focus=pose.Position
+        if reduced then animate(s,t) end
     end
     if s.hp~=s.target then
         s.hp+=(s.target-s.hp)*(1-math.exp(-11*dt))

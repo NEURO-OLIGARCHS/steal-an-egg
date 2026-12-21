@@ -7,9 +7,10 @@ return {
     speed=16.5, accel=15, reach=5.2, recovery=3.60, kick=47,
     incomePercent=100, hpPercent=100, animals={82,15,45,42,83,43,44,16},
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, species IDs (weights in Balance).
+    eggSizes={{"Small",0,.7,.5,60},{"Normal",85,1,.75,100},{"Large",15,1.5,2,156}},
     fossils={
-        {1,"Sunstone",1,1,"Small Iron",{15,82}},
-        {2,"Fernheart",2,2,"Large Copper",{15,16,42,45,82,83,43}},
-        {3,"Raptor",3,3,"Large Gold",{16,15,43,44,42}},
+        {1,"Ancient Jungle",1,1,"Small Iron",{15,82,42,45,83,43,16,44},large={22,53,16,5,2,1.94,.015,.045},tint="54ff6a"},
+        {2,"Fernheart",2,2,"Large Copper",{15,16,42,45,82,83,43,44},214,large={4,.25,32,3,2,2,56,.75}},
+        {3,"Raptor",3,3,"Large Gold",{16,15,43,44,42},archived=true},
     },
 }
