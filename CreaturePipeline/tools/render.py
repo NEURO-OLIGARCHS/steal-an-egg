@@ -70,6 +70,18 @@ def run(out_dir, res=(900, 900), clips=None):
     target = (0, 0, h * 0.42)
     kscale = h / 14.4  # camera rig was tuned on a 14.4 stud creature; scale it for any height
     sc = lambda v: tuple(c * kscale for c in v)
+    if os.environ.get("CP_MONSTER"):
+        # Fit both orthographic views to all rigid pieces, including lateral props.
+        meshes = [o for o in bpy.context.scene.objects if o.type=="MESH" and o.parent==arm]
+        pts = [o.matrix_world @ Vector(v) for o in meshes for v in o.bound_box]
+        lo, hi = [Vector([fn(p[i] for p in pts) for i in range(3)]) for fn in (min,max)]
+        centre = (lo+hi)*.5
+        cam.data.type = "ORTHO"
+        cam.data.ortho_scale = max(hi.x-lo.x,hi.z-lo.z)*1.13
+        for name, sign in (("front",-1),("back",1)):
+            aim(cam,centre+Vector((0,sign*3*h,0)),centre)
+            render(cam, os.path.join(out_dir,name+".png"),(1200,1200))
+        return
     views = {
         "front34": ((17, -25, 9.5), (0, -0.5, 6.4)),
         "side": ((33, -2, 8), (0, -0.5, 6.6)),

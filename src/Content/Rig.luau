@@ -409,6 +409,35 @@ function Rig.update(m,dt,state,root,reduced)
     L.last=pos
     local speed=L.speed
     local clips=L.clips
+    if L.data.name=="Locust" then
+        -- The middle two steps of Walk form a full cycle without the start/stop poses.
+        local prev=L.phase
+        L.phase=(prev+dt*math.min(speed/6.7,1.65))%1
+        L.idleT+=dt
+        local weight=smooth((speed-.4)/2.2)
+        if weight>.5 then
+            if prev>L.phase then table.insert(events,"StepL") end
+            if crossed(prev,L.phase,.5) then table.insert(events,"StepR") end
+        end
+        if state~=L.prevState then
+            if state=="Alert" then table.insert(events,"Roar") end
+            if state=="Attack" then L.overT=0 end
+            L.prevState=state
+        end
+        local attacking=state=="Attack"
+        L.overW=math.clamp(L.overW+dt*(attacking and 12 or -4),0,1)
+        if attacking or L.overW>0 then
+            if L.overT<.25 and L.overT+dt>=.25 then table.insert(events,"Impact") end
+            L.overT+=dt
+        end
+        for bone,motor in L.motors do
+            local pose=sample(L,clips.Idle,bone,L.idleT) or CFrame.identity
+            if weight>0 then pose=pose:Lerp(sample(L,clips.Walk,bone,.9+1.8*L.phase) or pose,weight) end
+            if L.overW>0 then pose=pose:Lerp(sample(L,clips.Lunge,bone,.53+2.8*L.overT) or pose,L.overW) end
+            motor.Transform=pose
+        end
+        return events
+    end
     -- one-shot overlays follow the authoritative state
     if state~=L.prevState then
         if state=="Alert" then L.over,L.overT="Alert",0

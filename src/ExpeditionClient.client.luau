@@ -790,7 +790,7 @@ air.Parent=motes
 -- One bounded, viewer-local layer. No weather or lighting controllers per landscape.
 local dustStyles={
     jungle={"fff8a0",1.08,1.1}, valley={"ffbbfc",1.26,.55}, plush={"fff0bf",1.4,-.78},
-    cursed={"63ffcd",1.18,1.48}, factory={"ff943a",.78,2.4}, celestial={"fff5a8",1.34,.38},
+    cursed={"fa4a55",.47,.76}, factory={"ff943a",.78,2.4}, celestial={"fff5a8",1.34,.38},
     savanna={"ffdc82",.85,.25}, frost={"edffff",.72,-2.1}, marble={"fff3cc",.94,-.66},
     neon={"30fff9",.76,1.88}, vault={"ffde46",1.14,-1.25},
 }
@@ -800,7 +800,7 @@ local mix=C.ChaseMusic
 local background=Instance.new("SoundGroup")
 background.Name="ExpeditionBackground"
 background.Parent=game.SoundService
--- One map-wide track; biomes no longer swap music, lighting or weather.
+-- One map-wide track.
 local music=Instance.new("Sound")
 music.Name="BackgroundMusic"
 music.SoundId="rbxassetid://"..C.Music.asset
@@ -836,10 +836,34 @@ end
 p:GetAttributeChangedSignal("Pursued"):Connect(mixChase)
 p:GetAttributeChangedSignal("Danger"):Connect(mixChase)
 mixChase()
+-- Restore the actual lighting settings when the player leaves Cursed Lands.
+local function districtFog()
+    local lighting=game:GetService("Lighting")
+    local atmosphere=lighting:FindFirstChildOfClass("Atmosphere")
+    local normal=atmosphere and {Density=atmosphere.Density,Haze=atmosphere.Haze,
+        Color=atmosphere.Color,Decay=atmosphere.Decay}
+    local grade=Instance.new("ColorCorrectionEffect")
+    grade.Name="CursedDusk"
+    grade.Parent=lighting
+    local active=false
+    return function(inside)
+        if inside==active then return end
+        active=inside
+        local fade=TweenInfo.new(inside and 1.35 or 0,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut)
+        TS:Create(grade,fade,inside and {Brightness=-.055,Contrast=.09,Saturation=-.18,TintColor=hex("e1d3e8")}
+            or {Brightness=0,Contrast=0,Saturation=0,TintColor=hex("ffffff")}):Play()
+        if atmosphere then
+            TS:Create(atmosphere,fade,inside and {Density=.485,Haze=2.88,Color=hex("aca0b9"),Decay=hex("653853")}
+                or normal):Play()
+        end
+    end
+end
+local setFog=districtFog()
 local function transition(index)
     if currentZone==index then return end
     currentZone=index
     local zone=C.Zones[index]
+    setFog(zone~=nil and zone.theme=="cursed")
     local style=zone and dustStyles[zone.id]
     air.Color=ColorSequence.new(hex(style and style[1] or "fff6b8"))
     air.Size=NumberSequence.new(style and style[2] or .15)

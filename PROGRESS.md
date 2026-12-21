@@ -38,6 +38,8 @@
 
 ## Implemented
 
+- Cursed Lands has a crimson river and falls, 12 ruined towers and local facade mist. Studio Play verified the lighting transition from density 0.39 to 0.46 and back in zone 5. Later Edit pass verified all 12 stepped foundations inset into wall caps by 0.24 studs. Increased district density to 0.485 and facade mist rate to 1. Decorative buildings do not collide. Visual review pending.
+
 - OreVisuals animates Jade Bloom (Fernheart 2), Cinder Crown (Clockwork 10, crown removed) and Polaris Geode (Glacier Heart 17). Motion uses the same egg skins for the existing hatch sequence. Client effects follow rarity and replicated HP. The original studies remain in ServerStorage.OreConcepts. Review recording in reviews/OreShowcase.mp4. Further biomes await approval.
 
 - LocustVigil brings the 18-stud Locust into the plaza at (-23.5, 0, 16.5) near the camera. The four clips include a retreat to the start. The model has 20 joints and 1,684 triangles, including a separate ivory face. The Blender sources, GLB exports and standalone Studio viewer are in 3d_models/Locust.
@@ -193,3 +195,30 @@
 - Verify all eight spawn routes, mixed inputs, mobile graphics and memory, touch signs, avatar proportions, hatch latency, stacked runes, dense roaming and multiplayer pickup, extraction, pursuit, Bounce, claims and stale sales.
 - Verify published Mesh and Image APIs, FBX import, streaming return trips, petting, giant variants and the future seasonal event.
 - Verify live v3 migration, leases, shutdown saves, placement and milestone persistence, reconnects and full global rank boards.
+
+## Cursed Lands guardian
+Locust now patrols biome 4 instead of performing in the plaza. CountPeep remains in the library. Studio verified live patrol and motor animation, plus an isolated carrier test through catch and return to patrol. Saved locally.
+
+## Witchglass in Cursed Lands
+Red Witchglass at all 10 sites, including the hatch shell and red fallback. Edit geometry and server roll/scatter checks passed. After bounded mesh allocation retries, Play loaded 10/10 models and a height-4 hatch shell. Local save only. Visual review pending.
+
+## Witchglass eyes
+Removed raised tubes. Instanced articulated eyes and lids on both faces. Play: 10 live eggs, full blink and 0.8 rad gaze change sampled on closest egg, hatch shell height 4. Local save only.
+
+## Witchglass storm
+Removed spark geometry and star masks. Local mist and short arc bursts only on kind 9 inside zone 4. Checked 20 fog emitters, 12 facade bounds, both edges, wrong zone, live arc and removal in Play. Duplicate QA mesh hit memory cap, tested the live instance instead. Saved locally.
+
+## Wine Witchglass
+Wine shell, white sclera with capillaries, red pupil. Denser flank mist and stronger arcs. Studio loaded 10 models. Simulated Hit reveal sampled 235 frames, shell aspect 0.71557, drift below 1e-7, six ocular parts and shard cleanup confirmed. Local save.
+
+## Witchglass slime and motion
+Removed the two crown ridges, added purple slime and 8 raised trails. Play loaded 10 eggs. Nearest egg showed 11 moving arms with less than 0.001 stud root drift and six fading arcs in four seconds. Local save.
+
+## Cursed Lands second shell
+Five normal Witchglass and five Maw variants share ID 9 and its existing rolls. Restore retains the variant. Removed Witchglass slime and muted zone 4 guardian step cues. Edit geometry and Play server checks passed. Client saw 5+5, simulated Maw hatch preserved aspect across 236 samples and cleaned up shards. Saved locally.
+
+## Maw bite
+Client-only jaw and three-section tongue, single snap on approach. Studio simulated proximity by moving a client site near the avatar. Health unchanged, no repeat while held nearby. Simulated hatch: 236 samples, nine face parts, cleanup confirmed. Local save.
+
+## Witchglass grasp
+Studio client proximity test: five of each egg. Reached from both sides, relaxed to original size, gaze tracked avatar, zero health change. Restored previously tested Maw mouth mesh after reopening the local place.

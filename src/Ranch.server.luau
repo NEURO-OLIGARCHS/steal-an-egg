@@ -19,12 +19,17 @@ end
 -- Rotate the first design on each server so the odd Oasis slot is unbiased.
 local oasis=C.Biomes.valley
 local junglePoints={}
+local mawSlot=false
 local jungleSlot=random:NextInteger(1,2)
 local first=random:NextInteger(1,#oasis.nodes)
 for _,m in W.Fossils:GetChildren() do
     local zone=m:GetAttribute("Zone")
     local kind=m:GetAttribute("Kind")
     local replacement
+    if zone==4 and kind==9 and not m:GetAttribute("EventEgg") then
+        mawSlot=not mawSlot
+        m:SetAttribute("Maw",mawSlot)
+    end
     if zone==1 then
         local starter=m:GetAttribute("Starter")
         local point=m:GetPivot().Position
@@ -320,7 +325,7 @@ local function valid(pos,zone)
     for _,info in loose do if (info.pos-pos).Magnitude<10 then return false end end
     return true
 end
-local function restore(starter,zone)
+local function restore(starter,zone,maw)
     local points=occupiedSites(zone)
     for i=1,6 do
         local pos=S.scatter(random,zone,points,starter)
@@ -328,13 +333,14 @@ local function restore(starter,zone)
         if not valid(pos,zone) then continue end
         local pool=C.Zones[zone].nodes
         local m=S.fossil((starter and pool[1]) or choose(pool),pos,zone)
+        if maw then m:SetAttribute("Maw",true) end
         seed(m)
         m:SetAttribute("Born",clock())
         m:SetAttribute("Starter",starter)
         m.Parent=W.Fossils
         return
     end
-    task.delay(2,restore,starter,zone)
+    task.delay(2,restore,starter,zone,maw)
 end
 local function mine(p,s,root,m)
     if typeof(m)~="Instance" or m.Parent~=W.Fossils or s.carry or s.selected>0 or clock()<s.nextHit then return end
@@ -360,6 +366,7 @@ local function mine(p,s,root,m)
         signal:FireAllClients("Hit",p,pos+V(0,2,0),id,hp,damage,crit,1,0,0,nil,echo,nil,nil,nil,nil,m:GetAttribute("EggSize"))
         return
     end
+    local maw=m:GetAttribute("Maw")
     local eggSize=m:GetAttribute("EggSize")
     local starter=m:GetAttribute("Starter")==true
     local fixedLuck=rolls[m] or m:GetAttribute("LuckBoost")
@@ -370,7 +377,7 @@ local function mine(p,s,root,m)
     local a,luck=Roll.draw(random,id,d.Runes[6],eggSize,fixedLuck)
     local duration,power,tint=C.reveal(a,luck)
     local deadlineAt=clock()+duration
-    signal:FireAllClients("Hit",p,pos+V(0,2,0),id,hp,damage,crit,luck,duration,power,tint,echo,deadlineAt,a[3],a[2],C.Animals[a[1]][4],eggSize)
+    signal:FireAllClients("Hit",p,pos+V(0,2,0),id,hp,damage,crit,luck,duration,power,tint,echo,deadlineAt,a[3],a[2],C.Animals[a[1]][4],eggSize,maw)
     if zone==1 then revealing[m]=pos end
     task.delay(duration,function()
         revealing[m]=nil
@@ -379,7 +386,7 @@ local function mine(p,s,root,m)
     if C.Rocks[id].event or eventEgg then return end
     local deadline=math.max(clock()+C.Respawn,refill[zone])
     refill[zone]=deadline+C.Refill/(C.Nodes-1)
-    task.delay(deadline-clock(),restore,starter,zone)
+    task.delay(deadline-clock(),restore,starter,zone,maw)
 end
 local secure
 local function pick(p,s,root,m)

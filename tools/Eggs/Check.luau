@@ -8,7 +8,7 @@ local function check(C,Egg)
     local report={}
     local checked={}
     for index,zone in C.Zones do
-        if not zone.eggSizes then continue end
+        if not zone.eggSizes and not Egg.designs[zone.nodes[1]] then continue end
         local species={}
         local hp=0
         local large=0
@@ -17,22 +17,24 @@ local function check(C,Egg)
             checked[id]=true
             local source=assert(R.Content:FindFirstChild(design.module),design.module)
             if not running then
-                assert(source:FindFirstChild(design.name),design.name)
-                for label,data in Egg.decode(source,design.name) do
-                    local vertices,indices=data[1],data[2]
-                    assert(#vertices>0 and #vertices%9==0 and #indices>0 and #indices%3==0,design.name.." "..label)
-                    for _,v in indices do
-                        assert(v%1==0 and v>=1 and v<=#vertices/9,design.name.." index")
+                for _,name in {design.name,design.variant} do
+                    assert(source:FindFirstChild(name),name)
+                    for label,data in Egg.decode(source,name) do
+                        local vertices,indices=data[1],data[2]
+                        assert(#vertices>0 and #vertices%9==0 and #indices>0 and #indices%3==0,name.." "..label)
+                        for _,v in indices do
+                            assert(v%1==0 and v>=1 and v<=#vertices/9,name.." index")
+                        end
                     end
                 end
             end
             for ticket=1,100 do
                 local size=C.eggSize(ticket,id)
-                assert(size==(ticket<=85 and 2 or 3),"Size odds "..id)
+                assert(size==(not zone.eggSizes and ticket<=25 and 1 or ticket<=85 and 2 or 3),"Size odds "..id)
                 hp+=tonumber(C.eggHP(id,size))/(100*#zone.nodes)
             end
             assert(tonumber(C.eggHP(id,3))>tonumber(C.eggHP(id,2)),"HP "..id)
-            for size=2,3 do
+            for size=zone.eggSizes and 2 or 1,3 do
                 local pool=assert(C.eggPool(id,size),"Missing pool "..id)
                 local total=0
                 for _,animal in pool do
@@ -55,7 +57,7 @@ local function check(C,Egg)
         end
         for _,m in workspace.Expedition.Fossils:GetChildren() do
             if m:GetAttribute("Zone")==index and not m:GetAttribute("EventEgg") then
-                assert(table.find(zone.nodes,m:GetAttribute("Kind")) and m:GetAttribute("EggSize")>=2,zone.id)
+                assert(table.find(zone.nodes,m:GetAttribute("Kind")) and m:GetAttribute("EggSize")>=(zone.eggSizes and 2 or 1),zone.id)
                 add(m:GetPivot().Position)
             end
         end

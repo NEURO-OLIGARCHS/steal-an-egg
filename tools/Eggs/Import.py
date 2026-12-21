@@ -23,13 +23,13 @@ def command(names):
                     any(type(i)!=int or not 1<=i<=len(vertices)//9 for i in indices)):
                 raise ValueError(name+" invalid "+label)
         raw=json.dumps(data,separators=(",",":"),allow_nan=False)
-        if len(raw)>370000 or "]==]" in raw:
+        if len(raw)>399998 or "]==]" in raw:
             raise ValueError(name+" exceeds two StringValues or contains a delimiter")
         print(f'pending["{name}"]={{raw=[==[{raw}]==]}}')
     print("""
 for name,item in pending do
     for _,d in designs do
-        if d.name~=name then continue end
+        if d.name~=name and d.variant~=name then continue end
         assert(not item.source,"Ambiguous design "..name)
         item.source=assert(content:FindFirstChild(d.module),d.module)
     end
@@ -52,8 +52,10 @@ for name,item in pending do
         v.Parent=source
         assert(v.Value==value,key)
     end
-    write(name,item.raw:sub(1,170000))
-    if tail or #item.raw>170000 then write(name.."Tail",item.raw:sub(170001)) end
+    local split=math.max(170000,math.ceil(#item.raw/2))
+    assert(split<200000,name.." exceeds two StringValues")
+    write(name,item.raw:sub(1,split))
+    if tail or #item.raw>170000 then write(name.."Tail",item.raw:sub(split+1)) end
     changes+=1
 end
 return changes""")

@@ -1235,11 +1235,123 @@ local function landscape(zone,def,area)
     end
 end
 
+-- Local treatment after the common landscape pass. Preserve the shared border samples.
+local function cursedDistrict(area,zone)
+    local V,CF,H=Vector3.new,CFrame.new,Color3.fromHex
+    local depth,start=C.zoneDepth(zone),-C.entry(zone)
+    local colors={Pool="a40924",Foam="ff4656",Lip="c41b34",Veil="fa3448",Falls="980e29",
+        Rim="442036",Slime="80122e",Fringe="542337",Glint="ff6971",Cluster="64304c",
+        Wisp="ff4654",Hollow="ed344e",Inscription="f26367",Seal="ff284e",Band="552a43"}
+    for _,p in area:GetDescendants() do
+        if not p:IsA("BasePart") then continue end
+        if p.Name=="Channel" then
+            local d=start-p.Position.Z
+            local mix=math.clamp((math.min(d,depth-d)-depth/256)/(depth/40),0,1)
+            p.Color=p.Color:Lerp(H("ab0925"),mix)
+        elseif colors[p.Name] then
+            p.Color=H(colors[p.Name])
+        end
+    end
+    local rng=Random.new(4407)
+    local stone={"494353","3d394b","514857","423c52"}
+    for _,side in {-1,1} do
+        for i=1,6 do
+            local tower=Instance.new("Model")
+            tower.Name="Derelict"
+            tower.ModelStreamingMode=Enum.ModelStreamingMode.Atomic
+            local ledge=(side<0 and "West" or "East")..({1,2,3,5,6,7})[i]
+            local rim=area.Scenery[ledge].Rim
+            tower:SetAttribute("Wall",ledge)
+            local floors=({9,13,10,15,12,8})[side==1 and i or 7-i]
+            local h=floors*6
+            local w=({24,28,21})[i%3+1]
+            local base=CF(rim.Position+V(0,rim.Size.Y/2+1.6,0))*CFrame.Angles(0,-side*math.pi/2,0)
+            local concrete=stone[rng:NextInteger(1,#stone)]
+            local function piece(name,x,y,f,a,b,c,color,roll)
+                local p=Instance.new("Part")
+                p.Name=name
+                p.Anchored=true
+                p.CanCollide=false
+                p.CanQuery=false
+                p.CanTouch=false
+                p.CastShadow=false
+                p.Material=name=="Ember" and Enum.Material.Neon or Enum.Material.Concrete
+                p.Color=H(color)
+                p.Size=V(a,b,c)
+                p.CFrame=base*CF(x,y,f)*CFrame.Angles(0,0,roll or 0)
+                p.Parent=tower
+                return p
+            end
+            -- A recessed dark core shows through the damaged concrete frame.
+            piece("Footing",0,-1.13,0,w+1.9,1.42,17.96,"332e40")
+            piece("Plinth",0,-.24,0,w+1.52,.62,17.86,concrete)
+            local core=piece("Shell",0,h/2,0,w,h,15,"191927")
+            for k=-2,2 do
+                local lost=k==side and 6 or k==-2 and 3 or 0
+                piece("Pier",k*w*.24,(h-lost)/2,7.77,k==0 and 2.8 or 1.56,h-lost,1.18,concrete)
+            end
+            for floor=1,floors do
+                local y=floor*6
+                local broken=floor==floors-1 or floor%6==i%4
+                local cut=broken and w*.33 or 0
+                piece("Slab",side*cut/2,y-.95,7.56,w+.78-cut,2.1,1.34,concrete)
+                if broken then
+                    piece("Fracture",-side*w*.32,y-1.92,8.35,w*.32,.74,1.25,concrete,side*.34)
+                elseif floor%4==1 then
+                    piece("Board",w*.12*side,y-3.98,7.96,w*.24,.59,.39,"64404a",.48*side)
+                end
+                if floor==3+i%3 or floor==floors-2 then
+                    piece("Ember",-w*.36*side,y-3.47,7.56,2.64,.52,.19,"ff5637")
+                end
+            end
+            for _,edge in {-1,1} do
+                for k=-1,1 do
+                    piece("Return",edge*(w/2+.11),h/2,k*6,1,h,2.2,concrete)
+                end
+                for j=1,math.floor(floors/2) do
+                    piece("Landing",edge*(w/2+.15),j*12-1,0,1.38,2.42,15.2,concrete)
+                end
+            end
+            piece("Roof",side*w*.22,h+2,-1,w*.52,5,11,concrete)
+            for k=1,4 do
+                local height=rng:NextNumber(2,10)
+                piece("Rebar",-side*(1+k*1.94),h+height*.5-.4,5,.31,height,.34,"211f2c",rng:NextNumber(-.18,.18))
+            end
+            if i%2==0 then
+                piece("Antenna",side*5,h+11,0,.53,15,.53,"211f2c",.12)
+                piece("Aerial",side*5-.6,h+16,0,7,.38,.43,"211f2c",.12)
+            end
+            local a=Instance.new("Attachment",core)
+            a.Position=V(0,1,14)
+            local mist=Instance.new("ParticleEmitter")
+            mist.Name="FacadeMist"
+            mist.Texture="rbxasset://textures/particles/smoke_main.dds"
+            mist.Color=ColorSequence.new(H("82778a"),H("675775"))
+            mist.LightInfluence=.33
+            mist.Rate=1
+            mist.Lifetime=NumberRange.new(7,9)
+            mist.Speed=NumberRange.new(.85,1.7)
+            mist.Rotation=NumberRange.new(0,360)
+            mist.RotSpeed=NumberRange.new(-4,4)
+            local p=a.WorldPosition
+            local z=math.clamp(p.Z,start-depth+42,start-42)
+            a.WorldPosition=V(p.X,p.Y,z)
+            local width=math.min(96,1.38*math.min(start-z,z-start+depth))
+            mist.Size=NumberSequence.new(width*.7,width)
+            mist.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.26,.74),
+                NumberSequenceKeypoint.new(.68,.78),NumberSequenceKeypoint.new(1,1)})
+            mist.Parent=a
+            tower.Parent=area.Scenery
+        end
+    end
+end
+
 local biomes=folder(world,"Biomes")
 for zone,def in C.Zones do
     local area=folder(biomes,def.id)
     landscape(zone,def,area)
     landmarks(zone,def,area)
+    if def.theme=="cursed" then cursedDistrict(area,zone) end
     for _,v in area:GetDescendants() do
         if v:IsA("Part") then
             v.TopSurface=Enum.SurfaceType.Smooth

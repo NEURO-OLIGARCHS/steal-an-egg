@@ -89,6 +89,8 @@ def check_mesh_hygiene(rep, meshes, meta):
         bm = bmesh.new()
         bm.from_mesh(me)
         degenerate = sum(1 for f in bm.faces if f.calc_area() < 1e-7)
+        if os.environ.get("CP_MONSTER") and any(not e.is_manifold for e in bm.edges):
+            rep.err(f"{o.name} has an open or non-manifold edge")
         loose = sum(1 for v in bm.verts if not v.link_faces)
         bm.free()
         if degenerate:
@@ -188,10 +190,42 @@ def check_clips(rep, arm, meshes, meta, height):
         # ground penetration / floating across the clip
         arm.animation_data.action = act
         lo, hi = 1e9, -1e9
-        samples = 10
-        for i in range(samples):
-            scene.frame_set(1 + int(info["frames"] * i / samples))
+        full = os.environ.get("CP_MONSTER")
+        frames = range(info["frames"]+1) if full else [int(info["frames"]*i/10) for i in range(10)]
+        previous = {}
+        for i in frames:
+            scene.frame_set(1+i)
+            if full:
+                for bone in arm.pose.bones:
+                    mat = bone.matrix
+                    if not abs(mat.to_3x3().determinant()-1) < .001:
+                        rep.err(f"{name} frame {i} invalid transform on {bone.name}")
+                        return
+                    rot = mat.to_quaternion()
+                    last = previous.get(bone.name)
+                    if last and abs(rot.dot(last)) < .7071:
+                        rep.err(f"{name} frame {i} rotation jump on {bone.name}")
+                        return
+                    previous[bone.name] = rot
+            if full:
+                from mathutils.bvhtree import BVHTree
+                by_bone = {o["cp_bone"]: o for o in meshes}
+                trees = {}
+                def tree(key):
+                    if key not in trees:
+                        obj = by_bone[key]
+                        bone = arm.pose.bones[key]
+                        matrix = bone.matrix @ bone.bone.matrix_local.inverted()
+                        trees[key] = BVHTree.FromPolygons(
+                            [matrix @ v.co for v in obj.data.vertices],
+                            [tuple(f.vertices) for f in obj.data.polygons])
+                    return trees[key]
+                for left,right in meta.get("clearance", []):
+                    if tree(left).overlap(tree(right)):
+                        rep.err(f"{name} frame {i} collision {left}/{right}")
+                        return
             dgr = dg()
+            ground = 1e9
             for o in meshes:
                 ev = o.evaluated_get(dgr)
                 m = ev.to_mesh()
@@ -199,9 +233,13 @@ def check_clips(rep, arm, meshes, meta, height):
                 for v in m.vertices:
                     z = (mw @ v.co).z
                     lo = min(lo, z)
+                    ground = min(ground, z)
                 ev.to_mesh_clear()
+            if full and name in ("Walk","Idle") and ground > .035*height:
+                rep.err(f"{name} frame {i} lost ground contact")
+                return
         clip_report[name] = {"min_z": round(lo, 3), "frames": info["frames"], "loop": info["loop"]}
-        if lo < -0.04 * height and name in ("Idle", "Walk", "Run"):
+        if lo < -0.04 * height and (full or name in ("Idle", "Walk", "Run")):
             rep.err("clip %s sinks %.2f below ground" % (name, lo))
     arm.animation_data.action = None
     scene.frame_set(1)

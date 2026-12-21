@@ -1,5 +1,6 @@
 """Single entry point of the creature pipeline. No AI needed to run it.
 
+  python CreaturePipeline/run.py monster <id>          one candidate, two stills, Studio check
   python CreaturePipeline/run.py new  <Name> [family]   scaffold creatures/<name>.py from the template (family: theropod)
   python CreaturePipeline/run.py ship <name>            build -> validate -> export -> render -> install -> sync script
   python CreaturePipeline/run.py <name> <step[,step]>   single steps: build validate export render install sync all debug
@@ -191,6 +192,12 @@ def main():
     a = sys.argv[1:]
     if not a or a[0] in ("-h", "--help", "help"):
         print(__doc__)
+        return 0
+    if a[0] == "monster":
+        if len(a) != 2:
+            raise SystemExit("Pass exactly one candidate ID")
+        import monster
+        monster.run(a[1], find_blender())
         return 0
     if a[0] == "new":
         print("created", new(a[1], a[2] if len(a) > 2 else "theropod"))

@@ -334,6 +334,7 @@ local function smooth(x)
     return x*x*(3-2*x)
 end
 local function shatter(egg,cf,stretch,floor,hue,power,scale)
+    local SHELL_X=egg:GetAttribute("Witchglass") and 1.44 or SHELL_X
     local reduced=F.reduced
     local rings,sectors=reduced and 3 or 5,reduced and 6 or 10
     local cupTheta,lidTheta=.3*math.pi,.76*math.pi
@@ -341,7 +342,7 @@ local function shatter(egg,cf,stretch,floor,hue,power,scale)
     folder.Name="Eggshell"
     local tones={}
     for _,v in egg:GetChildren() do
-        if v.Name=="Scale" then table.insert(tones,{cf:PointToObjectSpace(v.Position).Y/stretch.Y,v.Color}) end
+        if v.Name=="Scale" and not v:GetAttribute("Ocular") then table.insert(tones,{cf:PointToObjectSpace(v.Position).Y/stretch.Y,v.Color}) end
     end
     local function tone(y)
         local best,gap=hue,math.huge
@@ -709,7 +710,7 @@ local function hatchImpact(center,base,radius,color,grade)
 end
 
 local cameraOwner
-function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,deadline,size,mutation,rarity,eggSize)
+function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,deadline,size,mutation,rarity,eggSize,maw)
     if (workspace.CurrentCamera.CFrame.Position-pos).Magnitude>100 then return end
     local tint=C.Rocks[id][6]
     local k=(1+(C.Rocks[id][2]-1)*.056)*C.EggSizes[eggSize][3]*1.15
@@ -809,13 +810,15 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     if hp~="0" then return end
     -- The hatch uses the baked voxel egg when it is ready, otherwise the part egg.
     local meshes=require(R.EggMesh)
-    local egg=Ore.shell(id) or (not Ore.has(id) and meshes.build(id)) or require(R.EggArt).egg(id)
+    local egg=Ore.shell(id,maw) or (not Ore.has(id) and meshes.build(id)) or require(R.EggArt).egg(id)
     if egg.Name=="EggMesh" then
         -- A long hatch can outlive the last deposit's release delay.
         meshes.acquire(id)
         egg.Destroying:Once(function() meshes.release(id) end)
         egg.Name="Egg"
     end
+    local witch=egg:GetAttribute("Witchglass")
+    local SHELL_X=witch and 1.44 or SHELL_X
     local base=pos-V(0,2,0)
     local scale=k
     local sizeRank=C.sizeRank(size)
@@ -845,7 +848,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         end
     end
     local ref={}
-    for _,v in egg:GetChildren() do table.insert(ref,{v,v.Size,v.Position,v.CFrame.Rotation,v.Color}) end
+    for _,v in egg:GetChildren() do table.insert(ref,{v,v.Size,v.Position,v.CFrame.Rotation,v.Color,v:GetAttribute("Ocular")}) end
     local dot=part(pos,tint)
     dot.Transparency=1
     local screen,gui
@@ -1155,6 +1158,8 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         end
         local grow=scale*(1+swell*(peak-1)+.054*beat+.045*math.sin(hold*math.pi*5)*charge-.15*windup+.085*flash)
         local stretch=V(1-squash*.48+.11*windup,1+squash-.19*windup,1-squash*.48+.11*windup)*grow
+        -- Keep the rotated eyelids concentric with the globe throughout the lift.
+        if witch then stretch=Vector3.one*grow end
         local tilt=math.sin(sec*9.3)*(.17-.1*charge)+math.sin(sec*42)*.045*build*(1-windup)
         local lift=smooth((sec-1.8)/.85)*(exceptional and 1.48 or .68)
         -- Jitter grows with luck: from x8 the egg rattles, from x50 it convulses.
@@ -1184,6 +1189,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
                 local v=q[1]
                 v.Size=q[2]*stretch
                 v.CFrame=cf*CF(q[3]*stretch)*q[4]
+                if q[6] then continue end
                 local heat=F.reduced and .35 or .82
                 local blend=build*(v.Name=="Speckle" and .18 or .56)
                 v.Color=q[5]:Lerp(hue,blend+(1-blend)*charge*heat):Lerp(hex("fffee8"),flash*heat)
@@ -2213,7 +2219,7 @@ local function updateEggs(now)
     for m,deposit in deposits do
         if deposit.concept then
             local distance=(deposit.center-cam).Magnitude
-            if not deposit.ore and not created and distance<195 and m.Parent and Ore.ready(m:GetAttribute("Kind")) then
+            if not deposit.ore and not created and distance<195 and m.Parent and Ore.ready(m:GetAttribute("Kind"),m:GetAttribute("Maw")) then
                 created=true
                 deposit.ore=Ore.attach(m,deposit.ratio)
                 deposit.hidden={}
@@ -2364,11 +2370,9 @@ end
 W.Fossils.ChildAdded:Connect(fossil)
 for _,m in W.Fossils:GetChildren() do task.spawn(fossil,m) end
 local practice=require(R.SakuraPractice)(W,F.sound,FX)
-local vigil=require(R.LocustVigil)(W,F.sound)
 function F.step(dt)
     local now=os.clock()
     practice(dt,workspace.CurrentCamera,F.reduced)
-    vigil(dt,workspace.CurrentCamera,F.reduced)
     drill(now,dt)
     updateEggs(now)
     local camera=workspace.CurrentCamera
@@ -2520,7 +2524,7 @@ function F.step(dt)
         end
         if distant and not pursuit[m] and (state=="Idle" or not m:GetAttribute("Rendering")) then continue end
         local alert=math.max(0,(guards[tonumber(m.Name)] or 0)-now)
-        local moving=state=="Chase" or state=="Return" or state=="Recovery"
+        local moving=state=="Patrol" or state=="Chase" or state=="Return" or state=="Recovery"
         local tag=m:FindFirstChild("Marker") and m.Marker:FindFirstChild("Info")
         if tag then
             local danger=state=="Chase" or state=="Alert" or state=="Attack"
@@ -2547,7 +2551,7 @@ function F.step(dt)
             if #events>0 then
                 local near=1-math.clamp((workspace.CurrentCamera.CFrame.Position-cf.Position).Magnitude/140,0,1)
                 for _,e in events do
-                    if e=="StepL" or e=="StepR" then F.sound("breakRock",.09*near,.55+rand:NextNumber(0,.12))
+                    if (e=="StepL" or e=="StepR") and m:GetAttribute("Zone")~=4 then F.sound("breakRock",.09*near,.55+rand:NextNumber(0,.12))
                     elseif e=="Roar" then F.sound("alert",.26*near,.5)
                     elseif e=="Impact" then F.sound("crack",.3*near,.6) F.sound("breakRock",.22*near,.5) end
                 end

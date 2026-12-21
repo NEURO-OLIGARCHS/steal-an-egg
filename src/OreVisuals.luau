@@ -20,15 +20,23 @@ function Ore.has(id) return templates[id]~=nil or designs[id]~=nil end
 
 -- Never yield in Motion's update loop. Retain the drillable server art if
 -- EditableMesh allocation fails, and avoid retrying every rendered frame.
-function Ore.ready(id)
-    if templates[id] then return true end
+local function designKey(id,maw)
+    return id==9 and maw and designs[id].variant or id
+end
+function Ore.ready(id,maw)
     local design=designs[id]
+    if id==9 and maw and not templates[9] then
+        Ore.ready(9)
+        return false
+    end
+    id=designKey(id,maw)
+    if templates[id] then return true end
     if design and not busy and not pending[id] then
         pending[id]=true
         busy=true
         task.defer(function()
             local ok,result=pcall(function()
-                return require(R.Content[design.module])(design.name)
+                return require(R.Content[design.module])(id=="Maw" and id or design.name,templates[9])
             end)
             busy=false
             if not ok and id==2 then templates[id]=script.JadeBloom end
@@ -39,14 +47,18 @@ function Ore.ready(id)
 end
 
 -- Give the original lift, stretch and shatter sequence a shell in its usual local space.
-function Ore.shell(id)
-    local template=templates[id]
+function Ore.shell(id,maw)
+    local template=templates[designKey(id,maw)]
     if not template then return end
     local egg=template.Heart:Clone()
     egg.Name="Egg"
+    if id==9 then egg:SetAttribute("Witchglass",true) end
     egg:ScaleTo(egg:GetScale()*4/egg:GetExtentsSize().Y)
     egg:PivotTo(egg:GetPivot().Rotation)
-    for _,v in egg:GetChildren() do v.Name="Scale" end
+    for _,v in egg:GetChildren() do
+        if id==9 and v.Name~="Heart" then v:SetAttribute("Ocular",true) end
+        v.Name="Scale"
+    end
     return egg
 end
 
@@ -73,6 +85,61 @@ local function particles(host,pos,texture,rate,size,speed,base,tip)
     e.Parent=anchor(host,pos)
     return e
 end
+local function insideCursed(s,m)
+    local z=s.origin.Position.Z
+    local margin=8*s.k
+    return m:GetAttribute("Zone")==4 and m:GetAttribute("Kind")==9
+        and -z>=C.entry(4)+margin and -z<=C.entry(5)-margin
+end
+
+-- Reuse one short segmented arc per nearby shell. No world lighting or loose debris.
+local function storm(s,active,now)
+    local f=s.storm
+    if not active then
+        if f.live then
+            for _,e in s.emitters do e.Enabled=false e:Clear() end
+            for _,b in f.bolts do b.Enabled=false end
+            f.live=false
+            f.start=nil
+            f.next=0
+        end
+        return
+    end
+    if not f.live then
+        for _,e in s.emitters do e.Enabled=true end
+        f.live=true
+    end
+    if not f.start then
+        if now<f.next then return end
+        f.start=now
+        f.angle=f.rng:NextInteger(0,1)*pi+f.rng:NextNumber(-.24,.24)
+        for i,node in f.nodes do
+            local u=(i-1)/5
+            local angle=f.angle+(u-.5)*1.24+f.rng:NextNumber(-.25,.25)
+            local r=2.05+1.22*sin(pi*u)
+            f.path[i]=V(r*cos(angle),6.36-u*4.68+f.rng:NextNumber(-.21,.21),r*sin(angle))*s.k
+        end
+        for _,b in f.bolts do b.Enabled=true end
+    end
+    local u=math.min(1,(now-f.start)/.44)
+    local power=smooth(u/.22)*smooth((1-u)/.48)*(.86+.14*sin(u*13))
+    for i,node in f.nodes do
+        local phase=u*5-i*1.35
+        node.Position=f.path[i]+V(.14*sin(phase),-.34*u,.22*cos(phase))*s.k
+    end
+    for _,b in f.bolts do
+        b.Brightness=5*power
+        b.Width0=b:GetAttribute("PeakWidth")*power
+        b.Width1=b.Width0
+    end
+    for _,e in s.emitters do e.Brightness=1.1+3.5*power end
+    if u>=1 then
+        for _,b in f.bolts do b.Enabled=false end
+        f.start=nil
+        f.next=now+f.rng:NextNumber(.16,.47)
+    end
+end
+
 local function effects(s)
     local k,host=s.k,s.model.Aura
     local function add(...)
@@ -80,9 +147,45 @@ local function effects(s)
         table.insert(s.emitters,e)
         return e
     end
+    if s.id==9 then
+        s.storm={path={},nodes={},bolts={},next=0,rng=Random.new()}
+        for i=1,6 do
+            local node=anchor(host,Vector3.zero)
+            s.storm.nodes[i]=node
+            if i==1 then continue end
+            for layer=1,2 do
+                local b=Instance.new("Beam")
+                b.Name="BloodArc"
+                b.Enabled=false
+                b.Attachment0=s.storm.nodes[i-1]
+                b.Attachment1=node
+                b.FaceCamera=true
+                b.Segments=1
+                b.Width0=(layer==1 and .43 or .092)*k
+                b:SetAttribute("PeakWidth",b.Width0)
+                b.Width1=b.Width0
+                b.Color=ColorSequence.new(H(layer==1 and "ff0015" or "ff7050"))
+                b.Transparency=NumberSequence.new(layer==1 and .51 or .025)
+                b.LightEmission=1
+                b.Brightness=3.8
+                b.Parent=host
+                table.insert(s.storm.bolts,b)
+            end
+        end
+    end
     local style=s.design and s.design.particles
     for _,side in {-1,1} do
-        if s.id==10 then
+        if s.storm then
+            local fog=add(V(2.86*side,1.46,.36*side)*k,"rbxasset://textures/particles/smoke_main.dds",9,4.35*k,1.77*k,"5a0310","f20a21")
+            fog.Name="BloodMist"
+            fog.Enabled=false
+            fog.LockedToPart=true
+            fog.Lifetime=NumberRange.new(1.95,2.56)
+            fog.SpreadAngle=Vector2.new(4,4)
+            fog.LightEmission=.32
+            fog.Rotation=NumberRange.new(0,360)
+            fog.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.24,.35),NumberSequenceKeypoint.new(.68,.55),NumberSequenceKeypoint.new(1,1)})
+        elseif s.id==10 then
             local flame=add(V(2*side,1.62,.9)*k,"rbxasset://textures/particles/fire_main.dds",16,2.1*k,2.3*k,"ffdf54","ff3304")
             flame.Lifetime=NumberRange.new(.58,1.07)
             flame.SpreadAngle=Vector2.new(12,12)
@@ -112,6 +215,7 @@ local function effects(s)
     -- A narrow curved reflection travels across the shell, never across its pedestal.
     local pos=host.CFrame:PointToObjectSpace(s.model.Heart:GetPivot().Position)
     local sheen=Instance.new("Beam")
+    sheen.Enabled=not s.storm
     sheen.Name="Opal"
     sheen.Attachment0=anchor(host,pos)
     sheen.Attachment1=anchor(host,pos)
@@ -196,8 +300,13 @@ local function record(s,g,p)
             d.Parent=p
             s.rocks[#s.rocks].lava=d
         end
-    elseif name=="Heart" then
+    elseif name=="Heart" and (s.id~=9 or p.Name=="Heart") then
         table.insert(s.shell,{p,p.Color})
+    elseif s.id==9 and g:GetAttribute("Root") then
+        local root=CF(g:GetAttribute("Root")*s.k)
+        local tip=g:GetAttribute("Tip")*s.k-root.Position
+        table.insert(s.motion,{part=p,root=root,offset=root:ToObjectSpace(cf),phase=phase,side=side,
+            size=p.Size,scale=1,tip=tip,limit=tip.Y<0 and 1.22 or 1.08})
     elseif name=="Monarch" or name=="Lotus" or name=="Ivy" or name=="Feather" then
         table.insert(s.motion,{part=p,cf=cf,side=side,phase=phase,kind=name})
     elseif name=="Ice" then
@@ -205,10 +314,168 @@ local function record(s,g,p)
     end
 end
 
+-- Only the local Witchglass display reacts. Leave collision and mining bounds alone.
+local function stalk(s,now,dt,active)
+    local r=s.reach
+    local character=game.Players.LocalPlayer.Character
+    local root=active and character and character:FindFirstChild("HumanoidRootPart")
+    local target=root and s.origin:PointToObjectSpace(root.Position)
+    local distance=target and target.Magnitude or math.huge
+    local k=s.k
+    local focus=smooth((22*k+3-distance)/(7*k))
+    if distance>13*k+2 then r.armed=true end
+    if r.armed and distance<9*k+2 and now>=r.ready then
+        r.start=now
+        r.ready=now+2.35
+        r.armed=false
+        r.target=target
+    end
+    if target and focus>0 then
+        r.target=r.target:Lerp(target,1-math.exp(-11*dt))
+    end
+    -- Turn the nearer eye toward the player, with a dead band when crossing the flank.
+    local v=r.target
+    if math.abs(v.Z)>.85 then r.sign=v.Z>0 and 1 or -1 end
+    local heading=math.atan2(v.X*r.sign,math.max(.1,v.Z*r.sign))
+    local desired=math.clamp(heading*.8,-1.23,1.23)*focus
+    r.yaw+=(desired-r.yaw)*(1-math.exp(-6*dt))
+    if not active then r.yaw=0 r.start=-10 end
+    r.face=s.origin*A(0,r.yaw,0)
+    r.shell.CFrame=r.face*r.home
+    r.focus=focus
+    r.head=r.face:PointToObjectSpace(s.origin*(v+V(0,1.35,0)))
+    r.age=now-r.start
+end
+
+local function grasp(s,q,idle)
+    local r=s.reach
+    local u=r.age-.085*(1+sin(q.phase))
+    local strength=smooth(u/.48)*(1-smooth((u-.79)/.84))*r.focus
+    local base=q.root.Position
+    local outward=V(base.X,0,base.Z).Unit
+    local aim=r.target-base
+    local dir=aim/math.max(aim.Magnitude,.01)
+    -- Only arms on the approaching side reach out. The others keep swaying.
+    strength*=smooth((outward:Dot(dir)+.18)/.77)
+    local scale=1
+    if strength>.001 then
+        local close=smooth((u-.31)/.43)
+        aim+=outward:Cross(Vector3.yAxis)*math.sin(q.phase)*(1.55-1.95*close)*s.k
+        aim+=V(0,(.72+.48*cos(q.phase))*s.k,0)
+        local axis=q.tip:Cross(aim)
+        if axis.Magnitude>.001 then
+            local angle=math.min(q.limit,math.atan2(axis.Magnitude,q.tip:Dot(aim)))
+            idle=idle:Lerp(CFrame.fromAxisAngle(axis.Unit,angle),strength)
+        end
+        scale+=strength*math.clamp(aim.Magnitude/q.tip.Magnitude-1,0,.52)
+    end
+    if q.scale~=scale then
+        q.part.Size=q.size*scale
+        q.scale=scale
+    end
+    return q.root*idle*CF(q.offset.Position*scale)*q.offset.Rotation
+end
+
+
+-- Eyelids rotate about the globe center. Only nearby eggs need a gaze update.
+local function watch(s,now,active)
+    local eyes=s.eyes
+    if not active and not eyes.awake then return end
+    eyes.awake=active
+    local yaw,pitch,open=0,0,1
+    if active then
+        local rng=eyes.rng
+        if now>=eyes.nextLook then
+            eyes.from=eyes.look
+            eyes.look=Vector2.new(rng:NextNumber(-.49,.49),rng:NextNumber(-.21,.23))
+            eyes.start=now
+            eyes.nextLook=now+rng:NextNumber(.85,2.9)
+        end
+        local gaze=eyes.from:Lerp(eyes.look,smooth((now-eyes.start)/.16))
+        yaw,pitch=gaze.X,gaze.Y
+        local age=now-eyes.blink
+        if age>=.32 then
+            eyes.blink=now+rng:NextNumber(2.2,5.7)
+        elseif age>=0 then
+            open=age<.1 and 1-smooth(age/.1) or smooth((age-.14)/.18)
+        end
+    end
+    for i,eye in eyes.parts do
+        local pivot=(s.jaw and s.jaw.face or s.reach.face)*eye.center
+        local x,y=pitch,yaw
+        if s.reach and s.reach.focus>0 then
+            local v=eye.center:PointToObjectSpace(s.reach.head)
+            local w=s.reach.focus*smooth((v.Z+.6)/1.4)
+            x+=(math.clamp(-math.atan2(v.Y,math.max(.1,v.Z)),-.34,.34)-x)*w
+            y+=(math.clamp(math.atan2(v.X,math.max(.1,v.Z)),-.56,.56)-y)*w
+        end
+        eye.globe.CFrame=pivot*A(x,y,0)*eye.offset
+        eye.top.CFrame=pivot*A(-.61*open,0,0)*eye.lid
+        eye.bottom.CFrame=pivot*A(.51*open,0,pi)*eye.lid
+    end
+end
+
+-- Client-only display. The mining target and server-owned egg never move.
+local function bite(s,now,dt,active)
+    local jaw=s.jaw
+    if not active and not jaw.awake then return end
+    jaw.awake=active
+    local character=game.Players.LocalPlayer.Character
+    local root=character and character:FindFirstChild("HumanoidRootPart")
+    local delta=active and root and s.origin:PointToObjectSpace(root.Position)
+    local distance=delta and delta.Magnitude or math.huge
+    if distance>13*s.k+2 then jaw.armed=true end
+    if distance<9*s.k+2 and jaw.armed and now>=jaw.ready then
+        jaw.armed=false
+        jaw.start=now
+        jaw.ready=now+2.6
+    end
+    local age=now-jaw.start
+    local t=now+s.seed
+    local target=0
+    if distance<17*s.k+2 then target=math.atan2(delta.X,delta.Z) end
+    local diff=target-jaw.yaw
+    jaw.yaw+=math.atan2(sin(diff),cos(diff))*(1-math.exp(-9*dt))
+    local snap=smooth((age-.39)/.14)*(1-smooth((age-.62)/.47))
+    local wind=smooth(age/.36)*(1-smooth((age-.39)/.13))
+    local reach=smooth((age-.26)/.22)*(1-smooth((age-.51)/.45))
+    local retract=smooth((age-.19)/.19)*(1-smooth((age-.68)/.44))
+    local idle=.5+.5*sin(t*1.67+.34*sin(t*.82))
+    local opening=(.29+.68*idle)*(1-wind)+1.08*wind
+    opening=opening*(1-snap)+.14*snap
+    if not active then
+        jaw.yaw,opening,reach,wind,retract=0,.8,0,0,0
+        jaw.start=-10
+    end
+    -- Lean from the buried base, keeping the socket and teeth on the same frame.
+    local k=s.k
+    local face=s.origin*A(0,jaw.yaw,0)*CF(0,1.24*k,0)*A(.21*reach-.055*wind,0,0)*CF(0,-1.24*k,0)
+    jaw.face=face
+    jaw.shell.CFrame=face*jaw.home
+    for _,q in jaw.rows do
+        local yScale=q.skin and opening or math.min(1,opening*1.32)
+        q.part.Size=q.size*V(1,yScale,1)
+        local y=3.24*k+(q.pos.Y-3.24*k)*opening
+        q.part.CFrame=face*CF(q.pos.X,y,q.pos.Z+.18*k*(1-opening))
+    end
+    local length=(.09+.91*smooth((opening-.28)/.46))*(1-.96*retract)
+    local joint=face*CF(0,(3.24-.52*opening)*k,(2.19-.53*retract)*k)
+    for i,q in jaw.tongue do
+        local wave=t*3.65-i*.82
+        joint*=A((.12+.17*sin(wave))*length,.22*cos(wave*.84)*length,0)
+        q.part.Size=q.size*V(.55+.45*length,math.min(1,opening*1.6),length)
+        q.part.CFrame=joint*CF(0,0,.54*length*k)
+        q.part.LocalTransparencyModifier=1-smooth((length-.08)/.19)
+        joint*=CF(0,0,.83*length*k)
+    end
+end
+
+
 function Ore.attach(m,ratio)
     local id=m:GetAttribute("Kind")
     local tier=C.Rocks[id][2]
-    local model=templates[id]:Clone()
+    local maw=id==9 and m:GetAttribute("Maw")
+    local model=templates[designKey(id,maw)]:Clone()
     local origin=m:GetPivot()
     local k=C.sizesFor(id)[m:GetAttribute("EggSize")][3]
     if not designs[id] then k*=(1+(tier-1)*.056)*.93 end
@@ -218,6 +485,34 @@ function Ore.attach(m,ratio)
         rocks={},motion={},gems={},shell={},beams={},emitters={},next=0,hp=ratio,target=ratio}
     model:ScaleTo(k)
     model:PivotTo(origin)
+    if id==9 then
+        local heart=model.Heart
+        if maw then
+            local jaw={shell=heart.Heart,home=origin:ToObjectSpace(heart.Heart.CFrame),
+                face=origin,rows={},tongue={},yaw=0,start=-10,ready=0,armed=true}
+            for _,label in {"Mouth","UpperFangs","LowerFangs"} do
+                local part=heart[label]
+                table.insert(jaw.rows,{part=part,size=part.Size,skin=label=="Mouth",pos=origin:PointToObjectSpace(part.Position)})
+            end
+            for i=1,3 do
+                local part=heart["Tongue"..i]
+                jaw.tongue[i]={part=part,size=part.Size}
+            end
+            s.jaw=jaw
+        else
+            s.reach={shell=heart.Heart,home=origin:ToObjectSpace(heart.Heart.CFrame),
+                target=V(0,3,8),sign=1,yaw=0,armed=true,start=-10,ready=0}
+        end
+        local rng=Random.new()
+        s.eyes={parts={},rng=rng,look=Vector2.zero,nextLook=0,blink=os.clock()+rng:NextNumber(.4,3.8)}
+        for i=1,maw and 1 or 2 do
+            local center=maw and CF(0,5.24*k,1.36*k) or CF(0,4.13*k,(i==1 and 1.59 or -1.59)*k)*A(0,(i-1)*pi,0)
+            local pivot=origin*center
+            local globe,top=heart["Eye"..i],heart["Upper"..i]
+            s.eyes.parts[i]={center=center,globe=globe,top=top,bottom=heart["Lower"..i],
+                offset=pivot:ToObjectSpace(globe.CFrame),lid=(pivot*A(-.61,0,0)):ToObjectSpace(top.CFrame)}
+        end
+    end
     for _,g in model:GetChildren() do
         if g:IsA("Model") then
             for _,p in g:GetChildren() do record(s,g,p) end
@@ -260,7 +555,11 @@ local function animate(s,t)
     for _,q in s.motion do
         local cf=q.cf
         local wave=t+q.phase
-        if q.kind=="Monarch" then
+        if q.root then
+            local sway=.092*sin(1.47*t+q.phase)+.032*sin(2.42*t+q.phase*.67)
+            local curl=.105*cos(1.23*t+q.phase)+.036*sin(wave*2.1)
+            cf=grasp(s,q,A(.064*sin(wave*1.54),curl,q.side*sway))
+        elseif q.kind=="Monarch" then
             local beat=sin(21*t+q.phase)
             local offset=V(q.side*.84*sin(wave*1.33),.47*cos(wave*2.35)+beat*.045,.62*sin(wave*1.9))
             cf=(cf+offset*k)*A(.16*sin(2*wave),.5*cos(wave*1.33),.24*beat+.25*sin(wave))
@@ -284,7 +583,8 @@ local function shine(s,t)
     local phase=t*(.105+s.power*.065)
     local hue=s.tint:Lerp(Color3.fromHSV(phase%1,.68,1),.43+.4*s.power)
     local gleam=Color3.fromHSV((phase+.23)%1,.53,1)
-    if s.design then hue,gleam=H(s.design.hue),H(s.design.gleam) end
+    if s.model.Name=="Maw" then hue,gleam=H("ffdad4"),H("ff3040")
+    elseif s.design then hue,gleam=H(s.design.hue),H(s.design.gleam) end
     local pulse=.5+.5*sin(t*2.8)
     for _,q in s.shell do q[1].Color=q[2]:Lerp(hue,.13+.18*pulse) end
     for _,q in s.gems do
@@ -295,6 +595,7 @@ local function shine(s,t)
         s.light.Color=s.lightColor:Lerp(hue,.17+.18*pulse)
         s.light.Brightness=1.48+pulse*.78+(s.id==10 and .32*sin(t*13) or 0)
     end
+    if s.storm then return end
     local gradient=ColorSequence.new(hue,gleam)
     local sweep=(t*(.33+.13*s.power))%1
     local offset=(sweep-.5)*3.9
@@ -341,11 +642,20 @@ function Ore.step(s,m,now,d,reduced)
     local t=now+s.seed
     if active~=s.active then
         s.active=active
-        s.sheen.Enabled=active
-        for _,e in s.emitters do e.Enabled=active end
+        if not s.storm then
+            s.sheen.Enabled=active
+            for _,e in s.emitters do e.Enabled=active end
+        end
         for _,q in s.beams do q[1].Enabled=active end
         if s.light then s.light.Enabled=active end
     end
+    if s.storm then storm(s,active and insideCursed(s,m),now) end
+    if s.reach and (active or s.eyes.awake) then
+        stalk(s,now,dt,active)
+        if not active then animate(s,t) end
+    end
+    if s.jaw then bite(s,now,dt,active) end
+    if s.eyes then watch(s,os.clock(),active) end
     if s.lucky then s.lucky(now,active,now-s.born) end
     if s.id==17 and s.target<1 and pieces and #s.rocks==1 then
         local v=s.rocks[1].part
@@ -381,6 +691,7 @@ end
 
 -- The server may destroy a one-hit deposit before the final HP change replicates.
 function Ore.release(s)
+    if s.storm then storm(s,false,0) end
     if not s.active then s.model:Destroy() return end
     s.model.Heart:Destroy()
     for _,e in s.emitters do e.Enabled=false end

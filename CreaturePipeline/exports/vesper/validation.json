@@ -1,0 +1,40 @@
+{
+ "errors": [],
+ "warnings": [],
+ "info": {
+  "creature": "Vesper",
+  "family": "biped",
+  "triangles": 3952,
+  "bones": 24,
+  "mesh_objects": 23,
+  "runtime_parts_estimate": 26,
+  "height": 16.923,
+  "clips": {
+   "Alert": {
+    "min_z": -0.0,
+    "frames": 19,
+    "loop": false
+   },
+   "Attack": {
+    "min_z": -0.0,
+    "frames": 16,
+    "loop": false
+   },
+   "Idle": {
+    "min_z": -0.066,
+    "frames": 120,
+    "loop": true
+   },
+   "Run": {
+    "min_z": -0.105,
+    "frames": 19,
+    "loop": true
+   },
+   "Walk": {
+    "min_z": -0.132,
+    "frames": 39,
+    "loop": true
+   }
+  }
+ }
+}

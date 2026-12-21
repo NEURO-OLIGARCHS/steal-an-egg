@@ -250,6 +250,8 @@ def run(out):
         bpy.ops.export_scene.fbx(**kwargs)
         fbx_size = os.path.getsize(fbx)
     except Exception as e:
+        if os.environ.get("CP_MONSTER"):
+            raise
         fbx_size = "FAILED: %s" % e
     print("EXPORT OK", json.dumps({"bytes": sizes, "fbx": fbx_size, "groups": len(groups),
                                    "tris": sum(len(g["tris"]) // 3 for g in groups.values())}))

@@ -64,6 +64,22 @@ return function(world,states,character,onCatch)
         end
         if not p then
             pursue(g,i,nil)
+            if z.patrol and (g.phase=="Idle" or g.phase=="Patrol") then
+                if g.phase=="Idle" then
+                    transition(g,"Patrol",now)
+                    g.angle=0
+                end
+                -- Closed circuit through the post. Normalize the tangent for even walking speed.
+                local center=V(0,g.home.Position.Y,-C.entry(i)-C.zoneDepth(i)*.5)
+                local a,b=g.home.Position-center,V(24,0,C.zoneDepth(i)*.3)
+                local c,s=math.cos(g.angle),math.sin(g.angle)
+                local point=center+a*c+b*s
+                local tangent=b*c-a*s
+                g.angle=(g.angle+dt*5.6/tangent.Magnitude)%(2*math.pi)
+                g.pos=point/route
+                g.model:SetAttribute("BasePose",CFrame.lookAt(point,point-tangent))
+                return
+            end
             if g.phase=="Idle" then return end
             if g.phase~="Return" then transition(g,"Return",now) end
             g.speed=z.speed*T.returnBoost
@@ -74,7 +90,7 @@ return function(world,states,character,onCatch)
                 g.model:SetAttribute("BasePose",g.home)
                 transition(g,"Idle",now)
             end
-        elseif g.phase=="Idle" or g.phase=="Return" then
+        elseif g.phase=="Idle" or g.phase=="Patrol" or g.phase=="Return" then
             g.speed=0
             transition(g,"Alert",now)
         elseif g.phase=="Alert" then
@@ -110,7 +126,7 @@ return function(world,states,character,onCatch)
         for i,g in group do
             step(g,i,dt,now)
             -- Pin just the moving guardians through the return, including for late joins.
-            if g.phase~="Idle" then
+            if g.phase~="Idle" and g.phase~="Patrol" then
                 g.viewers=g.viewers or {}
                 for p in g.viewers do
                     if not p.Parent then g.viewers[p]=nil end

@@ -21,11 +21,17 @@ spec = importlib.import_module("creatures." + NAME)
 def step_build():
     import assemble, animations.library as lib
     from animations import theropod
+    if os.environ.get("CP_MONSTER"):
+        bpy.context.preferences.filepaths.save_version = 0
+        if spec.NAME.lower() != NAME:
+            raise ValueError("Creature ID and NAME must match")
     arm, objs, meta = assemble.assemble(spec)
+    if os.environ.get("CP_MONSTER"):
+        meta["clearance"] = getattr(spec, "CLEARANCE", [])
     rest = lib.Rest(meta)
     anim_mod = importlib.import_module("animations." + meta["family"])
     clips = []
-    for factory in anim_mod.CLIPS:
+    for factory in getattr(spec, "CLIPS", anim_mod.CLIPS):
         c = factory(rest)
         info = lib.bake_clip(arm, rest, c["name"], c["duration"], c["key_step"], c["fn"], c["loop"], c["events"])
         info["design_speed"] = c.get("design_speed")
