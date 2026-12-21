@@ -9,9 +9,13 @@
 
 ## Efficiency and File Safety
 
-- Prefer reusing existing assets, scripts, systems, and skills when they meet the task's quality requirements. Create new solutions when they offer meaningful improvements.
-- Avoid redundant analysis, broad repository scans, and unnecessary refactoring.
-- Analyze only relevant video keyframes.
+## Efficiency and File Safety
+
+- Prefer reusing existing assets, scripts, systems, and skills when they meet the task's quality requirements. Select skills per task; load more only when they meaningfully improve the result.
+- Prefer indexed searches when available. Avoid redundant analysis and unnecessary refactoring, tool calls, or screenshots. Avoid broad repository scans and full skill or asset library scans unless justified by the task.
+- Analyze only relevant video keyframes. Treat approved visual results as quality benchmarks.
+- Never sacrifice visual quality, functionality, performance, or necessary verification to reduce token usage.
+- Ask when ambiguity could cause significant rework.
 - Stop once the requested changes are implemented and sufficiently verified.
 - Preserve unrelated and concurrent changes.
 - Never run destructive Git commands (e.g., reset --hard, clean -fd).
