@@ -10,7 +10,7 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ReplicatedStorage.Library | Curated meshes, portraits, mineral models, icons and scenery |
 | ReplicatedStorage.Library.RanchPets | Ready-made pet templates keyed by stable creature asset name. Models.attach uses these before earlier pet art for non-guardians |
 | ReplicatedStorage.Amount, Balance | Decimal arithmetic, progression, encounter timing, luck distribution, prices and content registration |
-| ReplicatedStorage.EggMesh | Client-only bevelled voxel eggs baked per biome theme into EditableMesh MeshParts (Body, Glow, Glass). Motion swaps them over the server part eggs and uses them for the hatch |
+| ReplicatedStorage.EggMesh | Client-only bevelled voxel eggs baked per theme into EditableMesh MeshParts (Body, Glow, Glass). In Play, Specimens sends ShellPose and ShellScale. Motion clones the EggArt preview locally and swaps in EggMesh or OreVisuals when ready. |
 | ReplicatedStorage.Specimens, EggArt, RanchStyle, Cutter | Actors, deposits and shells, free placement and drill visuals. Cutter builds drills procedurally, except Blender-authored ones |
 | ReplicatedStorage.Content.ToolMesh, Tools | Bakes drill data (tools/ExportDrill.py: Bumble, Surge; tools/BuildDrills.py: drills 3-17) into MeshParts, ParticleEmitters and a PointLight |
 | ReplicatedStorage.Content.Rig, Rigs | Runtime for Blender-authored rigged creatures (CreaturePipeline/ output in Content.Rigs.<Name>): EditableMesh bake, Motor6D rig, clip player, FX. Crownfang (guardian 1) uses it; Motion drives it via Rig.update |
@@ -22,9 +22,9 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ReplicatedStorage.SakuraPractice | Local Sakura Oni plaza performance. Motion steps the four clips in Content.Rigs.SakuraOni through Rig.pose |
 | ReplicatedStorage.LocustVigil | Non-interactive Locust performance opposite Sakura Oni. Motion plays the four Content.Rigs.Locust clips with Rig.pose. Blender, GLB and the standalone viewer are in 3d_models/Locust |
 | ReplicatedStorage.UiKit | Shared UI style: candy surfaces with a bottom lip, navy pills, patterned fields, rarity shimmer, counting numbers |
-| StarterPlayer.StarterPlayerScripts.ExpeditionClient | Input, targeting, training and local atmosphere |
+| StarterPlayer.StarterPlayerScripts.ExpeditionClient | Input, steering, wall sweeps, targeting, training and local atmosphere |
 | StarterPlayer.StarterPlayerScripts.Tutorial | First-session guide view: intro flyover, step card, one-time tips and affordable-purchase badges. Steps are owned by Ranch tutorial() |
-| ServerScriptService.Ranch | Authoritative loop, rewards, inventory and remote handling |
+| ServerScriptService.Ranch | Authoritative loop, movement validation, fall recovery, rewards, inventory and remote handling |
 | ServerScriptService.HatchRoll, Roaming | Server luck, species, size and mutation rolls and resident paths. RanchStyle.sample shares travel positions with Motion |
 | ServerScriptService.Profiles, Rankings | Profile migration, leases, saves and global scores |
 | ServerScriptService.Guardians, Events | Pursuit, per-server event eggs, entrance countdown and announcements |

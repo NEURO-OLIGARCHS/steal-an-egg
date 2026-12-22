@@ -6,11 +6,6 @@ local mouse=p:GetMouse()
 local W=workspace:WaitForChild("Expedition")
 local signal=R:WaitForChild("ExpeditionSignal")
 local C=require(R:WaitForChild("Balance"))
--- Bake the Blender-authored guardian rigs in the background so they appear fully formed.
-local Rig=require(R:WaitForChild("Content"):WaitForChild("Rig"))
-for _,zone in C.Zones do
-    if R.Content.Rigs:FindFirstChild(zone.guardian) then task.spawn(Rig.warm,zone.guardian) end
-end
 -- Bake the Blender drills before the HUD and the held tool ask for them.
 local ToolMesh=require(R:WaitForChild("Content"):WaitForChild("ToolMesh"))
 for _,key in {"Bumble","Surge"} do ToolMesh.warm(key) end
@@ -621,7 +616,135 @@ p:GetAttributeChangedSignal("Offer"):Connect(function()
         end)
     end
 end)
+-- Sample the standard controls after input and belt handling. Keep a separate
+-- steering velocity so a solver impulse never becomes the next input speed.
+do
+    local horizontal=V(1,0,1)
+    local cast=RaycastParams.new()
+    cast.RespectCanCollide=true
+    cast.IncludeInstances={W}
+    cast.ExcludeInstances={W.Biomes.volcano.Terrain}
+    -- Start inside the avatar so a sweep still sees a wall after physical contact.
+    local body=V(1.4,1.6,1.4)
+    local margin=.95
+    local current,velocity,contact,flight=nil,V(),nil,nil
+    local function steer(v,target,limit,dt)
+        local delta=target-v
+        local seconds=target.Magnitude<.01 and .085 or .135
+        if target:Dot(v)<0 then seconds=.072 end
+        local step=limit*dt/seconds
+        if delta.Magnitude<=step then return target end
+        return v+delta.Unit*step
+    end
+    local function slide(pos,v,dt)
+        local touching
+        for _=1,2 do
+            if v.Magnitude<.01 then break end
+            local hit=workspace:Blockcast(CFrame.new(pos),body,v*dt+v.Unit*margin,cast)
+            if not hit or math.abs(hit.Normal.Y)>.5 then break end
+            local n=(hit.Normal*horizontal).Unit
+            local impact=-v:Dot(n)
+            if impact<.01 then break end
+            local gap=math.max(0,hit.Distance*impact/v.Magnitude-margin)
+            local inward=math.min(impact,gap/dt)
+            if gap<.06 then
+                touching=n
+                if impact>12 and (not contact or contact:Dot(n)<.9) then
+                    inward=-math.min(7,impact*.12)
+                end
+            end
+            v+=n*(impact-inward)
+            if inward>0 then break end
+        end
+        contact=touching
+        return v
+    end
+    local controlled,jumped,stateConnection,sweptTime
+    Run:BindToRenderStep("ExpeditionSteering",Enum.RenderPriority.Last.Value,function(dt)
+        controlled=nil
+        local char=p.Character
+        local h=char and char:FindFirstChildOfClass("Humanoid")
+        local root=h and h.RootPart
+        if not root or h.Health<=0 or dt<=0 then return end
+        if current~=root then
+            current,velocity,contact,flight,jumped=root,V(),nil,nil,false
+            h:SetStateEnabled(Enum.HumanoidStateType.FallingDown,false)
+            h:SetStateEnabled(Enum.HumanoidStateType.Ragdoll,false)
+            if stateConnection then stateConnection:Disconnect() end
+            stateConnection=h.StateChanged:Connect(function(_,state)
+                if state==Enum.HumanoidStateType.Jumping then jumped=true end
+                if state==Enum.HumanoidStateType.Landed or state==Enum.HumanoidStateType.Running then jumped=false end
+            end)
+        end
+        local knock=root:GetAttribute("KnockUntil")
+        local now=workspace:GetServerTimeNow()
+        local grounded=h.FloorMaterial~=Enum.Material.Air
+        if root:FindFirstChildOfClass("LinearVelocity") then
+            velocity=V()
+            return
+        end
+        if knock and now<knock and flight~=knock then
+            -- Leave the entire launch and ballistic arc to the original impulse.
+            if not grounded or now<knock-C.Fling.flight+C.Fling.push+.1 then
+                velocity=V()
+                return
+            end
+            flight=knock
+        end
+        if running or root.Anchored or h.Sit or h.WalkSpeed<=0 or p.GameplayPaused then
+            velocity=V()
+            return
+        end
+        local speed=h.WalkSpeed
+        local requested=h:GetMoveVelocity()*horizontal
+        velocity=steer(velocity,requested,speed,dt)
+        if velocity.Magnitude>speed then velocity=velocity.Unit*speed end
+        sweptTime=math.max(dt,1/60)
+        velocity=slide(root.Position,velocity,sweptTime)
+        -- The Humanoid samples its drive before PreSimulation. Send the filtered
+        -- analog vector here and keep the original WalkSpeed for the UI and belt.
+        h:Move(contact and velocity:Dot(requested)<0 and V() or velocity/speed,false)
+        controlled=h
+    end)
+    Run.PreSimulation:Connect(function(dt)
+        local h=controlled
+        local root=h and h.RootPart
+        if not root or dt<=0 or root:FindFirstChildOfClass("LinearVelocity") then return end
+        -- Physics can consume more time than the last render on a stalled frame.
+        if dt>sweptTime+.0001 then velocity=slide(root.Position,velocity,dt) end
+        local grounded=h.FloorMaterial~=Enum.Material.Air
+        local y=root.AssemblyLinearVelocity.Y
+        if not jumped and not h.Jump and h:GetState()~=Enum.HumanoidStateType.Jumping then
+            -- Match runway rise while grounded, and shed any leftover uphill
+            -- impulse at a crest. A real jump keeps its normal ballistic arc.
+            local z=root.Position.Z
+            local floor=C.floorY(z)
+            local rise=(C.floorY(z+velocity.Z*dt)-floor)/dt
+            if grounded then
+                y=rise
+            elseif floor>0 and velocity.Z>0 then
+                -- On a fast descent FloorMaterial can lag the next terrace.
+                local hip=h.RigType==Enum.HumanoidRigType.R6 and 2 or h.HipHeight
+                local gap=math.max(0,root.Position.Y-floor-hip-root.Size.Y*.5)
+                y=math.clamp(y,rise-gap/dt,rise)
+            else
+                y=math.min(y,math.max(0,rise))
+            end
+        end
+        root.AssemblyLinearVelocity=velocity+V(0,y,0)
+    end)
+    Run.PostSimulation:Connect(function()
+        if not controlled then return end
+        local root=controlled.RootPart
+        if not root then return end
+        local spin=root.AssemblyAngularVelocity
+        if spin.Magnitude>12 or math.abs(spin.X)+math.abs(spin.Z)>.5 then
+            root.AssemblyAngularVelocity=V(0,math.clamp(spin.Y,-12,12),0)
+        end
+    end)
+end
 local tags={}
+local warnings={}
 local function tagScale()
     local screen=workspace.CurrentCamera.ViewportSize
     return math.clamp(math.min(screen.X,screen.Y)/680,.62,1)
@@ -630,7 +753,7 @@ local function sizeTags()
     local factor=tagScale()
     for gui,original in tags do
         if gui.Parent then
-            gui.Size=UDim2.fromOffset(original.X.Offset*factor,original.Y.Offset*factor)
+            gui.Size=UDim2.new(original.X.Scale,original.X.Offset*factor,original.Y.Scale,original.Y.Offset*factor)
         else
             tags[gui]=nil
         end
@@ -638,51 +761,147 @@ local function sizeTags()
 end
 local function remember(gui)
     if gui:IsA("BillboardGui") and gui.Size.X.Offset>0 then
-        tags[gui]=gui.Size
+        if gui:IsDescendantOf(W.Guardians) then
+            gui.AlwaysOnTop=false
+            gui.MaxDistance=165
+            gui.SizeOffset=Vector2.new(0,.5)
+            warnings[gui]=gui.Parent.Parent
+            return
+        elseif gui.Name=="Info" and gui:IsDescendantOf(W.Fossils) then
+            -- A small pixel floor keeps distant names legible as the stud portion recedes.
+            gui.Size=UDim2.new(15,106,3.10,29)
+            gui.SizeOffset=Vector2.new(0,.26)
+            local marker=gui.Parent
+            gui.StudsOffsetWorldSpace=V(0,-.28*(marker.Position.Y-marker.Parent:GetPivot().Position.Y),0)
+        end
+        local size=gui.Size
+        tags[gui]=size
         local factor=tagScale()
-        gui.Size=UDim2.fromOffset(gui.Size.X.Offset*factor,gui.Size.Y.Offset*factor)
+        gui.Size=UDim2.new(size.X.Scale,size.X.Offset*factor,size.Y.Scale,size.Y.Offset*factor)
     end
 end
 for _,gui in W:GetDescendants() do remember(gui) end
 W.DescendantAdded:Connect(remember)
-W.DescendantRemoving:Connect(function(gui) tags[gui]=nil end)
+W.DescendantRemoving:Connect(function(gui) tags[gui]=nil warnings[gui]=nil end)
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(sizeTags)
+-- Measure only visible geometry. The invisible marker and cubic gameplay bounds
+-- can extend several studs beyond the actual ears or horns.
+local function projectedTop(cameraFrame,cf,size)
+    local box=cameraFrame:ToObjectSpace(cf)
+    local half=size*.5
+    local top=-math.huge
+    for x=-1,1,2 do
+        for y=-1,1,2 do
+            for z=-1,1,2 do
+                local corner=box*V(x*half.X,y*half.Y,z*half.Z)
+                top=math.max(top,corner.Y/math.max(.01,-corner.Z))
+            end
+        end
+    end
+    return top
+end
+local function placeWarning(camera,gui,model,focal,headerWidth,headerBottom)
+    local pivot=model:GetPivot().Position
+    local view=camera.CFrame
+    local center=view:PointToObjectSpace(pivot)
+    local depth=-center.Z
+    if depth<=0 or center.Magnitude>gui.MaxDistance then
+        gui.Enabled=false
+        return
+    end
+    local top=-math.huge
+    for _,part in model:GetChildren() do
+        if part:IsA("BasePart") and part.Transparency<1 then
+            top=math.max(top,projectedTop(view,part.CFrame,part.Size))
+        elseif part:IsA("Model") then
+            top=math.max(top,projectedTop(view,part:GetBoundingBox()))
+        end
+    end
+    local bounds=model.Bounds
+    if top==-math.huge then top=projectedTop(view,bounds.CFrame,bounds.Size) end
+    local height=bounds.Size.Y
+    local rise=top*depth-center.Y+height*.105
+    local anchor=pivot+view.UpVector*rise
+    local point,inside=camera:WorldToViewportPoint(anchor)
+    local screen=camera.ViewportSize
+    local h=math.min(math.max(focal*height*.53/depth,44*tagScale()),screen.Y*.22)
+    local limit=4
+    if headerWidth and math.abs(point.X-screen.X*.5)<headerWidth+math.max(gui.Detail.TextBounds.X*.55,h) then
+        limit=headerBottom
+    end
+    h=math.floor(math.min(h,point.Y-limit))
+    gui.Enabled=inside and h>=36*tagScale()
+    if not gui.Enabled then return end
+    gui.StudsOffsetWorldSpace=anchor-gui.Parent.Position
+    gui.Size=UDim2.fromOffset(h*4.4,h)
+    return point-V(0,h*.5,0)
+end
+local function labelWidth(gui)
+    return math.max(gui.Title.TextBounds.X,gui.Detail.TextBounds.X)+10
+end
 -- Give the current target priority over more distant resource labels.
 local nextLayout=0
 local function layoutLabels()
-    if os.clock()<nextLayout then return end
-    nextLayout=os.clock()+.12
     local camera=workspace.CurrentCamera
+    local focal=camera.ViewportSize.Y/(2*math.tan(math.rad(camera.FieldOfView)*.5))
+    local refresh=os.clock()>=nextLayout
+    local taken=refresh and {} or nil
+    local headerWidth,headerBottom=U.zoneBounds()
+    if refresh and headerWidth then
+        table.insert(taken,{point=V(camera.ViewportSize.X*.5,headerBottom*.5,0),w=headerWidth*2,h=headerBottom})
+    end
+    for gui,model in warnings do
+        local point=placeWarning(camera,gui,model,focal,headerWidth,headerBottom)
+        if point and refresh then
+            table.insert(taken,{point=point,w=labelWidth(gui),h=gui.Size.Y.Offset})
+        end
+    end
+    if not refresh then return end
+    nextLayout=os.clock()+.12
     local visible={}
     for gui in tags do
         if gui.Name~="Info" or not gui.Parent then continue end
         local marker=gui.Parent
-        local point,inside=camera:WorldToViewportPoint(marker.Position)
-        local distance=(camera.CFrame.Position-marker.Position).Magnitude
+        local anchor=marker.Position+gui.StudsOffsetWorldSpace
+        local point,inside=camera:WorldToViewportPoint(anchor)
+        local distance=(camera.CFrame.Position-anchor).Magnitude
+        local model=marker.Parent
+        if not model then continue end
         if inside and distance<=gui.MaxDistance then
-            local model=marker.Parent
             local priority=distance
+            local w,h=gui.Size.X.Offset,gui.Size.Y.Offset
             if model==subject then priority=-500
             elseif model:GetAttribute("Expires") then priority-=340
             elseif model:GetAttribute("LuckBoost") then priority-=160 end
-            table.insert(visible,{gui=gui,point=point,priority=priority})
+            if model.Parent==W.Fossils then
+                h+=gui.Size.Y.Scale*focal/point.Z
+                w=math.max(labelWidth(gui),h*1.65)
+                local luck=gui:FindFirstChild("Luck")
+                local bar=gui.Bar.Visible
+                if luck then w=math.max(w,luck.Multiplier.TextBounds.X+luck.Caption.TextBounds.X+h*.36+10) end
+                if bar then w=math.max(w,h*2.5) end
+                local above=luck and .76 or .45
+                local below=bar and .21 or 0
+                point-=V(0,(above-below)*.5*h,0)
+                h*=(above+below)
+            end
+            table.insert(visible,{gui=gui,point=point,priority=priority,w=w,h=h})
         else
             gui.Enabled=false
         end
     end
     table.sort(visible,function(a,b) return a.priority<b.priority end)
-    local taken={}
-    for text in F.hatchLabels do
+    for text,point in F.hatchLabels do
         if text.Visible then
-            local pos=text.Position
-            table.insert(taken,{point=Vector3.new(pos.X.Offset,pos.Y.Offset,0),gui=text})
+            local size=text.Parent.Size
+            table.insert(taken,{point=point,w=size.X.Offset,h=size.Y.Offset})
         end
     end
     for _,item in visible do
         local free=true
         for _,previous in taken do
             local delta=item.point-previous.point
-            if math.abs(delta.X)<(item.gui.Size.X.Offset+previous.gui.Size.X.Offset)*.47 and math.abs(delta.Y)<item.gui.Size.Y.Offset then
+            if math.abs(delta.X)<(item.w+previous.w)*.5 and math.abs(delta.Y)<(item.h+previous.h)*.5+3 then
                 free=false
                 break
             end
@@ -884,9 +1103,6 @@ local function transition(index)
     U.zone(index)
     if zone then
         F.sound("pluck",.066,zone.soundPitch)
-        task.spawn(function()
-            for _,id in zone.animals do require(R.Content.Models).warm(C.Animals[id][1]) end
-        end)
     end
 end
 local targeted

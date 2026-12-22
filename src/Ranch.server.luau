@@ -205,6 +205,12 @@ local function clearCarry(p,state)
     p:SetAttribute("Variant",nil)
     p:SetAttribute("Danger",nil)
 end
+-- Runners still hit the map, but cannot stack, shove or fling each other.
+if not workspace:IsCollisionGroupRegistered("Runners") then workspace:RegisterCollisionGroup("Runners") end
+workspace:CollisionGroupSetCollidable("Runners","Runners",false)
+local function runnerPart(part)
+    if part:IsA("BasePart") then part.CollisionGroup="Runners" end
+end
 local function home(p,state)
     local root,h=character(p)
     if not root then return end
@@ -213,6 +219,10 @@ local function home(p,state)
     local spawnAt=state.pen.Gate.Position+V(0,3.4,-9)
     root.CFrame=CFrame.lookAt(spawnAt,V(0,spawnAt.Y,-30))
     root.AssemblyLinearVelocity=Vector3.zero
+    root.AssemblyAngularVelocity=Vector3.zero
+    state.outside=nil
+    state.knockUntil=nil
+    root:SetAttribute("KnockUntil",nil)
     setRoute(p,state,h,false)
     h.WalkSpeed=state.speed
     state.last=root.Position
@@ -252,6 +262,8 @@ local function join(p)
     stats(p,state)
     for i in profile.data.Animals do placeAnimal(state,i) end
     local function spawned(char)
+        char.DescendantAdded:Connect(runnerPart)
+        for _,part in char:GetDescendants() do runnerPart(part) end
         char:WaitForChild("HumanoidRootPart",10)
         if p.Character==char and states[p] then home(p,state) end
     end
@@ -648,6 +660,7 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision)
             clearCarry(nearest,victim)
             if victim.profile.data.Tutorial==4 then victim.profile.data.Tutorial=3 tutorial(nearest,victim) end
             victim.knockUntil=clock()+.55
+            character(nearest):SetAttribute("KnockUntil",victim.knockUntil)
             bounce(character(nearest),C.Bounce.kick,root.Position)
             signal:FireAllClients("Bounce",nearest,root.Position)
         end
@@ -754,6 +767,7 @@ local function capture(p,s,i,z,now,from)
     local d=s.profile.data
     if d.Tutorial==4 then d.Tutorial=3 tutorial(p,s) end
     s.knockUntil=now+C.Fling.flight
+    root:SetAttribute("KnockUntil",s.knockUntil)
     -- Immediate knockback: the runner's own client applies the launch the moment Caught arrives, so
     -- nothing waits for a network-ownership swap or the attack clip.
     local away=from and (root.Position-from)*V(1,0,1) or V()
@@ -779,6 +793,12 @@ local function train(p,s,dt,h)
     signal:FireClient(p,"Gain",amount,d.Mill)
     if d.Tutorial<=steps and not s.tut.trained then s.tut.trained=true tutorial(p,s) end
 end
+local walls=RaycastParams.new()
+walls.RespectCanCollide=true
+-- A chord between replicated samples can cut through a ramp seam even
+-- when the runner followed the surface. The volcanic walls live in Scenery.
+walls.IncludeInstances={W}
+walls.ExcludeInstances={W.Biomes.volcano.Terrain}
 local function update(p,s,dt)
     local root,h=character(p)
     if not root then
@@ -788,16 +808,36 @@ local function update(p,s,dt)
     roaming.step(s,clock())
     local pos=root.Position
     if not s.last then home(p,s) return end
-    local distance=((pos-s.last)*V(1,0,1)).Magnitude
+    local floor=C.floorY(pos.Z)
+    -- A last sample over the void is not a safe respawn point. Clear the
+    -- unbanked rescue before evaluating a crossing of the finish line.
+    if pos.Y<floor-6 or pos.Z>C.Plaza.depth or pos.Z< -C.RouteLength
+        or math.abs(pos.X)>(pos.Z<0 and 110 or C.Plaza.width/2) then
+        -- A single extrapolated sample can overshoot a wall at speed. Never
+        -- bank it or use it for recovery. A fall below the world is definitive.
+        local now=clock()
+        s.outside=s.outside or now
+        if pos.Y< -6 or now-s.outside>=.4 then home(p,s) end
+        return
+    end
+    s.outside=nil
+    local delta=pos-s.last
+    local distance=(delta*V(1,0,1)).Magnitude
     local knocked=clock()<(s.knockUntil or 0)
-    local limit=knocked and C.Fling.maxSpeed or s.speed
-    s.credit=math.min(limit*.65+6,s.credit+limit*dt*1.14)-distance
-    if s.credit<0 or pos.Y>C.floorY(pos.Z)+(knocked and C.Fling.maxHeight or 23) or pos.Y<C.floorY(pos.Z)-5 or math.abs(pos.X)>(pos.Z<0 and 103 or C.Plaza.width/2) or pos.Z>C.Plaza.depth-1 or pos.Z< -C.RouteLength-1 then
-        root.CFrame=CF(s.last)
+    local limit=knocked and math.max(s.speed,C.Fling.maxSpeed) or s.speed
+    -- Keep credit for batched replication. Charge the elapsed interval before
+    -- capping the remainder so a long frame cannot reject normal movement.
+    local remaining=s.credit+limit*dt*1.14-distance
+    local hit=distance>1 and workspace:Raycast(s.last,delta,walls)
+    if remaining<0 or pos.Y>floor+(knocked and C.Fling.maxHeight or 23) or (hit and math.abs(hit.Normal.Y)<.5) then
+        local safeY=math.max(s.last.Y,C.floorY(s.last.Z)+3)
+        root.CFrame=root.CFrame.Rotation+V(s.last.X,safeY,s.last.Z)
         root.AssemblyLinearVelocity=V()
+        root.AssemblyAngularVelocity=V()
         s.credit=4
         return
     end
+    s.credit=math.min(limit*.35+6,remaining)
     s.last=pos
     setRoute(p,s,h,pos.Z<0)
     if s.zone and pos.Z>=0 then secure(p,s) end

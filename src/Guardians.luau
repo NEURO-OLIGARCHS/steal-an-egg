@@ -49,8 +49,9 @@ return function(world,states,character,onCatch)
     local group={}
     for i,zone in C.Zones do
         local m=world.Guardians[tostring(i)]
-        -- BasePose travels while the replicated bounds stay at the post.
-        m.ModelStreamingMode=zone.patrol=="terraces" and Enum.ModelStreamingMode.Persistent or Enum.ModelStreamingMode.PersistentPerPlayer
+        -- Only Bounds and Marker replicate. Their server position remains at
+        -- the post even while the locally drawn guardian crosses the map.
+        m.ModelStreamingMode=Enum.ModelStreamingMode.Persistent
         local home=m:GetPivot()
         group[i]={model=m,home=home,pos=home.Position/route,phase="Idle",since=0,speed=0,zone=zone}
         m:SetAttribute("State","Idle")
@@ -163,24 +164,6 @@ return function(world,states,character,onCatch)
     return function(dt,now)
         for i,g in group do
             step(g,i,dt,now)
-            -- Pin just the moving guardians through the return, including for late joins.
-            if g.zone.patrol~="terraces" and g.phase~="Idle" and g.phase~="Patrol" then
-                g.viewers=g.viewers or {}
-                for p in g.viewers do
-                    if not p.Parent then g.viewers[p]=nil end
-                end
-                for p in states do
-                    if p.Parent and not g.viewers[p] then
-                        g.model:AddPersistentPlayer(p)
-                        g.viewers[p]=true
-                    end
-                end
-            elseif g.viewers then
-                for p in g.viewers do
-                    if p.Parent then g.model:RemovePersistentPlayer(p) end
-                end
-                g.viewers=nil
-            end
         end
     end
 end

@@ -62,7 +62,7 @@ local function resolvePet(key,module)
     warn("Unable to bake pet "..key,message)
 end
 local function expire(key,entry)
-    task.delay(4,function()
+    task.delay(.3,function()
         if cache[key]~=entry or entry.users>0 then return end
         cache[key]=nil
         entry.part:Destroy()

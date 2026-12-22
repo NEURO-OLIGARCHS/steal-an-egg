@@ -22,7 +22,7 @@ The mechanics and numbers below describe the current build and simulation assump
 
 ### World and pursuit
 
-Eleven consecutive zones span 3,212 studs, growing from 182 to 402 in 22-stud steps. They start with 9–16 fossils each (134 total), with luck rolled independently at spawn. Sites are scattered with 24 studs of clearance within each biome. Jungle sites are at least 65.47 studs from the red line. A beginner fossil stays in rotation near the approach. Guardians start nearer the return path. Regeneration starts after 15 seconds and staggers simultaneous losses at four-second intervals.
+Twelve consecutive zones span 3,636 studs, growing from 182 to 424 in 22-stud steps. They start with 9–16 fossils each (146 total), with luck rolled independently at spawn. Sites are scattered with 24 studs of clearance within each biome. Jungle sites are at least 65.47 studs from the red line. A beginner fossil stays in rotation near the approach. Guardians start nearer the return path. Regeneration starts after 15 seconds and staggers simultaneous losses at four-second intervals.
 
 Each guardian prioritizes the nearest active carrier from its zone. Idle → Alert → Chase → Attack → Recovery → Return. The attack drops the animal where the carrier was caught and applies a brief physical impulse toward safety. The carrier keeps health. The drop has a fresh 35-second lifetime and a four-second reservation. A pickup has 3 seconds of grace. A returning guardian can turn back after recovery. Bounce can dislodge a nearby opposing carrier outside safety with an eight-second cooldown and five seconds of target protection.
 
@@ -39,6 +39,7 @@ Each guardian prioritizes the nearest active carrier from its zone. Idle → Ale
 | Marble Sanctum | $40M–160M/s | 1.6T | 89.21 | 84.96 | 7.2 | 1.96 s |
 | Neon Circuit | $200M–800M/s | 43T | 93.50 | 89.05 | 7.45 | 1.82 s |
 | Gilded Vault | $1B–6B/s | 1.6Qa | 98.21 | 93.53 | 7.7 | 1.70 s |
+| Volcanic Ascent | $1B–6B/s | 40Qa | 102.40 | 97.53 | 7.7 | 1.70 s |
 
 The table uses base speeds. The server multiplies player WalkSpeed by 220/168 beyond the red line and restores base speed on the plaza. Guardian steering, acceleration, lead and return use the original course units, mapping longitudinal movement back into world space. Capture reach stays in physical studs. Only the current target hears the chase loop.
 

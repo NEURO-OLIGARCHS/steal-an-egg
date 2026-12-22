@@ -583,10 +583,11 @@ function M.warm(id)
         while entry.loading do task.wait() end
         return entry.ready
     end
-    if (backoff[k] or 0)>os.clock() then return false end
+    -- Let the current nearby deposits retry. Never queue a whole route of
+    -- obsolete bakes behind a slow theme while the player is moving.
+    if busy or (backoff[k] or 0)>os.clock() then return false end
     entry={loading=true,ready=false,parts={}}
     cache[k]=entry
-    while busy do task.wait() end
     busy=true
     local ok,err=pcall(function()
         local theme,rare=themeKey(id)
@@ -629,7 +630,7 @@ function M.warm(id)
     if not ok then
         -- Free the slot and back off so creature sculpts get the memory first.
         cache[k]=nil
-        backoff[k]=os.clock()+25
+        backoff[k]=os.clock()+3
         for _,item in entry.parts do item.part:Destroy() item.mesh:Destroy() end
         warn("EggMesh: unable to bake "..k..", using part eggs for now.",err)
     end
@@ -650,7 +651,7 @@ function M.release(id)
     if not entry or not entry.ready then return end
     entry.users=math.max(0,(entry.users or 0)-1)
     if entry.users>0 then return end
-    task.delay(3,function()
+    task.delay(.3,function()
         if cache[k]~=entry or (entry.users or 0)>0 then return end
         cache[k]=nil
         for _,item in entry.parts do

@@ -143,7 +143,7 @@ clouds.Density=.24
 clouds.Color=hex("fff5ff")
 clouds.Parent=workspace.Terrain
 workspace.StreamingMinRadius=192
-workspace.StreamingTargetRadius=768
+workspace.StreamingTargetRadius=512
 L.LightingStyle=Enum.LightingStyle.Realistic
 L.GlobalShadows=true
 L.PrioritizeLightingQuality=true
@@ -1486,17 +1486,6 @@ local function volcanicAscent(area,zone)
     smoke.EmissionDirection=Enum.NormalId.Right
     smoke.Parent=crater
     crater:FindFirstChildOfClass("ParticleEmitter").EmissionDirection=Enum.NormalId.Right
-    local sign=rock("Gate",0,22,6,112,5,5,"381d28")
-    local gui=Instance.new("SurfaceGui",sign)
-    gui.Face=Enum.NormalId.Back
-    gui.CanvasSize=Vector2.new(2048,96)
-    local title=Instance.new("TextLabel",gui)
-    title.Size=UDim2.fromScale(1,1)
-    title.BackgroundTransparency=1
-    title.Font=Enum.Font.GothamBlack
-    title.TextScaled=true
-    title.Text="12    •    VOLCANIC ASCENT"
-    title.TextColor3=hex("ffbb57")
     for side=-1,1,2 do
         rock("Pillar",side*53,11,6,7,23,7,"351d2c")
         glow("Rune",side*53,11,2.4,1,18,.4,"ff5920")

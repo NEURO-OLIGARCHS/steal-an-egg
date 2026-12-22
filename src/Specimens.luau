@@ -87,6 +87,14 @@ function S.prepareEgg(m)
     m:SetAttribute("EggSize",eggSize)
     m:SetAttribute("HP",C.eggHP(m:GetAttribute("Kind"),eggSize))
     m:ScaleTo(egg[3])
+    -- Keep the exact Edit preview in the place. Only replicate its transform
+    -- and scale in Play, alongside the authoritative deposit, foot and HP.
+    local preview=m:FindFirstChild("Egg")
+    if preview and game:GetService("RunService"):IsRunning() and game:GetService("RunService"):IsServer() then
+        m:SetAttribute("ShellPose",m:GetPivot():ToObjectSpace(preview:GetPivot()))
+        m:SetAttribute("ShellScale",preview:GetScale())
+        preview:Destroy()
+    end
     local ui=m.Marker.Info
     ui.Detail.Text=C.Tiers[rock[2]]
     ui.Detail.TextColor3=hex(C.Colors[rock[2]])

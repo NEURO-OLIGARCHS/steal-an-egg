@@ -1,6 +1,6 @@
 # Steal an Egg — Game Documentation
 
-Version: build of 2026-12-14 · 11 biomes · 17 drill ranks · profile schema v3
+Version: 12 biomes · 17 drill ranks · profile schema v3
 
 This is the complete reference for the game: player-facing rules, progression math, content registries, runtime architecture and the Studio workflow. Shorter working guides live next to this file:
 
@@ -58,7 +58,7 @@ The camera stays free throughout drilling and hatching. The drill shop and trail
 | Plaza | Z > 0, 392 × 280 studs | Spawn, shops, standings boards and eight ranches |
 | Ranch | 68 × 58 studs each, eight per server | Lawn, fence, RanchBoard, exterior treadmill with MillBoard |
 | Red line | Z = 0 | Crossing it with a creature secures the creature |
-| Expedition strip | Z from 0 to −3,212, \|X\| ≤ 103 movement guard | Eleven consecutive biomes, 176 studs wide and 182–402 long (+22 per zone), walls at X = ±88 |
+| Expedition strip | Z from 0 to −3,636, \|X\| ≤ 110 movement guard | Twelve consecutive biomes, 176 studs wide and 182–424 long (+22 per zone), walls at X = ±88 |
 
 Each biome holds 9–16 ordinary deposits (`C.siteCount`) scattered with at least 24 studs of clearance. In Primal Jungle no deposit spawns within 65.47 studs of the red line, and a beginner deposit stays near the approach. An event can add one extra egg. A broken ordinary deposit regenerates after 15 seconds. Simultaneous losses refill in a staggered order. A shared sky, dynamic clouds, exposure and atmosphere serve the whole map. The client adjusts its local particles and entry chime by biome. The entry banner shows the biome name and its recommended Speed.
 
@@ -83,8 +83,9 @@ Biomes are data modules in `ReplicatedStorage.Content.Biomes`, sorted by `order`
 | 9 | Marble Sanctum (marble) | 1.6T | 89.21 | Regent (Lumane) | 84.96 | 7.20 | 1.96 s | Aureon, Laurelpup, Atrium Colt, Laurelfawn, Alabaster Ox, Marblehorn, Atrium Warden, Lumane |
 | 10 | Neon Circuit (neon) | 43T | 93.50 | Overcharge (Voltail) | 89.05 | 7.45 | 1.82 s | Bytebit, Glitchpup, Voltbreaker, Hexshell, Pulse Relay, Pixelynx, Spline Drake, Voltail |
 | 11 | Gilded Vault (vault) | 1.6Qa | 98.21 | Jade Colossus (Jadetusk) | 93.53 | 7.70 | 1.70 s | Coinpurr, Coincub, Topaz Prince, Gilt Antler, Gemhorn, Obsidian Rex, Crownstripe, Mintcrest |
+| 12 | Volcanic Ascent (volcano) | 40Qa | 102.40 | Caldera Warden (Pyrotusk) | 97.53 | 7.70 | 1.70 s | Shared Gilded Vault collection |
 
-Guardian top speed follows the recommended walk speed with a lead of 3.5 studs/s in biome 2, shrinking by 0.15 per zone to a floor of 1.5. Crownfang stays at 16.5 so an untrained player can escape. Acceleration scales with top speed.
+Guardian base speed equals the recommended walk speed divided by the chase margin (1.05). Crownfang uses starting speed divided by the same margin so an untrained player can escape. Acceleration scales with top speed.
 
 ### Biome identities
 

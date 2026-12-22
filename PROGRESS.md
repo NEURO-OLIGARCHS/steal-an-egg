@@ -1,5 +1,19 @@
 # Progress
 
+## World labels and Volcanic Ascent
+
+- Updated the existing guardian, egg, rarity, luck and biome labels. Guardian warnings follow the projected visual bounds. English phrases use Roblox automatic localization separately from icons and numbers. Volcanic Ascent explicitly recommends 40Qa.
+- Studio Play verified all 12 guardians from three angles each, the 40Qa header, natural and simulated luck labels and the rolling hatch multiplier. English and temporary Cyrillic text fit. Cloud translations were not tested. reviews/WorldLabels.jpg shows the temporary ×50 egg. No visual approval or device benchmark.
+- The balance diagnostic passed through zone 12. The full forecast fails the one-hour training assertion for future zones 13–15 (13,333 seconds per step). No training or expansion tuning changes.
+- Removed test fixtures, stopped Play, verified all six source mirrors and saved locally. No publication.
+
+## Traversal and streaming
+
+- Added analog steering, braking, swept wall contacts, non-colliding runners, runway handling and server fall recovery at the ranch. Kept guardian and player knockback. Removed the remaining volcanic entrance title in Edit and BuildWorld.
+- Persistent guardian bounds and markers now keep their warnings during streaming. Prioritized nearby visual bakes and released unused templates. The 146 Edit egg previews remain intact. Play recreates those same part shells locally from the server transform and scale before applying the existing client art. HP, rolls and rewards stay on the server.
+- Studio Play on the same plaza-to-Z −3100 route at 172.86 studs/s measured Heartbeat p95 34.2 → 24.1 ms and p99 48.3 → 38.4 ms with the revised loading and 512-stud target. Individual spikes remain. Verified all 12 guardians and warnings, wall contacts, turns, analog input, jumps, a real hatch and replacement, guardian catch and launch, void recovery and Studio stress traversal up to 1309.52 studs/s. Egg checks passed in Edit and Play. No device or multiplayer benchmark.
+- Verified source mirrors, stopped Play and saved locally. No screenshots, publication or new art approval.
+
 ## Shared egg workflow
 
 - Extracted shared presentation and built the Edit check, batch import, Play checks and fixed preview in tools/Eggs. Approved geometry and reward data retained.

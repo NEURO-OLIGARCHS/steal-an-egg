@@ -711,6 +711,18 @@ local function hatchImpact(center,base,radius,color,grade)
 end
 
 local cameraOwner
+local function luckRow(gui,number,y,h)
+    local row=K.create("Frame",gui,{Name="Luck",BackgroundTransparency=1,Size=UDim2.fromScale(1,h),
+        Position=UDim2.fromScale(0,y),ZIndex=6})
+    local clover=K.create("ImageLabel",row,{Name="Clover",Image="rbxassetid://83040598127035",
+        AnchorPoint=Vector2.new(1,.5),Size=UDim2.fromScale(1,1.08),BackgroundTransparency=1,ZIndex=6})
+    K.create("UIAspectRatioConstraint",clover,{DominantAxis=Enum.DominantAxis.Height})
+    local value=K.caption(K.text(row,{Name="Multiplier",Text="x"..number,ZIndex=6}),.115)
+    value.AutoLocalize=false
+    local word=K.caption(K.text(row,{Name="Caption",Text="Luck",ZIndex=6}),.115)
+    K.captionPair(value,word,.44,.17,clover)
+    return row,value,word
+end
 function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,deadline,size,mutation,rarity,eggSize,maw)
     if (workspace.CurrentCamera.CFrame.Position-pos).Magnitude>100 then return end
     local tint=C.Rocks[id][6]
@@ -873,35 +885,23 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     end
     gui.Name="HatchLuck"
     -- Keep the rolling number close to the egg and reserve the second line for milestone calls.
-    local text=Instance.new("TextLabel",gui)
-    text.Name="Multiplier"
-    text.Size=UDim2.fromScale(1,.55)
-    text.BackgroundTransparency=1
-    text.Font=Enum.Font.FredokaOne
-    text.TextScaled=true
-    text.Text="🍀 1.00x Luck"
-    text.ZIndex=6
-    local textStroke=Instance.new("UIStroke",text)
-    textStroke.Thickness=screen and 1.8 or 1.5
-    textStroke.Color=hex("1d1030")
+    local text,multiplier,luckWord=luckRow(gui,"1.00",0,.51)
     local tierText=Instance.new("TextLabel",gui)
     tierText.AnchorPoint=Vector2.new(.5,0)
     tierText.Position=UDim2.fromScale(.5,.56)
     tierText.Size=UDim2.fromScale(.9,.42)
     tierText.BackgroundTransparency=1
-    tierText.Font=Enum.Font.FredokaOne
-    tierText.TextScaled=true
+    K.caption(tierText)
     tierText.Text=""
     tierText.TextColor3=hex("ffffff")
     tierText.ZIndex=6
-    local tierStroke=Instance.new("UIStroke",tierText)
-    tierStroke.Thickness=1.5
-    tierStroke.Color=hex("1d1030")
     local tierGradient=Instance.new("UIGradient",tierText)
     tierGradient.Rotation=90
     local tierPop=Instance.new("UIScale",tierText)
-    local textGradient=Instance.new("UIGradient",text)
+    local textGradient=Instance.new("UIGradient",multiplier)
     textGradient.Rotation=90
+    local wordGradient=textGradient:Clone()
+    wordGradient.Parent=luckWord
     local light=Instance.new("PointLight",dot)
     light.Range=12
     light.Brightness=0
@@ -928,7 +928,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     local start=deadline-duration
     local pulse=Instance.new("UIScale",text)
     text.AnchorPoint=Vector2.new(.5,.5)
-    text.Position=UDim2.fromScale(.5,.275)
+    text.Position=UDim2.fromScale(.5,.255)
     -- Camera shake for the finder: strength follows the luck stage and spikes on each step.
     local shake,kick=0,0
     local grade=math.clamp(math.max(((rarity or 1)-1)/5,power*.16,steps*.1),0,1)
@@ -1041,14 +1041,15 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         if rolling then shown=luck^progress end
         while C.Luck[stage+1] and shown>=C.Luck[stage+1][1] do stage+=1 end
         local number=progress>=1 and string.format("%.2f",luck) or string.format("%.2f",math.floor(shown*100)/100)
-        local caption="🍀 ×"..number.." LUCK"
-        if text.Text~=caption then text.Text=caption end
+        local caption="x"..number
+        if multiplier.Text~=caption then multiplier.Text=caption end
         if stage~=previous then
             local value=C.Luck[stage][1]
             lastTick=sec
             lastChange=sec
             fortune=hex(palette[stage])
             textGradient.Color=stage>=rainbowStep and rainbowSequence(0) or ColorSequence.new(hex("ffffff"),fortune)
+            wordGradient.Color=textGradient.Color
             local k=stage-1
             if audible and player==p then
                 -- Slot-machine tick that climbs in pitch with every luck step.
@@ -1092,7 +1093,10 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
                 burst(dot.Position,fortune:ToHex(),luck>=C.MaxLuck and 48 or 30)
             end
         end
-        if stage>=rainbowStep then textGradient.Color=rainbowSequence(sec*.6) end
+        if stage>=rainbowStep then
+            textGradient.Color=rainbowSequence(sec*.6)
+            wordGradient.Color=textGradient.Color
+        end
         local beat=math.max(0,1-(sec-lastChange)/.31)
         local tickPulse=math.max(0,1-(sec-lastTick)/.095)
         pulse.Scale=1+(F.reduced and 0 or (.32+(exceptional and .16 or 0))*math.sin(beat*math.pi)+.065*tickPulse)
@@ -1241,7 +1245,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         if charged then light.Brightness=F.reduced and 0 or (2.6+intensity*.45)*math.exp(-(sec-charged)*5.5) end
         local cam=workspace.CurrentCamera
         local labelScale=math.clamp(math.min(cam.ViewportSize.X,cam.ViewportSize.Y)/680,.62,1)
-        gui.Size=UDim2.fromOffset((screen and 156 or 128)*labelScale,(screen and 38 or 32)*labelScale)
+        gui.Size=UDim2.fromOffset((screen and 286 or 238)*labelScale,(screen and 44 or 38)*labelScale)
         local point,visible=cam:WorldToViewportPoint(top)
         if screen then
             gui.Position=UDim2.fromOffset(point.X,point.Y)
@@ -1249,7 +1253,8 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         end
         F.hatchLabels[text]=visible and text.Visible and point or nil
         if stage>=rainbowStep then tierGradient.Color=rainbowSequence(sec*.8) end
-        text.TextColor3=stage>=rainbowStep and hex("ffffff") or fortune:Lerp(hex("ffffff"),beat*.68)
+        multiplier.TextColor3=stage>=rainbowStep and hex("ffffff") or fortune:Lerp(hex("ffffff"),beat*.68)
+        luckWord.TextColor3=multiplier.TextColor3
         if not charged and now>=deadline-.155 then
             charged=sec
             crack(cf,stretch,grow,hue,power)
@@ -1918,25 +1923,33 @@ local function sampleGuardian(m,cf,moving,now,dt)
     g.phase+=dt*(2.4+g.weight*8.6)
     return g.draw,g.phase,g.weight
 end
--- Guardian difficulty (developer screenshot): a big emoji over a coloured English label, rising by biome.
+-- The face and its translated difficulty have separate sizing and outlines.
 local function dressDifficulty(m,tag)
     if tag:GetAttribute("Dressed") then return end
     tag:SetAttribute("Dressed",true)
     local row=C.difficulty(m:GetAttribute("Zone") or tonumber(m.Name) or 1)
-    tag.Size=UDim2.fromOffset(250,128)
-    tag.Title.Position=UDim2.fromScale(0,0)
-    tag.Title.Size=UDim2.fromScale(1,.5)
-    tag.Title.Text=row[2]
-    tag.Title.UIStroke.Thickness=0
-    tag.Detail.Position=UDim2.fromScale(0,.5)
-    tag.Detail.Size=UDim2.fromScale(1,.46)
-    tag.Detail.Font=Enum.Font.LuckiestGuy
-    tag.Detail.Text=string.upper(row[1])
-    tag.Detail.TextColor3=hex(row[3])
-    tag.Detail.Rotation=-4
-    tag.Detail.UIStroke.Thickness=4
-    tag.Detail.UIStroke.Color=hex("1c1328")
-    Instance.new("UIScale",tag.Detail).Name="Beat"
+    local face=K.caption(tag.Title,.058,hex("140e14"))
+    face.Position=UDim2.fromScale(0,0)
+    face.Size=UDim2.fromScale(1,.54)
+    K.face(face,row[2])
+    local tint=hex(row[3])
+    local ink=tint:Lerp(Color3.new(),.73)
+    local detail=K.caption(tag.Detail,.079,ink)
+    detail.AnchorPoint=Vector2.new(.5,.5)
+    detail.Position=UDim2.fromScale(.5,.78)
+    detail.Size=UDim2.fromScale(1,.4)
+    detail.FontFace=K.difficultyFont
+    detail.Text=row[1]
+    detail.TextColor3=K.white
+    local shade=detail:Clone()
+    shade.Name="Shadow"
+    shade.Position=UDim2.fromScale(.5,.797)
+    shade.TextColor3=ink
+    shade.Parent=tag
+    detail.ZIndex=2
+    K.create("UIGradient",detail,{Rotation=90,Color=ColorSequence.new(tint:Lerp(K.white,.14),tint)})
+    Instance.new("UIScale",detail).Name="Beat"
+    Instance.new("UIScale",shade).Name="Beat"
 end
 local function retireGuardian(m)
     pursuit[m]=nil
@@ -2236,7 +2249,7 @@ local function swapIn(fx)
         if eggFx[fx.m]~=fx then return end
         local ok=EggMesh.acquire(fx.kind)
         fx.loading=false
-        if not ok then fx.retry=os.clock()+1 return end
+        if not ok then fx.retry=os.clock()+.18 return end
         fx.acquired=true
         local m,egg=fx.m,fx.egg
         local model=eggFx[m]==fx and m.Parent and egg.Parent and EggMesh.build(fx.kind)
@@ -2277,26 +2290,37 @@ local function undress(m,fx)
     fx.core:Destroy()
     fx.base:Destroy()
 end
+local function releaseOre(deposit)
+    Ore.release(deposit.ore)
+    for _,p in deposit.hidden do p.LocalTransparencyModifier=0 end
+    deposit.ore,deposit.hidden=nil,nil
+end
 W.Fossils.ChildRemoved:Connect(function(m)
     local deposit=deposits[m]
     deposits[m]=nil
     if deposit and deposit.connection then deposit.connection:Disconnect() end
-    if deposit and deposit.ore then
-        Ore.release(deposit.ore)
-        for _,p in deposit.hidden do p.LocalTransparencyModifier=0 end
-    end
+    if deposit and deposit.ore then releaseOre(deposit) end
     if eggFx[m] then undress(m,eggFx[m]) end
+    if deposit and m:GetAttribute("ShellPose") then deposit.egg:Destroy() end
 end)
 local outlines={}
 local white=hex("ffffff")
-local function updateEggs(now)
+local function updateEggs(now,travel)
     local cam=workspace.CurrentCamera.CFrame.Position
+    -- Don't start a cold bake if the shell will leave range before it can
+    -- finish. Already resident meshes and exact part previews remain visible.
+    local forecast=cam+travel*.5
     local near={}
     local created=false
     for m,deposit in deposits do
         if deposit.concept then
             local distance=(deposit.center-cam).Magnitude
-            if not deposit.ore and not created and distance<195 and m.Parent and Ore.ready(m:GetAttribute("Kind"),m:GetAttribute("Maw")) then
+            if distance>315 then
+                if deposit.ore then releaseOre(deposit) end
+                continue
+            end
+            local ready=Ore.ready(m:GetAttribute("Kind"),m:GetAttribute("Maw"),(deposit.center-forecast).Magnitude>315)
+            if not deposit.ore and not created and distance<235 and m.Parent and ready then
                 created=true
                 deposit.ore=Ore.attach(m,deposit.ratio)
                 deposit.hidden={}
@@ -2319,7 +2343,7 @@ local function updateEggs(now)
         local center=fx.egg:GetPivot().Position
         local d=(center-cam).Magnitude
         if d>225 then undress(m,fx) continue end
-        if d<175 then swapIn(fx) end
+        if d<175 and ((center-forecast).Magnitude<225 or EggMesh.ready(fx.kind)) then swapIn(fx) end
         local on=d<95 and not F.reduced
         if fx.aura then fx.aura(now,on,now-fx.born) end
         if on~=fx.on then
@@ -2384,12 +2408,23 @@ local function updateEggs(now)
         end
     end
 end
+local previews={}
 local function fossil(m)
-    if not m:GetAttribute("Kind") then return end
-    local maximum=C.eggHP(m:GetAttribute("Kind"),m:GetAttribute("EggSize"))
-    local marker=m:WaitForChild("Marker",4)
-    local egg=m:WaitForChild("Egg",4)
-    if not marker or not egg or not m.Parent or deposits[m] then return end
+    local kind=m:GetAttribute("Kind")
+    if not kind or not m.Parent or deposits[m] then return end
+    local maximum=C.eggHP(kind,m:GetAttribute("EggSize"))
+    local marker=m:FindFirstChild("Marker")
+    if not marker then return end
+    local pose=m:GetAttribute("ShellPose")
+    local egg=m:FindFirstChild("Egg")
+    if pose then
+        if not previews[kind] then previews[kind]=EggArt.egg(kind) end
+        egg=previews[kind]:Clone()
+        egg:ScaleTo(m:GetAttribute("ShellScale"))
+        egg:PivotTo(m:GetPivot()*pose)
+        egg.Parent=m
+    end
+    if not egg then return end
     local deposit={egg=egg,center=egg:GetPivot().Position,concept=Ore.has(m:GetAttribute("Kind"))}
     deposits[m]=deposit
     local function crack()
@@ -2410,18 +2445,25 @@ local function fossil(m)
     end
     deposit.connection=m:GetAttributeChangedSignal("HP"):Connect(crack)
     crack()
+    local info=marker.Info
+    K.caption(info.Title)
+    K.caption(info.Detail,.115)
+    K.caption(info.Bar.Value)
+    -- Keep all four rows inside the billboard, including the optional luck and HP rows.
+    info.Title.Position=UDim2.fromScale(0,.31)
+    info.Title.Size=UDim2.fromScale(1,.25)
+    info.Detail.Size=UDim2.fromScale(1,.18)
+    info.Detail.Position=UDim2.fromScale(0,.57)
+    info.Bar.Size=UDim2.fromScale(.51,.18)
+    info.Bar.Position=UDim2.fromScale(.245,.79)
+    info.ClipsDescendants=false
     local luck=m:GetAttribute("LuckBoost")
     if luck and luck>=25 then
-        local info=marker.Info
-        local label=info.Title:Clone()
-        label.Name="Luck"
-        label.Text="🍀 "..C.luckText(luck)
-        label.Position=UDim2.fromScale(0,-.37)
-        label.Size=UDim2.fromScale(1,.36)
-        FX.luckTag(label)
-        info.ClipsDescendants=false
+        local number=C.luckMultiplier(luck)
+        local _,value,word=luckRow(info,number,0,.285)
+        FX.luckTag(value)
+        FX.luckTag(word)
         info.MaxDistance=140
-        label.Parent=info
     end
     K.rarity(marker.Info.Detail,C.Rocks[m:GetAttribute("Kind")][2])
     local born=m:GetAttribute("Born")
@@ -2444,15 +2486,34 @@ local function fossil(m)
         game:GetService("RunService").RenderStepped:Wait()
     until false
 end
-W.Fossils.ChildAdded:Connect(fossil)
-for _,m in W.Fossils:GetChildren() do task.spawn(fossil,m) end
+-- Atomic deposits arrive in clusters. Materialize the closest first and
+-- spread the preview clones across frames, including on the way back.
+local waiting={}
+local function enqueue(m) waiting[m]=true end
+W.Fossils.ChildAdded:Connect(enqueue)
+W.Fossils.ChildRemoved:Connect(function(m) waiting[m]=nil end)
+for _,m in W.Fossils:GetChildren() do enqueue(m) end
+local function nextFossil(camera)
+    local closest,best=nil,math.huge
+    for m in waiting do
+        local d=(m:GetPivot().Position-camera).Magnitude
+        if d<best then best,closest=d,m end
+    end
+    if closest then
+        waiting[closest]=nil
+        task.defer(fossil,closest)
+    end
+end
 local practice=require(R.SakuraPractice)(W,F.sound,FX)
 function F.step(dt)
     local now=os.clock()
     practice(dt,workspace.CurrentCamera,F.reduced)
     drill(now,dt)
-    updateEggs(now)
     local camera=workspace.CurrentCamera
+    nextFossil(camera.CFrame.Position)
+    local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+    local travel=root and root.AssemblyLinearVelocity or V()
+    updateEggs(now,travel)
     for frame,hit in hits do
         if now>=hit.expires then
             hits[frame]=nil
@@ -2576,6 +2637,10 @@ function F.step(dt)
             glow.OutlineColor=glow.FillColor
         end
     end
+    -- At high speed start the next bake ahead of the camera, keeping the
+    -- release margin behind it. Never move gameplay bounds for prefetch.
+    local lead=math.clamp(travel.Z*.32,-420,420)
+    local ahead=camera.CFrame.Position+V(0,0,lead)
     for _,m in W.Guardians:GetChildren() do
         local cf=m:GetAttribute("BasePose")
         if not cf then continue end
@@ -2584,22 +2649,24 @@ function F.step(dt)
         local state=m:GetAttribute("State")
         local distance=(camera.CFrame.Position-cf.Position).Magnitude
         local distant=distance>180
-        if distance>512 and m:GetAttribute("Rendering") and (m:FindFirstChild("Sculpt") or m:GetAttribute("RigReady")) then
+        local range=math.min(distance,(ahead-cf.Position).Magnitude)
+        if range>400 and m:GetAttribute("Rendering") and (m:FindFirstChild("Sculpt") or m:GetAttribute("RigReady")) then
             retireGuardian(m)
             m:PivotTo(cf)
         end
-        if distance<325 and m:GetAttribute("Sculpture") and not m:GetAttribute("Rendering") then
+        if range<325 and m:GetAttribute("Sculpture") and not m:GetAttribute("Rendering") then
             m:PivotTo(cf)
             m:SetAttribute("Rendering",true)
             task.defer(function()
                 if not m.Parent then m:SetAttribute("Rendering",nil) return end
-                Models.attach(m,true)
+                local ok,err=pcall(Models.attach,m,true)
+                if not ok then warn("Guardian attach failed",m.Name,err) end
                 if not m:FindFirstChild("Sculpt") and not m:GetAttribute("RigReady") then
-                    task.delay(3,function() m:SetAttribute("Rendering",nil) end)
+                    task.delay(.65,function() m:SetAttribute("Rendering",nil) end)
                 end
             end)
         end
-        if distant and not pursuit[m] and (state=="Idle" or not m:GetAttribute("Rendering")) then continue end
+        if distant and not pursuit[m] and not m:GetAttribute("Rendering") then continue end
         local alert=math.max(0,(guards[tonumber(m.Name)] or 0)-now)
         local moving=state=="Patrol" or state=="Chase" or state=="Return" or state=="Recovery"
         local tag=m:FindFirstChild("Marker") and m.Marker:FindFirstChild("Info")
@@ -2608,11 +2675,14 @@ function F.step(dt)
             if m:FindFirstChild("Danger") then m.Danger.Enabled=danger end
             dressDifficulty(m,tag)
             local beat=tag.Detail:FindFirstChild("Beat")
-            if beat then beat.Scale=danger and 1+.08*math.abs(math.sin(now*9)) or 1 end
+            if beat then
+                beat.Scale=danger and 1+.08*math.abs(math.sin(now*9)) or 1
+                tag.Shadow.Beat.Scale=beat.Scale
+            end
         end
         if distant and state=="Idle" then
             pursuit[m]=nil
-            m:PivotTo(cf)
+            if m:GetPivot()~=cf then m:PivotTo(cf) end
             continue
         end
         local t,stride

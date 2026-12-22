@@ -41,14 +41,20 @@ function Egg.build(source,name,tint,glint)
         local group=Instance.new("Model")
         local g={name=label,v={},n={},t={},c={},material=label=="Ice" and "Neon" or "SmoothPlastic"}
         local d=info[1]
+        local deadline=os.clock()+.0015
         for i=1,#d,9 do
+            if i%1152==1 and os.clock()>deadline then task.wait() deadline=os.clock()+.0015 end
             for j=0,2 do
                 table.insert(g.v,d[i+j]/1000)
                 table.insert(g.n,d[i+j+3]/1000)
                 table.insert(g.c,d[i+j+6])
             end
         end
-        for _,id in info[2] do table.insert(g.t,id) table.insert(g.t,id) end
+        for i,id in info[2] do
+            if i%1024==0 and os.clock()>deadline then task.wait() deadline=os.clock()+.0015 end
+            table.insert(g.t,id)
+            table.insert(g.t,id)
+        end
         task.wait()
         local ok,b=pcall(bake,g)
         -- Locust and Witchglass can compete for temporary EditableMesh space.

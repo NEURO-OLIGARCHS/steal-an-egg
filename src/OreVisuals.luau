@@ -14,7 +14,17 @@ local function smooth(x)
     return x*x*(3-2*x)
 end
 local designs=require(R.Content.EggVisuals).designs
-local pending={}
+local pending,lastUse={},{}
+-- A clone (including one in a hatch) owns its own reference to MeshContent.
+-- Drop the unparented source once the entire design has left the camera range.
+local function expire(id)
+    if os.clock()-lastUse[id]<.35 or (id==9 and pending.Maw) then
+        task.delay(.4,expire,id)
+        return
+    end
+    templates[id]:Destroy()
+    templates[id],lastUse[id]=nil,nil
+end
 local busy=false
 function Ore.has(id) return templates[id]~=nil or designs[id]~=nil end
 
@@ -23,15 +33,14 @@ function Ore.has(id) return templates[id]~=nil or designs[id]~=nil end
 local function designKey(id,maw)
     return id==9 and maw and designs[id].variant or id
 end
-function Ore.ready(id,maw)
+function Ore.ready(id,maw,residentOnly)
     local design=designs[id]
-    if id==9 and maw and not templates[9] then
-        Ore.ready(9)
-        return false
-    end
+    if not design then return templates[id]~=nil end
+    if id==9 and maw and not Ore.ready(9,nil,residentOnly) then return false end
     id=designKey(id,maw)
+    lastUse[id]=os.clock()
     if templates[id] then return true end
-    if design and not busy and not pending[id] then
+    if not residentOnly and not busy and not pending[id] then
         pending[id]=true
         busy=true
         task.defer(function()
@@ -39,8 +48,14 @@ function Ore.ready(id,maw)
                 return require(R.Content[design.module])(id=="Maw" and id or design.name,templates[9])
             end)
             busy=false
-            if not ok and id==2 then templates[id]=script.JadeBloom end
-            if ok then templates[id]=result else warn("Egg mesh unavailable",id,result) end
+            if ok then
+                templates[id]=result
+                pending[id]=nil
+                task.delay(.4,expire,id)
+            else
+                warn("Egg mesh unavailable",id,result)
+                task.delay(2,function() pending[id]=nil end)
+            end
         end)
     end
     return false

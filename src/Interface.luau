@@ -1095,16 +1095,40 @@ end
 -- frame so nothing overlaps.
 local zoneFrame=create("Frame",canvas,{Name="Zone",AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,6),
     Size=offset(560,58),BackgroundTransparency=1,Visible=false})
-local zoneTitle=label(zoneFrame,"",0,0,1,.58)
-local zoneSpeed=label(zoneFrame,"",0,.6,1,.4)
+local function zoneRow(name,y,h)
+    return create("Frame",zoneFrame,{Name=name,BackgroundTransparency=1,Position=scale(0,y),Size=scale(1,h)})
+end
+local heading=zoneRow("Heading",0,.56)
+local face=K.caption(label(heading,"",0,0,1,1),.065)
+face.AutoLocalize=false
+local zoneTitle=K.caption(label(heading,"",0,0,1,1),.09)
+K.captionPair(face,zoneTitle,.11,.26)
+local recommendation=zoneRow("Recommendation",.57,.43)
+local prompt=K.caption(label(recommendation,"Recommended Speed:",0,0,1,1))
+local zoneSpeed=K.caption(label(recommendation,"",0,0,1,1,"826aff"),.11,hex("110947"))
+zoneSpeed.Font=Enum.Font.GothamBlack
+zoneSpeed.AutoLocalize=false
+local shoe=icon(zoneSpeed,"Speed",-.035,-.08,1,1.16)
+shoe.AnchorPoint=Vector2.new(1,0)
+create("UIAspectRatioConstraint",shoe,{AspectRatio=1.2,DominantAxis=Enum.DominantAxis.Height})
+K.captionPair(prompt,zoneSpeed,.76,1.92)
+shoe.Image="rbxassetid://98292714980053"
 local zonePop=create("UIScale",zoneFrame,{})
+function U.zoneBounds()
+    if not zoneFrame.Visible or U.menu then return end
+    local width=math.max(face.TextBounds.X+zoneTitle.TextBounds.X,prompt.TextBounds.X+zoneSpeed.TextBounds.X+shoe.AbsoluteSize.X)
+    local inset=game:GetService("GuiService"):GetGuiInset()
+    return width*.5+14,zoneFrame.AbsolutePosition.Y+zoneFrame.AbsoluteSize.Y+inset.Y+6
+end
 function U.zone(index)
     local z=C.Zones[index]
     zoneFrame.Visible=z~=nil
     if not z then return end
-    zoneTitle.Text=C.difficulty(index)[2].."  "..z.name
+    K.face(face,C.difficulty(index)[2])
+    zoneTitle.Text=z.name
     zoneTitle.TextColor3=hex(z.color)
-    zoneSpeed.Text="Recommended Speed:  👟 "..(z.recommended=="0" and "any" or N.fmt(z.recommended))
+    zoneSpeed.Text=z.recommended=="0" and "any" or N.fmt(z.recommended)
+    zoneSpeed.AutoLocalize=z.recommended=="0"
     zonePop.Scale=.7
     TS:Create(zonePop,TweenInfo.new(.3,Enum.EasingStyle.Back),{Scale=1}):Play()
 end

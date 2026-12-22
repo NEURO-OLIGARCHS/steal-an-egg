@@ -115,7 +115,7 @@ local function discard(key,entry)
     end
 end
 local function expire(key,entry)
-    task.delay(4,function()
+    task.delay(.3,function()
         if cache[key]==entry and entry.users==0 then discard(key,entry) end
     end)
 end

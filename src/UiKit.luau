@@ -44,6 +44,64 @@ function K.text(parent,props)
     create("UIStroke",t,{Thickness=props.stroke or 2.2,Color=K.ink})
     return t
 end
+-- World captions scale with the camera. Keep their outlines proportional to the glyphs.
+K.captionFont=Font.new("rbxasset://fonts/families/Roboto.json",Enum.FontWeight.Bold)
+K.difficultyFont=Font.new("rbxasset://fonts/families/Montserrat.json",Enum.FontWeight.Heavy,Enum.FontStyle.Italic)
+function K.caption(t,weight,ink)
+    t.FontFace=K.captionFont
+    t.AutoLocalize=true
+    t.TextScaled=true
+    local stroke=t:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke",t)
+    stroke.StrokeSizingMode=Enum.StrokeSizingMode.ScaledSize
+    stroke.Thickness=weight or .105
+    stroke.Color=ink or Color3.new()
+    return t
+end
+
+-- Color emoji ignore text strokes. Give round faces the reference's rounded rim.
+function K.face(label,emoji)
+    label.Text=emoji
+    label.AutoLocalize=false
+    label.ZIndex=3
+    local rim=label.Parent:FindFirstChild("Rim")
+    if rim then rim:Destroy() end
+    if not table.find({"😄","🙂","😐","😬","😤","😡","🤬"},emoji) then return end
+    rim=create("Frame",label.Parent,{Name="Rim",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.27),
+        Size=UDim2.fromScale(1,label.Size.Y.Scale*.86),BackgroundColor3=hex((emoji=="😡" or emoji=="🤬") and "fa5733" or "ffce38"),
+        BorderSizePixel=0,ZIndex=1})
+    create("UIAspectRatioConstraint",rim,{DominantAxis=Enum.DominantAxis.Height})
+    create("UICorner",rim,{CornerRadius=UDim.new(.34,0)})
+    local stroke=K.stroke(rim,hex("140e14"),.062)
+    stroke.StrokeSizingMode=Enum.StrokeSizingMode.ScaledSize
+end
+
+-- Keep an icon or number separate from the translated phrase. TextBounds follows
+-- automatic translation, including changes while the billboard is already visible.
+function K.captionPair(left,right,split,gap,icon)
+    local row=left.Parent
+    left.AnchorPoint=Vector2.new(1,.5)
+    right.AnchorPoint=Vector2.new(0,.5)
+    left.TextXAlignment=Enum.TextXAlignment.Right
+    right.TextXAlignment=Enum.TextXAlignment.Left
+    left.Size=UDim2.fromScale(split,1)
+    right.Size=UDim2.fromScale(1-split,1)
+    local function center()
+        local w=row.AbsoluteSize.X
+        if w<=0 then return end
+        local iconWidth=icon and row.AbsoluteSize.Y*1.16 or 0
+        local x=.5+(iconWidth+left.TextBounds.X-right.TextBounds.X)/(2*w)
+        local pad=row.AbsoluteSize.Y*gap/(2*w)
+        left.Position=UDim2.fromScale(x-pad,.5)
+        right.Position=UDim2.fromScale(x+pad,.5)
+        if icon then icon.Position=UDim2.fromScale(x-pad-left.TextBounds.X/w-.06*iconWidth/w,.5) end
+        local rim=row:FindFirstChild("Rim")
+        if rim then rim.Position=UDim2.fromScale(x-pad-left.TextBounds.X/(2*w),.5) end
+    end
+    left:GetPropertyChangedSignal("TextBounds"):Connect(center)
+    right:GetPropertyChangedSignal("TextBounds"):Connect(center)
+    row:GetPropertyChangedSignal("AbsoluteSize"):Connect(center)
+    center()
+end
 -- Dots/diamond texture over a field. Uses the existing tiled Studs icon.
 function K.pattern(frame,image,transparency,tile)
     local img=create("ImageLabel",frame,{Name="Pattern",BackgroundTransparency=1,Image=image or "",

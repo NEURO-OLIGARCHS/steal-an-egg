@@ -230,12 +230,12 @@ function C.luckSamples(zone)
     luckSamples[zone]=samples
     return samples
 end
-function C.luckText(luck)
-    return luck%1==0 and string.format("×%d LUCK",luck) or string.format("×%.2f LUCK",luck)
+function C.luckMultiplier(luck)
+    return luck%1==0 and string.format("%d",luck) or string.format("%.2f",luck)
 end
 -- Guardian difficulty ladder by biome (developer screenshot): emoji, English label, colour.
 C.Difficulty={{"Easy","😄","5cf27a"},{"Normal","🙂","a8f04c"},{"Medium","😐","ffe14a"},{"Tricky","😬","ffc23a"},
-    {"Hard","😣","ff9a3c"},{"Insane","😡","ff5a3c"},{"Extreme","🤬","ff3f6e"},{"Brutal","😈","d65cff"},
+    {"Hard","😤","ff9a3c"},{"Insane","😡","ff5a3c"},{"Extreme","🤬","ff3f6e"},{"Brutal","😈","d65cff"},
     {"Nightmare","👹","a35cff"},{"Deadly","💀","ff2f2f"},{"Impossible","☠️","ff1a8c"}}
 function C.difficulty(zone) return C.Difficulty[math.clamp(zone,1,#C.Difficulty)] end
 function C.reveal(a,luck)
