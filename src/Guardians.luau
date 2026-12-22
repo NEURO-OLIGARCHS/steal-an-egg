@@ -8,6 +8,40 @@ local function transition(g,name,now)
     g.since=now
     g.model:SetAttribute("State",name)
 end
+-- Two lanes between the four columns of deposits, linked by semicircular turns.
+local function terracePatrol(g,i,dt)
+    local radius,margin=28,16
+    local entry,depth=C.entry(i),C.zoneDepth(i)
+    local straight=depth-2*(margin+radius)
+    local bend=math.pi*radius
+    local lap=2*(straight+bend)
+    local start=-g.home.Position.Z-entry-margin-radius
+    local distance=g.travel
+    local s=(distance+start)%lap
+    local side=s<straight+bend and 1 or -1
+    s=s%(straight+bend)
+    local x,d,dx,dd=-radius,s,0,1
+    if s>straight then
+        local angle=(s-straight)/radius
+        x,d=-radius*math.cos(angle),straight+radius*math.sin(angle)
+        dx,dd=math.sin(angle),math.cos(angle)
+    end
+    x*=side
+    d=margin+radius+(side==1 and d or straight-d)
+    local u=math.min(1,distance/22)
+    local offset=g.home.Position.X+radius
+    x+=offset*(1-u*u*(3-2*u))
+    local z=-entry-d
+    local forward=V(dx*side-offset*6*u*(1-u)/22,0,-dd*side)
+    local height=g.home.Position.Y-C.floorY(g.home.Position.Z)
+    local point=V(x,height+C.floorY(z),z)
+    -- AI distance stays in horizontal course units, as in chase and return.
+    g.pos=V(x,g.home.Position.Y,z)/route
+    g.travel+=dt*6.4/forward.Magnitude
+    g.model:SetAttribute("BasePose",CFrame.lookAt(point,point-forward))
+end
+
+
 -- States: Idle -> Alert -> Chase -> Attack -> Recovery (short stun) -> Return
 -- (fast, retargets carriers) -> Idle. Only carriers of this zone are targets, so a
 -- player who lost the pet is never pursued again.
@@ -16,7 +50,7 @@ return function(world,states,character,onCatch)
     for i,zone in C.Zones do
         local m=world.Guardians[tostring(i)]
         -- BasePose travels while the replicated bounds stay at the post.
-        m.ModelStreamingMode=Enum.ModelStreamingMode.PersistentPerPlayer
+        m.ModelStreamingMode=zone.patrol=="terraces" and Enum.ModelStreamingMode.Persistent or Enum.ModelStreamingMode.PersistentPerPlayer
         local home=m:GetPivot()
         group[i]={model=m,home=home,pos=home.Position/route,phase="Idle",since=0,speed=0,zone=zone}
         m:SetAttribute("State","Idle")
@@ -40,7 +74,9 @@ return function(world,states,character,onCatch)
         if delta.Magnitude<.15 then return end
         local dir=delta.Unit
         g.pos+=dir*math.min(delta.Magnitude,g.speed*dt)
-        g.model:SetAttribute("BasePose",CFrame.lookAt(g.pos*route,(g.pos-dir)*route))
+        local point=g.pos*route
+        local lift=V(0,C.floorY(point.Z)-C.floorY(g.home.Position.Z),0)
+        g.model:SetAttribute("BasePose",CFrame.lookAt(point+lift,(g.pos-dir)*route+lift))
     end
     local function pursue(g,i,p)
         if g.listener==p then return end
@@ -68,7 +104,9 @@ return function(world,states,character,onCatch)
                 if g.phase=="Idle" then
                     transition(g,"Patrol",now)
                     g.angle=0
+                    g.travel=0
                 end
+                if z.patrol=="terraces" then terracePatrol(g,i,dt) return end
                 -- Closed circuit through the post. Normalize the tangent for even walking speed.
                 local center=V(0,g.home.Position.Y,-C.entry(i)-C.zoneDepth(i)*.5)
                 local a,b=g.home.Position-center,V(24,0,C.zoneDepth(i)*.3)
@@ -126,7 +164,7 @@ return function(world,states,character,onCatch)
         for i,g in group do
             step(g,i,dt,now)
             -- Pin just the moving guardians through the return, including for late joins.
-            if g.phase~="Idle" and g.phase~="Patrol" then
+            if g.zone.patrol~="terraces" and g.phase~="Idle" and g.phase~="Patrol" then
                 g.viewers=g.viewers or {}
                 for p in g.viewers do
                     if not p.Parent then g.viewers[p]=nil end

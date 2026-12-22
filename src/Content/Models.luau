@@ -96,7 +96,7 @@ function Models.clone(key,portrait)
     local module=content.Sculptures:FindFirstChild(key)
     local rigged=content.Rigs:FindFirstChild(key)~=nil
     local pet=petMeshes and petMeshes:FindFirstChild(key)
-    if not module and not rigged and not pet and not petArt.has(key) and not readyPets:FindFirstChild(key) then
+    if key~="Twinforge" and not module and not rigged and not pet and not petArt.has(key) and not readyPets:FindFirstChild(key) then
         local source=portrait and library.Portraits:FindFirstChild(key) or library[key]
         return source:Clone()
     end
@@ -333,12 +333,13 @@ end
 function Models.attach(m,streamed)
     local key=m:GetAttribute("Sculpture")
     if not key or m:FindFirstChild("Sculpt") then return end
+    if key=="Twinforge" then return require(content.Twinforge).attach(m) end
     if m:GetAttribute("Rigged") then
         require(content.Rig).attach(m,streamed)
         return
     end
     local pet=petMeshes and petMeshes:FindFirstChild(key)
-    local guardian=m:GetAttribute("Zone") and m:GetAttribute("State")
+    local guardian=m:GetAttribute("Zone") and m:GetAttribute("State") and content.Sculptures:FindFirstChild(key)
     local template=not guardian and readyPets:FindFirstChild(key)
     if template then
         local bounds=m:FindFirstChild("Bounds")

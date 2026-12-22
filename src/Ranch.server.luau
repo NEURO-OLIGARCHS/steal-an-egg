@@ -607,7 +607,7 @@ local function studioAction(p,s,command,value)
             if pet[2]:lower():gsub("%s+","")==query or pet[1]:lower()==query then
                 local pos=root.Position+root.CFrame.LookVector*6
                 local zone=C.zoneAt(pos.Z)
-                local m=spawnAnimal({id,1,sizeId,false,""},V(pos.X,0,pos.Z),zone,p)
+                local m=spawnAnimal({id,1,sizeId,false,""},V(pos.X,C.floorY(pos.Z),pos.Z),zone,p)
                 loose[m].testSpawn=true
                 m:SetAttribute("StudioSpawn",true)
                 return reply("Spawned "..pet[2]..".")
@@ -644,7 +644,7 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision)
             local pos=character(nearest).Position
             s.pulse=clock()+C.Bounce.cooldown
             victim.shield=clock()+C.Bounce.protection
-            spawnAnimal(victim.carry,V(pos.X,0,pos.Z),victim.zone,nil)
+            spawnAnimal(victim.carry,V(pos.X,C.floorY(pos.Z),pos.Z),victim.zone,nil)
             clearCarry(nearest,victim)
             if victim.profile.data.Tutorial==4 then victim.profile.data.Tutorial=3 tutorial(nearest,victim) end
             victim.knockUntil=clock()+.55
@@ -792,7 +792,7 @@ local function update(p,s,dt)
     local knocked=clock()<(s.knockUntil or 0)
     local limit=knocked and C.Fling.maxSpeed or s.speed
     s.credit=math.min(limit*.65+6,s.credit+limit*dt*1.14)-distance
-    if s.credit<0 or pos.Y>(knocked and C.Fling.maxHeight or 23) or pos.Y< -5 or math.abs(pos.X)>(pos.Z<0 and 103 or C.Plaza.width/2) or pos.Z>C.Plaza.depth-1 or pos.Z< -C.RouteLength-1 then
+    if s.credit<0 or pos.Y>C.floorY(pos.Z)+(knocked and C.Fling.maxHeight or 23) or pos.Y<C.floorY(pos.Z)-5 or math.abs(pos.X)>(pos.Z<0 and 103 or C.Plaza.width/2) or pos.Z>C.Plaza.depth-1 or pos.Z< -C.RouteLength-1 then
         root.CFrame=CF(s.last)
         root.AssemblyLinearVelocity=V()
         s.credit=4

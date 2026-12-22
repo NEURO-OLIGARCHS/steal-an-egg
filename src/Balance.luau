@@ -70,6 +70,13 @@ function C.entry(i)
     return (i-1)*(C.zoneDepth(1)+C.zoneDepth(i-1))/2
 end
 C.RouteLength=C.entry(#C.Zones+1)
+-- Four 106-stud terraces, each with a 64-stud ramp eased at both ends.
+function C.floorY(z)
+    local depth=math.clamp(-z-C.entry(12),0,C.zoneDepth(12))
+    local d=depth%106
+    local rise=math.min(d,8)*.5+math.clamp(d-8,0,48)+math.clamp(d-56,0,8)*.5
+    return 12*(math.floor(depth/106)+rise/56)
+end
 function C.zoneAt(z)
     for i=2,#C.Zones do
         if -z<C.entry(i) then return i-1 end
@@ -80,6 +87,7 @@ end
 C.RouteScale=220/168
 C.Nodes=9
 function C.siteCount(zone)
+    if zone==12 then return 12 end
     return math.max(C.Nodes,math.round(C.zoneDepth(zone)*C.Nodes/220))
 end
 C.FossilSpacing=24
@@ -302,6 +310,7 @@ local economy={
 }
 -- Percent at 1x, keyed by fossil ID then species ID. Luck tilts these weights once.
 local loot={
+    [25]={[36]=63.775,[37]=1.25,[78]=17.225,[79]=.125,[102]=8.125,[80]=4.875,[81]=3,[103]=1.625},
     [1]={[15]=31,[82]=68,[42]=.4,[45]=.3,[83]=.2,[43]=.099,[16]=.0002,[44]=.0008},
     [2]={[15]=11,[16]=.07,[42]=52,[45]=10,[82]=1,[83]=6,[43]=19.65,[44]=.28},
     [3]={[16]=0.15,[15]=5,[43]=35,[44]=0.6,[42]=59.25},
@@ -409,6 +418,10 @@ for zone,z in C.Zones do
     z.nodes={}
     local tuning=economy[z.id]
     for _,id in z.animals do
+        if z.collection then
+            assert(registered[id]==z.collection,"Unknown shared collection")
+            continue
+        end
         assert(not registered[id],"Species "..id.." already belongs to "..tostring(registered[id]))
         registered[id]=z.id
         local a=assert(C.Animals[id],"Missing animal in "..z.id)
@@ -452,6 +465,7 @@ for zone,z in C.Zones do
             C.PoolWeights[rock.largePool]=large
         end
     end
+    if z.collection then continue end
     -- Spread the original reward range over the local tiers, including new intermediate rarities.
     local base,top=#C.Tiers,1
     for _,id in z.animals do

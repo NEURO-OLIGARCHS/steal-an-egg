@@ -6,7 +6,7 @@ local V,CF,A,H=Vector3.new,CFrame.new,CFrame.Angles,Color3.fromHex
 local sin,cos,pi=math.sin,math.cos,math.pi
 local mobile=game:GetService("UserInputService").TouchEnabled
 local Ore={}
-local names={[10]="CinderCrown",[17]="PolarisGeode"}
+local names={[25]="CinderCrown",[10]="CinderCrown",[17]="PolarisGeode"}
 local templates={}
 for id,name in names do templates[id]=script:WaitForChild(name) end
 local function smooth(x)
@@ -185,7 +185,7 @@ local function effects(s)
             fog.LightEmission=.32
             fog.Rotation=NumberRange.new(0,360)
             fog.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.24,.35),NumberSequenceKeypoint.new(.68,.55),NumberSequenceKeypoint.new(1,1)})
-        elseif s.id==10 then
+        elseif (s.id==10 or s.id==25) then
             local flame=add(V(2*side,1.62,.9)*k,"rbxasset://textures/particles/fire_main.dds",16,2.1*k,2.3*k,"ffdf54","ff3304")
             flame.Lifetime=NumberRange.new(.58,1.07)
             flame.SpreadAngle=Vector2.new(12,12)
@@ -286,7 +286,7 @@ local function record(s,g,p)
         local order=math.clamp(.5-.105*pos.Y/s.k+.27*sin(phase),0,.74)
         if g:GetAttribute("Inset") or name=="Geo" then order=0 elseif pos.Y<.2*s.k and p.Size.X>6*s.k then order=.91 end
         stone(s,p,V(side*.8,.25,sin(phase)),order)
-        if s.id==10 and p.Size.Y>2*s.k then
+        if (s.id==10 or s.id==25) and p.Size.Y>2*s.k then
             local d=Instance.new("Decal")
             d.Name="Fissures"
             local localNormal=p.CFrame:VectorToObjectSpace(V(0,.5,1))
@@ -593,13 +593,13 @@ local function shine(s,t)
     end
     if s.light then
         s.light.Color=s.lightColor:Lerp(hue,.17+.18*pulse)
-        s.light.Brightness=1.48+pulse*.78+(s.id==10 and .32*sin(t*13) or 0)
+        s.light.Brightness=1.48+pulse*.78+((s.id==10 or s.id==25) and .32*sin(t*13) or 0)
     end
     if s.storm then return end
     local gradient=ColorSequence.new(hue,gleam)
     local sweep=(t*(.33+.13*s.power))%1
     local offset=(sweep-.5)*3.9
-    local radius=s.k*(s.id==10 and 1.84 or 2)*math.sqrt(1-(offset/2.42)^2)
+    local radius=s.k*((s.id==10 or s.id==25) and 1.84 or 2)*math.sqrt(1-(offset/2.42)^2)
     local cf=CF(s.focus)*A(0,0,.33)*CF(0,offset*s.k,0)
     local b=s.sheen
     b.Attachment0.CFrame=cf*CF(-radius,0,0)*A(0,-pi/2,0)
@@ -677,7 +677,7 @@ function Ore.step(s,m,now,d,reduced)
         s.hp+=(s.target-s.hp)*(1-math.exp(-11*dt))
         if math.abs(s.hp-s.target)<.001 then s.hp=s.target end
     end
-    if s.damage~=s.hp or (active and s.id==10 and now>=(s.shineAt or 0)) then
+    if s.damage~=s.hp or (active and (s.id==10 or s.id==25) and now>=(s.shineAt or 0)) then
         s.damage=s.hp
         crumble(s,t)
     end

@@ -506,6 +506,7 @@ local function index(field,cw,ch,f)
     local total,known=0,0
     local counts={}
     for zone,z in C.Zones do
+        if z.collection then continue end
         local c=0
         for _,id in z.animals do
             total+=1
@@ -545,6 +546,7 @@ local function index(field,cw,ch,f)
     end
     local focus=0
     for id,z in C.Zones do
+        if z.collection then continue end
         tab(id,z.name.."  "..counts[id].."/"..#z.animals,id==zone)
         if id==zone then focus=x end
     end
@@ -598,7 +600,7 @@ local function index(field,cw,ch,f)
         local stats=create("Frame",detail,{Position=scale(.05,.63),Size=scale(.9,.22),BackgroundColor3=K.ink,BackgroundTransparency=.35,BorderSizePixel=0})
         K.corner(stats,12)
         local home=C.Zones[1].name
-        for _,zz in C.Zones do if table.find(zz.animals,id) then home=zz.name end end
+        for _,zz in C.Zones do if table.find(zz.animals,id) then home=zz.name break end end
         local owned=0
         for j=2,#C.Mutations do if variants["a"..id.."m"..j] then owned+=1 end end
         local rows=isKnown and {{"Income","$"..N.fmt(spec[3]).."/s","9dff6e"},{"Biome",home,"ffffff"},{"Variants",owned.." / "..(#C.Mutations-1),"ffef5c"}}

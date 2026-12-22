@@ -143,7 +143,8 @@ end
 function S.guardPost(zone,depth)
     -- Preserve the fractional position of each guard and seeded egg site.
     depth=depth or C.zoneDepth(zone)
-    return V(zone%2==1 and 14 or -14,0,-C.entry(zone)-depth/2+(zone==1 and 39 or 32)*C.RouteScale)
+    local z=-C.entry(zone)-depth/2+(zone==1 and 39 or 32)*C.RouteScale
+    return V(zone%2==1 and 14 or -14,C.floorY(z),z)
 end
 local function routeDistance(delta)
     return V(delta.X,0,delta.Z/C.RouteScale).Magnitude
@@ -161,6 +162,23 @@ function S.clear(pos,zone,points)
 end
 function S.scatter(rng,zone,points,starter)
     local entry=-C.entry(zone)
+    if zone==12 then
+        -- Fill each landing evenly. A fourth column leaves room for event spawns.
+        local first=rng:NextInteger(0,15)
+        local best,least=nil,5
+        for i=0,15 do
+            local slot=(i+first)%16
+            local level=math.floor(slot/4)
+            local z=entry-87-106*level-rng:NextNumber(-1,1)
+            local point=V((slot%4-1.5)*28+rng:NextNumber(-.75,.75),C.floorY(z),z)
+            if S.clear(point,zone,points) then
+                local count=0
+                for _,other in points do if math.abs(other.Z-z)<42 then count+=1 end end
+                if count<least then best,least=point,count end
+            end
+        end
+        return best
+    end
     local best,score=nil,-1
     local length=C.zoneDepth(zone)
     for i=1,240 do
@@ -180,14 +198,16 @@ function S.scatter(rng,zone,points,starter)
     end
     return best
 end
-function S.populate(world)
+function S.populate(world,only)
     for _,key in {"Fossils","Guardians"} do
+        if only then continue end
         if world:FindFirstChild(key) then world[key]:Destroy() end
         local folder=Instance.new("Folder",world)
         folder.Name=key
     end
     local random=Random.new(328)
     for zone,z in C.Zones do
+        if only and zone~=only then continue end
         local y=z.height
         local pos=S.guardPost(zone)
         local g=S.creature(z.guardian,pos,y)

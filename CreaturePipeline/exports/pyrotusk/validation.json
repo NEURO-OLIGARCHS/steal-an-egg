@@ -1,0 +1,40 @@
+{
+ "errors": [],
+ "warnings": [],
+ "info": {
+  "creature": "Pyrotusk",
+  "family": "mammoth",
+  "triangles": 9944,
+  "bones": 28,
+  "mesh_objects": 27,
+  "runtime_parts_estimate": 35,
+  "height": 12.585,
+  "clips": {
+   "Alert": {
+    "min_z": -0.029,
+    "frames": 19,
+    "loop": false
+   },
+   "Attack": {
+    "min_z": -0.082,
+    "frames": 16,
+    "loop": false
+   },
+   "Idle": {
+    "min_z": -0.033,
+    "frames": 120,
+    "loop": true
+   },
+   "Run": {
+    "min_z": -0.0,
+    "frames": 24,
+    "loop": true
+   },
+   "Walk": {
+    "min_z": -0.0,
+    "frames": 48,
+    "loop": true
+   }
+  }
+ }
+}

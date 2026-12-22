@@ -8,6 +8,7 @@ local S=require(R.Specimens)
 local Style=require(R.RanchStyle)
 local Models=require(R.Content.Models)
 local Rig=require(R.Content.Rig)
+local Twinforge=require(R.Content.Twinforge)
 local cutter=require(R.Cutter)
 local W=workspace:WaitForChild("Expedition")
 local V,CF,A,hex=Vector3.new,CFrame.new,CFrame.Angles,Color3.fromHex
@@ -1810,6 +1811,82 @@ end
 -- Replicated BasePose advances at the server simulation cadence. Buffer only
 -- presentation samples, never the authoritative chase or catch position.
 local pursuit=setmetatable({},{__mode="k"})
+-- Tilt over the stance length so front and rear feet roll through grade changes together.
+local function volcanicPose(cf,L)
+    local z=cf.Position.Z
+    local half=3.12*L.s
+    local front,back=C.floorY(z+half),C.floorY(z-half)
+    local pitch=math.atan2(back-front,2*half)
+    local pivot=L.data.joints[1].pivot
+    local center=V(cf.Position.X,(front+back)*.5,cf.Position.Z)
+    return CF(center)*A(pitch,0,0)*cf.Rotation*CF(-V(unpack(pivot))*L.s)
+end
+
+local function firePrint(foot,scale)
+    local p=foot.Position
+    local slope=(C.floorY(p.Z-1)-C.floorY(p.Z+1))*.5
+    local frame=CF(p.X,C.floorY(p.Z)+.1,p.Z)*A(math.atan(slope),0,0)
+    local disc=Instance.new("Part")
+    disc.Name="PyrotuskTrack"
+    disc.Shape=Enum.PartType.Cylinder
+    disc.Anchored=true
+    disc.CanCollide=false
+    disc.CanQuery=false
+    disc.CanTouch=false
+    disc.CastShadow=false
+    disc.Material=Enum.Material.Neon
+    disc.Color=hex("ff690d")
+    disc.Size=V(.07,2.14*scale,2.36*scale)
+    disc.CFrame=frame*A(0,0,math.pi/2)
+    disc.Parent=workspace
+    local flame=Instance.new("ParticleEmitter")
+    flame.Texture="rbxasset://textures/particles/fire_main.dds"
+    flame.Color=ColorSequence.new(hex("ffdd53"),hex("ff3605"))
+    flame.LightEmission=1
+    flame.LightInfluence=0
+    flame.EmissionDirection=Enum.NormalId.Right
+    flame.Rate=0
+    flame.Lifetime=NumberRange.new(.48,.91)
+    flame.Speed=NumberRange.new(1.7,3.8)
+    flame.Size=NumberSequence.new(1.5*scale,0)
+    flame.RotSpeed=NumberRange.new(-22,22)
+    flame.Parent=disc
+    flame:Emit(7)
+    tween(disc,2.35,{Color=hex("671017"),Transparency=1})
+    Debris:AddItem(disc,2.4)
+end
+
+local function lavaSteps(L,state,now,distance)
+    if not L.lava then
+        L.lava={}
+        for _,part in L.pieces do
+            if part.Name:sub(-5)=="_Glow" then table.insert(L.lava,part) end
+        end
+        local light=Instance.new("PointLight")
+        light.Name="MoltenCore"
+        light.Range=10
+        light.Color=hex("ff5011")
+        light.Shadows=false
+        light.Parent=L.anchors.TailTip
+        L.core=light
+    end
+    local pulse=.5+.5*math.sin(now*3.1)
+    L.core.Enabled=not F.reduced and distance<110
+    L.core.Brightness=1.5+1.6*pulse
+    local tint=hex("ff6850"):Lerp(hex("fff7cf"),pulse)
+    for _,part in L.lava do part.Color=tint end
+    local prev=L.lastPrintPhase
+    L.lastPrintPhase=L.phase
+    if not prev or F.reduced or distance>125 or L.speed<2 or state~="Patrol" then return end
+    -- Contacts from the four staggered phases in animations/mammoth.py.
+    for bone,phase in {Palm_L=0,Palm_R=.5,Foot_L=.71,Foot_R=.21} do
+        if (phase-prev)%1>0 and (phase-prev)%1<=(L.phase-prev)%1 then
+            firePrint(L.motors[bone].Part1,L.s)
+        end
+    end
+end
+
+
 local function sampleGuardian(m,cf,moving,now,dt)
     local g=pursuit[m]
     if not g or now-g.seen>.3 or (cf.Position-g.last.Position).Magnitude>30 then
@@ -2540,8 +2617,17 @@ function F.step(dt)
         end
         local t,stride
         cf,t,stride=sampleGuardian(m,cf,moving,now,dt)
+        if m:GetAttribute("Sculpture")=="Twinforge" then
+            if m:FindFirstChild("Sculpt") then
+                m:PivotTo(cf)
+                Twinforge.update(m,cf,state,dt,now,stride,not F.reduced and distance<125 and firePrint or nil)
+            end
+            continue
+        end
         if m:GetAttribute("RigReady") then
             -- Authored Blender rig: the exported clips carry every pose, so the model is only placed here.
+            local tusk=m:GetAttribute("Sculpture")=="Pyrotusk" and Rig.state(m)
+            if tusk then cf=volcanicPose(cf,tusk) end
             local ok,events=pcall(Rig.update,m,dt,state,cf,F.reduced)
             if not ok then
                 if not m:GetAttribute("RigError") then warn("Guardian rig update failed",events) end
@@ -2557,6 +2643,7 @@ function F.step(dt)
                 end
             end
             m:PivotTo(cf)
+            if tusk and ok then lavaSteps(tusk,state,now,distance) end
             continue
         end
         local profile=C.Zones[tonumber(m.Name)].motion

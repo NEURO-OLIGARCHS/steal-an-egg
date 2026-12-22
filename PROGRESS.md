@@ -222,3 +222,21 @@ Client-only jaw and three-section tongue, single snap on approach. Studio simula
 
 ## Witchglass grasp
 Studio client proximity test: five of each egg. Reached from both sides, relaxed to original size, gaze tracked avatar, zero health change. Restored previously tested Maw mouth mesh after reopening the local place.
+
+## Volcanic Ascent (12)
+Four ramps from Gilded Vault, 424 studs long and 48 up. Emberjaw guards 12 Caldera eggs. Vault collection and rewards shared, no duplicate species. Studio server: 3834 ground rays, avatar ran up and down at 65 without jumping, 120 spare site trials, BalanceCheck passed. Client checked warm lighting, CinderCrown eggs and Emberjaw rendering. Local save and source parity verified. Visual approval pending.
+
+## Pyrotusk
+Volcanic Ascent guardian replaces Emberjaw on the existing post. Emberjaw remains a pet. Blender validation 9944 triangles, 28 bones, five clips, no warnings. Studio checked 169 frames, 35 mesh parts and 27 active joints through simulated alert, chase and attack. Local save, visual approval pending.
+
+## Pyrotusk patrol
+Volcanic Ascent now has a two-lane loop across all four terraces, slope alignment, cooling hoofprints and pulsing armor and tail glow. The moving pose marker stays streamed. Studio checks covered a simulated full lap, catch and patrol recovery, client slope pitch, light and track expiry. Saved locally.
+
+## Twinforge
+Twinforge replaces Pyrotusk on the volcanic patrol. Pyrotusk assets and animation code retained. Studio Play verified independent head turns on patrol. Isolated pose checks covered alert, chase, attack, recovery, return and patrol. Local save only, visual approval pending.
+
+Twinforge relief pass added 85 non-colliding details including distinct crests, armor seams and a pulsing core. Tested 450 pose samples and independent turns during Studio patrol. Visual approval pending.
+
+Twinforge fissures now cover all 11 joints with 117 thin segments and subdued underlying cores. Studio checked 216 pose samples for local alignment. Visual approval pending.
+
+Restored Pyrotusk as zone 12 guardian. Studio Play verified patrol, slope tilt, fading tracks and tail light. Twinforge retained for future pet adaptation, no roster or loot changes.

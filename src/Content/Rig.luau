@@ -459,6 +459,9 @@ function Rig.update(m,dt,state,root,reduced)
         local walkRate=math.clamp(speed/math.max(walk.speed,.1),.4,2.6)/walk.length
         local runRate=math.clamp(speed/math.max(run.speed,.1),.6,1.9)/run.length
         local rate=(walkRate*(1-wRun)+runRate*wRun)
+        if state=="Patrol" and L.data.name=="Pyrotusk" then
+            rate=math.clamp(speed/(4*L.data.motion.stride_walk*L.s),.1,1.22)
+        end
         local prev=L.phase
         L.phase=(L.phase+dt*rate)%1
         local now=L.phase

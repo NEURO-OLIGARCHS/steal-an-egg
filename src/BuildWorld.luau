@@ -1346,9 +1346,167 @@ local function cursedDistrict(area,zone)
     end
 end
 
+local function volcanicAscent(area,zone)
+    local start=-C.entry(zone)
+    local road,art=folder(area,"Terrain"),folder(area,"Scenery")
+    local rng=Random.new(121210)
+    local function rock(name,x,y,d,w,h,l,color,angle,solid)
+        local p=block(art,name,V(w,h,l),CF(x,y,start-d)*(angle or CF()),color,nil,solid)
+        p.Material=Enum.Material.Basalt
+        return p
+    end
+    local function glow(name,x,y,d,w,h,l,color,angle)
+        local p=block(art,name,V(w,h,l),CF(x,y,start-d)*(angle or CF()),color,"Light")
+        p.CastShadow=false
+        return p
+    end
+    local function plume(p,rate,size,velocity)
+        local e=Instance.new("ParticleEmitter")
+        e.Texture="rbxasset://textures/particles/sparkles_main.dds"
+        e.Color=ColorSequence.new(hex("fff58c"),hex("ff3905"))
+        e.LightEmission=1
+        e.LightInfluence=0
+        e.Lifetime=NumberRange.new(1.3,2.6)
+        e.Speed=NumberRange.new(velocity*.65,velocity)
+        e.Acceleration=V(0,-velocity*.56,0)
+        e.SpreadAngle=Vector2.new(29,29)
+        e.Size=NumberSequence.new(size,0)
+        e.Rate=rate
+        e.Parent=p
+    end
+    local function stream(a,b,width)
+        local mid=(a+b)/2
+        local axis=CFrame.lookAt(mid,b)
+        for i,col in {"ff3a08","ffb522"} do
+            local p=block(art,"Magma",V(width*(i==1 and 1 or .49),i==1 and .18 or .21,(a-b).Magnitude+.32),axis,col,"Light")
+            p.CastShadow=false
+        end
+    end
+    local function level(d) return C.floorY(start-d) end
+    local function xAt(d) return 10*math.sin(d*.044)+4*math.sin(d*.127) end
+    local function deck(a,b)
+        local h0,h1=level(a),level(b)
+        local len=math.sqrt((b-a)^2+(h1-h0)^2)
+        local pose=CF(0,(h0+h1)/2,start-(a+b)/2)*rot(math.atan2(h1-h0,b-a),0,0)
+        local p=block(road,"Runway",V(116,2,len+.025),pose*CF(0,-1,0),"33232b","Stud",true)
+        p.Material=Enum.Material.Slate
+        local rows=math.max(1,math.round(len/14))
+        for j=1,rows do
+            local t=(j-1)/rows
+            local z=a+(b-a)*t
+            local nextZ=a+(b-a)*j/rows
+            for i=-4,3 do
+                local tile=block(art,"Paver",V(14.43,.055,len/rows-.05),pose*CF((i+.5)*14.5,.008,len*(.5-t-.5/rows)),(i+j)%2==0 and "513039" or "442934","Stud")
+                tile.CastShadow=false
+            end
+            stream(V(xAt(z),level(z)+.14,start-z),V(xAt(nextZ),level(nextZ)+.14,start-nextZ),3.7)
+        end
+    end
+    for step=0,3 do
+        local from=106*step
+        local cuts={0,8,56,64,106}
+        for i=1,4 do deck(from+cuts[i],from+cuts[i+1]) end
+        for side=-1,1,2 do
+            local y=(step+1)*12
+            local d=from+53
+            rock("Cliff",side*68,y+9,d,20,52,106,"251825",nil,true)
+            for tier=0,2 do
+                local x=side*(70+tier*13)
+                local top=y+15+tier*14
+                rock("Terrace",x,top/2-5,d,21,top+10,105.8,tier%2==0 and "492231" or "301929")
+                glow("Hot seam",x,top-2,d,21.3,.74,105.9,"fa4316")
+                rock("Crust",x,top,d,22,2,106,"693036")
+            end
+            for i=1,7 do
+                local z=from+7+(i-1)*15
+                local base=level(z)
+                local high=rng:NextNumber(6,23)
+                local x=side*rng:NextNumber(55,59)
+                local yaw=rot(0,rng:NextNumber(-.3,.3),0)
+                rock("Column",x,base+high/2-2,z,9,high+4,12,"251724",yaw)
+                rock("Cap",x,base+high,z,9.5,1.3,12.5,"69333b",yaw)
+                if i%2==0 then
+                    glow("Fissure",x-side*4.6,base+high*.5,z,1.4,high,1.5,"ff5716")
+                    local vent=glow("Vent",side*49,base+.43,z,4,.65,4,"ff8f17")
+                    plume(vent,5,1.7,12)
+                    for n=1,3 do
+                        local h=rng:NextNumber(3,8)
+                        local tilt=rot(.13*n,n,.21*side)
+                        rock("Obsidian",side*(48+n),base+h*.4,z+n*1.46,2.5,h,2.6,"201522",tilt)
+                        glow("Fracture",side*(48+n),base+h*.64,z+n*1.46,2.56,.36,2.66,"ff4512",tilt)
+                    end
+                end
+            end
+            -- Crooked silhouettes and hanging embers along the upper shelves.
+            for j=1,2 do
+                local x,z=side*(70+13*(j-1)),from+22+j*31
+                local foot=y+16+14*(j-1)
+                rock("Charred trunk",x,foot+7,z,2.3,15,2.3,"251320",rot(0,0,.14*side))
+                for n=1,6 do
+                    local a=n*math.pi/3+.7*step
+                    local leaf=rock("Ash palm",x-side+5*math.cos(a),foot+14,z+5*math.sin(a),11,1.6,3.8,n%2==0 and "823725" or "492126",rot(0,a,-.26))
+                    if n%2==0 then glow("Coal",leaf.Position.X,foot+12,z+5*math.sin(a),1.1,2,1.1,"ff9724") end
+                end
+            end
+        end
+    end
+    local finish=C.zoneDepth(zone)
+    rock("Caldera rim",0,46,finish+4,210,35,8,"251526",nil,true)
+    -- Layered octagonal cone and branching incandescent flows behind the playable rim.
+    local summit=finish+113
+    for i=0,10 do
+        local radius=109-i*8
+        local y=46+i*10
+        for j=0,3 do
+            rock("Stratum",0,y,summit,radius*2,12,radius*.84,i%2==0 and "291524" or "40202a",rot(0,j*math.pi/4,0))
+        end
+    end
+    for n=-3,3 do
+        local prev
+        for i=10,0,-1 do
+            local a=n*.395+.045*math.sin(i*1.7+n)
+            local r=119-i*8
+            local point=V(r*math.sin(a),52+i*10,start-summit+r*math.cos(a))
+            if prev then stream(prev,point,n==0 and 8 or 4.5) end
+            prev=point
+        end
+    end
+    local crater=glow("Crater",0,154,summit,5,68,68,"ffaf19",rot(0,0,math.pi/2))
+    crater.Shape=Enum.PartType.Cylinder
+    plume(crater,43,6,56)
+    local smoke=Instance.new("ParticleEmitter")
+    smoke.Texture="rbxasset://textures/particles/smoke_main.dds"
+    smoke.Color=ColorSequence.new(hex("ff6121"),hex("3b1622"))
+    smoke.Size=NumberSequence.new(42,105)
+    smoke.Transparency=NumberSequence.new(.35,1)
+    smoke.Speed=NumberRange.new(21,27)
+    smoke.Lifetime=NumberRange.new(4,6)
+    smoke.Rate=5
+    smoke.RotSpeed=NumberRange.new(-16,16)
+    smoke.EmissionDirection=Enum.NormalId.Right
+    smoke.Parent=crater
+    crater:FindFirstChildOfClass("ParticleEmitter").EmissionDirection=Enum.NormalId.Right
+    local sign=rock("Gate",0,22,6,112,5,5,"381d28")
+    local gui=Instance.new("SurfaceGui",sign)
+    gui.Face=Enum.NormalId.Back
+    gui.CanvasSize=Vector2.new(2048,96)
+    local title=Instance.new("TextLabel",gui)
+    title.Size=UDim2.fromScale(1,1)
+    title.BackgroundTransparency=1
+    title.Font=Enum.Font.GothamBlack
+    title.TextScaled=true
+    title.Text="12    •    VOLCANIC ASCENT"
+    title.TextColor3=hex("ffbb57")
+    for side=-1,1,2 do
+        rock("Pillar",side*53,11,6,7,23,7,"351d2c")
+        glow("Rune",side*53,11,2.4,1,18,.4,"ff5920")
+    end
+end
+
 local biomes=folder(world,"Biomes")
 for zone,def in C.Zones do
     local area=folder(biomes,def.id)
+    if def.id=="volcano" then volcanicAscent(area,zone) continue end
     landscape(zone,def,area)
     landmarks(zone,def,area)
     if def.theme=="cursed" then cursedDistrict(area,zone) end
@@ -1362,10 +1520,10 @@ for zone,def in C.Zones do
     task.wait()
 end
 -- The final wall belongs to the treasury, not the snow biome.
-local endWall=folder(biomes.vault,"Treasury")
+local endWall=folder(biomes.volcano,"Treasury")
 for i=-6,6 do
     local h=34+10*math.cos(i*1.75)
-    local z=-C.RouteLength
+    local z=-C.RouteLength-5
     block(endWall,"Onyx",V(14,h,10),CF(i*14,h/2-2,z-5),"261d38","Stud",true).CastShadow=false
     block(endWall,"Gilt",V(13.8,2,11),CF(i*14,h-1.6,z-5),"ffc63d","Light").CastShadow=false
     block(endWall,"Seal",V(6,6,1.4),CF(i*14,h*.5,z)*rot(0,0,.785),"24ebb4","Light").CastShadow=false

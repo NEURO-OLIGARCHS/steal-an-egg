@@ -98,7 +98,7 @@ for i,z in C.Zones do
     end
     assert(C.walk(z.recommended,0)>z.speed)
     for _,id in z.animals do
-        local key=z.id.."_find"..id
+        local key=(z.collection or z.id).."_find"..id
         local matches=0
         for _,reward in C.Rewards do
             if reward.key==key then

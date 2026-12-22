@@ -88,7 +88,7 @@ local sizeRows={}
 local function sizeRowsFor(zone)
     zone=math.clamp(zone or #C.Zones,1,#C.Zones)
     if not sizeRows[zone] then
-        local t=#C.Zones>1 and (zone-1)/(#C.Zones-1) or 1
+        local t=math.min(1,(zone-1)/10) -- Size progression caps at Gilded Vault.
         local scale=C.BigSizeScale[1]+(C.BigSizeScale[2]-C.BigSizeScale[1])*t
         local rows={}
         for _,row in C.SizeRoll do

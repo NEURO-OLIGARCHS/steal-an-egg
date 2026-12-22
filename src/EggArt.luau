@@ -7,6 +7,7 @@ local V,CF,A,hex=Vector3.new,CFrame.new,CFrame.Angles,Color3.fromHex
 local E={}
 -- light shell, main shell, dark accent, glow accent, highlight
 local palettes={
+    volcano={"f86c29","57212b","231524","ffb62e","fff3c8"},
     jungle={"d9ff8a","5fcf3a","2f6e24","ffb02e","fff7c2"},
     valley={"ffd2ec","ff4fa3","7b2f8f","b8ff5c","fff0fb"},
     plush={"fff1fa","ff9ccc","b45e9a","7fe7ff","ffffff"},
@@ -250,7 +251,7 @@ function E.egg(id)
             band.Transparency=.15
         end
     end
-    local build=ornaments[theme] or ornaments.event
+    local build=ornaments[theme] or (theme=="volcano" and ornaments.factory) or ornaments.event
     if desert[id] then
         neon(block(egg,"Gem",CF(0,2.1,0)*A(0,.45,.785),V(.63,.63,.63),palette[4]))
     else

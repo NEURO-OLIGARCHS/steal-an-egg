@@ -789,6 +789,7 @@ air.Color=ColorSequence.new(hex("fff6b8"))
 air.Parent=motes
 -- One bounded, viewer-local layer. No weather or lighting controllers per landscape.
 local dustStyles={
+    volcano={"ff922f",.47,3.8},
     jungle={"fff8a0",1.08,1.1}, valley={"ffbbfc",1.26,.55}, plush={"fff0bf",1.4,-.78},
     cursed={"fa4a55",.47,.76}, factory={"ff943a",.78,2.4}, celestial={"fff5a8",1.34,.38},
     savanna={"ffdc82",.85,.25}, frost={"edffff",.72,-2.1}, marble={"fff3cc",.94,-.66},
@@ -859,15 +860,23 @@ local function districtFog()
     end
 end
 local setFog=districtFog()
+local heat=Instance.new("ColorCorrectionEffect")
+heat.Name="CalderaSunset"
+heat.TintColor=hex("ffb28e")
+heat.Contrast=.09
+heat.Saturation=.15
+heat.Enabled=false
+heat.Parent=game.Lighting
 local function transition(index)
     if currentZone==index then return end
     currentZone=index
     local zone=C.Zones[index]
+    heat.Enabled=zone~=nil and zone.id=="volcano"
     setFog(zone~=nil and zone.theme=="cursed")
     local style=zone and dustStyles[zone.id]
     air.Color=ColorSequence.new(hex(style and style[1] or "fff6b8"))
     air.Size=NumberSequence.new(style and style[2] or .15)
-    air.Rate=style and (zone.theme=="frost" and 14 or 7) or 3
+    air.Rate=heat.Enabled and 19 or style and (zone.theme=="frost" and 14 or 7) or 3
     air.EmissionDirection=style and style[3]<0 and Enum.NormalId.Bottom or Enum.NormalId.Top
     local drift=style and math.abs(style[3]) or .72
     air.Speed=NumberRange.new(drift*.6,drift*1.35)
