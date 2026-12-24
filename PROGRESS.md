@@ -1,5 +1,19 @@
 # Progress
 
+## Expedition HUD and remaining menus — approval pending
+
+- Gift, Index and Shop on the left, Ranch on the right. Gift opens an empty 7-day rewards window. Settings holds auto drill, slow mode and effects. Both store tabs work from the HUD and physical stalls. Premium and Runes shortcuts removed. Pending rune prompts wait for open menus to close. Rune rules, server purchases and ranch menu sources are unchanged.
+- Updated counters, hotbar, collection, shop cards, notifications, guide, signs and feedback using the ranch style. English source labels and a scoped Russian table support Roblox localization.
+- Studio Play verified the HUD, empty gift window, settings toggle, both shop purchases, an Index claim, Ranch access, automatic rune prompt and full hotbar. Tested English and Russian strings via Roblox Translator on desktop and iPhone 17 Pro simulation in both orientations. No physical device, multiplayer or live cloud translation test.
+- Six updated source mirrors and three unchanged ranch mirrors matched Edit. Removed test profile fixture, stopped Play and saved locally. Reviews in reviews/HudExpedition.jpg and reviews/ShopExpedition.jpg.
+
+## Ranch inventory redesign — approval pending
+
+- One window for residents and pack, with server income, Equip Best, a 3D animal card and animated palettes for all 15 tiers. Direct equip uses server placement and explicit replacement when full. Manual placement, protection and confirmed sales remain available. No save format, rate or ID changes.
+- On-demand thumbnails project the existing flat-shaded pet geometry to avoid exhausting the mesh budget. Ready-made pets use viewports. The selected animal uses a real ViewportFrame.
+- Studio Play checked 12 residents, all 48 pack slots, the empty state, 15 animated tiers, lock, stale revision, equip, remove, swap, sale cancellation and confirmation. Best matched the highest rates and total income with Harvest. The last Play run logged no errors.
+- Checked English and the scoped Russian translations with the Roblox translator and iPhone 17 Pro simulator in both orientations. No physical phone, live cloud translation or multiplayer test. Seven source mirrors matched, Play stopped, local save only. Review in reviews/RanchCards.jpg.
+
 ## Eggs of eight biomes, egg rarity captions and drill tiers — approval pending
 
 - Fifteen original designs: Velvet, Button Bloom, Monster Vat (new ID 26), Clockwork, Nebula, Star Crown, Dune Bloom, Sun Relic, Rimeshard, Pearl Font, Regal Halo, Circuit, Overclock, Coin Hoard and Jade Idol. Glacier Heart keeps its approved art. Caldera keeps Cinder Crown.

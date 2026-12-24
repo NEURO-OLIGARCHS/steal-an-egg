@@ -16,6 +16,8 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ReplicatedStorage.Content.ToolMesh, Tools | Bakes drill data (tools/ExportDrill.py: Bumble, Surge; tools/BuildDrills.py: drills 3-17) into MeshParts, ParticleEmitters and a PointLight |
 | ReplicatedStorage.Content.Rig, Rigs | Runtime for Blender-authored rigged creatures (CreaturePipeline/ output in Content.Rigs.<Name>): EditableMesh bake, Motor6D rig, clip player, FX. All 12 guardians use it; Motion drives them via Rig.update, with footprints and glow per rig in TRACKS |
 | ReplicatedStorage.Interface, Motion | HUD, index, shops, upgrade SurfaceGuis, effects and grip/hatch animation |
+| ReplicatedStorage.HudStyle, HudLocale | Expedition controls, counters, menu frames and scoped Russian translations. Interface owns navigation, settings and the shop opened from the HUD or stalls |
+| ReplicatedStorage.RanchMenu, RanchPortraits | Ranch and pack window, scoped Russian translations, selected 3D preview and on-demand thumbnails. Uses StudUI, StudMotion and CheckUIIcons from the local stud-ui-clean-roblox kit |
 | ReplicatedStorage.HatchFX | Shared client textures, rare egg spawn and aura, rarity rays, rings, lift and landing dust |
 | ReplicatedStorage.Content.EggVisuals | Egg design registry, shared mesh bake, rocks and aura masks. Workflow and Studio checks in tools/Eggs/README.md. |
 | Content.BiomeEggs | Eggs of biomes 3 and 5 to 11 except Glacier Heart. One StringValue per design, plus a Tail for long ones. Sources: tools/Eggs/Kit.py and Biomes.py. |

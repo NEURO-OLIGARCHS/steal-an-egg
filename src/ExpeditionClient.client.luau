@@ -17,6 +17,7 @@ task.spawn(function()
 end)
 local U=require(R:WaitForChild("Interface"))
 local F=require(R:WaitForChild("Motion"))
+local HUD=require(R.HudStyle)
 local V,hex=Vector3.new,Color3.fromHex
 local held,active,subject,wasNear=false,nil,nil,false
 local lastShot=0
@@ -37,7 +38,7 @@ pickKey.Position=UDim2.fromScale(.5,0)
 pickKey.Size=UDim2.fromOffset(38,38)
 pickKey.BackgroundColor3=Color3.fromHex("ffffff")
 pickKey.TextColor3=Color3.fromHex("2a1b3d")
-pickKey.Font=Enum.Font.FredokaOne
+pickKey.FontFace=HUD.font
 pickKey.TextSize=24
 Instance.new("UICorner",pickKey).CornerRadius=UDim.new(.3,0)
 local keyStroke=Instance.new("UIStroke",pickKey)
@@ -94,6 +95,7 @@ arrow.AnchorPoint=Vector2.new(.5,.5)
 arrow.Visible=false
 local direction=Instance.new("TextLabel",arrow)
 direction.Size=UDim2.fromScale(1,1)
+direction.FontFace=HUD.font
 direction.Text="▲"
 direction.TextColor3=hex("ffea60")
 direction.BackgroundTransparency=1
@@ -606,16 +608,13 @@ local function rootIsSafe()
     local root=char and char:FindFirstChild("HumanoidRootPart")
     return root and root.Position.Z>0
 end
-local pending=false
-p:GetAttributeChangedSignal("Offer"):Connect(function()
-    if attr("Offer") then
-        pending=true
-        task.delay(1.3,function()
-            if pending and not U.menu and not attr("Carry") and attr("Offer") and rootIsSafe() then U.open("Runes") F.sound("tap",.07,.91) end
-            pending=false
-        end)
-    end
-end)
+-- Without a HUD shortcut, keep the automatic prompt queued while another window is open.
+local pendingOffer
+local function queueOffer()
+    pendingOffer=attr("Offer") and os.clock()+1.3 or nil
+end
+p:GetAttributeChangedSignal("Offer"):Connect(queueOffer)
+queueOffer()
 -- Sample the standard controls after input and belt handling. Keep a separate
 -- steering velocity so a solver impulse never becomes the next input speed.
 do
@@ -973,7 +972,7 @@ end)
 -- Playtest stage 6: active treadmill bonus. Clicks/taps while running fill a charge bar (the server
 -- counts and caps them); a full bar gives a timed training multiplier.
 local K=require(R.UiKit)
-local boostOuter,boostInner=K.pill(U.gui,UDim2.new(.5,0,1,-150),UDim2.fromOffset(300,40),K.navy)
+local boostOuter,boostInner=K.pill(U.gui.HUD,UDim2.new(.5,0,1,-104),UDim2.fromOffset(310,44),HUD.navy)
 boostOuter.AnchorPoint=Vector2.new(.5,1)
 boostOuter.Visible=false
 local boostFill=Instance.new("Frame",boostInner)
@@ -982,6 +981,8 @@ boostFill.BorderSizePixel=0
 boostFill.Size=UDim2.fromScale(0,1)
 Instance.new("UICorner",boostFill).CornerRadius=UDim.new(1,0)
 local boostText=K.text(boostInner,{Size=UDim2.fromScale(1,1),Text="",ZIndex=2})
+boostText.FontFace=HUD.font
+boostInner.UIStroke.Color=hex("44dbff")
 local boostPop=Instance.new("UIScale",boostOuter)
 local lastPump=0
 Input.InputBegan:Connect(function(io,processed)
@@ -1276,8 +1277,8 @@ local function frame(dt)
         if v.Parent and (base-pos).Magnitude<65 and (v.Parent.Parent==home and onBelt or v.Parent.Parent:GetAttribute("Running")) then v.Position=V(base.X,base.Y,z+(base.Z-z+os.clock()*9+5)%10-5) end
     end
     local near=(pos-V(-39,2,17)).Magnitude<6.7 and "Shop" or (pos-V(39,2,17)).Magnitude<6.7 and "Trails"
-    if near and not wasNear and not carry and not U.menu then U.open(near) end
-    if (U.menu=="Shop" or U.menu=="Trails") and near~=U.menu then U.close() end
+    if near and not wasNear and not carry and not U.menu then U.open(near,nil,near) end
+    if U.stall and near~=U.stall then U.close() end
     wasNear=near
     arrow.Visible=false
     nearPet=nil
@@ -1396,8 +1397,12 @@ local function frame(dt)
     U.extra.Visible=touch and not U.menu and not carry and nearPet~=nil
     U.extraText.Text="Pick up"
     U.action.Visible=active~=nil and not U.menu and not (active=="Pick" and not touch)
-    U.runes.Visible=attr("Offer")~=nil and not carry
-    if U.menu=="Runes" and not U.runes.Visible then U.close() end
+    if U.menu=="Runes" and (not attr("Offer") or carry) then U.close() end
+    if pendingOffer and os.clock()>=pendingOffer and not U.menu and not carry and rootIsSafe() then
+        pendingOffer=nil
+        U.open("Runes")
+        F.sound("tap",.07,.91)
+    end
     U.verb.Text=(Input.PreferredInput==Enum.PreferredInput.Touch and "" or "[E]  ")..(active=="Mine" and "Hold to drill" or active=="Pick" and "Pick up" or active=="Pet" and "Pet animal" or "Place animal")
     local target=active=="Mine" and subject or nil
     if target~=targeted then showHP(targeted,false) showHP(target,true) targeted=target end

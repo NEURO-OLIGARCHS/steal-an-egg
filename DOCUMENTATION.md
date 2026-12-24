@@ -41,13 +41,13 @@ Steal an Egg is a multiplayer collect-and-escape game. Players leave a safe plaz
 | Drill, interact, place | Hold E or hold left mouse | X | Action button |
 | Pick up a loose creature | Q (E when no deposit is nearby) | Y | Action button |
 | Select drill or pack slot | 1 is the drill, 2–9 are pack slots | — | Hotbar |
-| Auto drill | HUD Auto | HUD | HUD |
+| Auto drill | Settings → Auto drill | Settings | Settings |
 | Bounce an opposing carrier | HUD Bounce | HUD | HUD |
-| Toggle Slow Mode | HUD Slow | HUD | HUD |
-| Reduce effects | HUD FX Full / FX Reduced | HUD | HUD |
-| Open menus | HUD Index, Ranch and Premium (preview only) | HUD | HUD |
+| Toggle Slow Mode | Settings → Slow mode | Settings | Settings |
+| Reduce effects | Settings → Effects | Settings | Settings |
+| Open menus | Gift, Index, Shop, Ranch and Settings | HUD | HUD |
 
-The camera stays free throughout drilling and hatching. The drill shop and trail shop are physical stalls beside the red line. Buy Ranch and Treadmill upgrades from the front of the corresponding sign at your ranch.
+The camera stays free throughout drilling and hatching. Shop opens both the drill and trail tabs. Walking up to a stall beside the red line opens the matching tab. Only a stall visit closes when walking away. Purchases still require the safe side of the line. Buy Ranch and Treadmill upgrades from the front of the corresponding sign at your ranch.
 
 ---
 
@@ -378,7 +378,7 @@ Crossing Z = 0 with a creature secures it. The server records its species (`Foun
 | --- | --- |
 | Pack | 48 slots. Locked animals cannot be sold |
 | Ranch capacity | 3 → 4 → 5 → 6 → 8 → 10 → 12 residents |
-| Placement | Select an animal, walk onto your lawn, face a clear spot and confirm on the green preview. Spacing ignores the size trait, keep 0.35 studs apart and snap up to 3 studs |
+| Placement | Equip finds a free spot on the server. When full, select the resident to replace. Place manually puts the animal in hand for the green lawn preview. Spacing ignores the size trait, keep 0.35 studs apart and snap up to 3 studs |
 | Remove, Swap | Return a resident to the pack or exchange it with the selected pack animal |
 | Equip Best | Fills capacity with the highest earners without selling anything |
 | Sale | Three seconds of the animal's mutated income. Resident sales and single sales need confirmation |
@@ -512,11 +512,12 @@ The luck event reuses regular species and their Index claims. Starfall remains i
 
 | Element | Contents |
 | --- | --- |
-| HUD left | Index, Ranch, Premium (inactive preview), Slow toggle |
-| HUD right | FX toggle, Auto, Bounce |
-| Bottom | Cash and income per second, hotbar (drill + up to 8 pack animals) |
+| HUD left | Gift (empty 7-day rewards window), Index, Shop |
+| HUD right | Ranch, Settings gear (auto drill, slow mode, effects), contextual Bounce |
+| Counters and hotbar | Cash, income per second and Speed at lower left or upper left on compact displays. Bottom hotbar for drill and up to 8 pack animals |
+| Rune choice | Automatic prompt when safe, deferred while another menu is open. No HUD shortcut |
 | Index | Biome discovery cards and one cash and Speed claim per species |
-| Ranch | Placed and Pack tabs, sort, income summary, Equip Best, per-animal Place/Remove/Swap/Lock/Sell |
+| Ranch | Income including Harvest, wrapped residents, scrolling pack, sort and special filter, Equip Best, confirmed quick sell. The selected 3D card shows base earnings with mutation and size, lock, Equip/Unequip and confirmed Sell. Portrait screens put the card below the grid |
 | Drill shop | 17 horizontally scrolling cards with damage, price and a live affordability lock |
 | Trail shop | Six sequential trails |
 | Upgrade signs | RanchBoard and MillBoard SurfaceGuis on each ranch |

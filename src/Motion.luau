@@ -15,6 +15,7 @@ local W=workspace:WaitForChild("Expedition")
 local V,CF,A,hex=Vector3.new,CFrame.new,CFrame.Angles,Color3.fromHex
 local F={hatchLabels={}}
 local K=require(R.UiKit)
+local HUD=require(R.HudStyle)
 local FX=require(R.HatchFX)
 local Ore=require(R.OreVisuals)
 task.defer(FX.warm)
@@ -631,6 +632,7 @@ local hitSlot=0
 local hits={}
 local hitLayer=Instance.new("ScreenGui")
 hitLayer.Name="DrillHits"
+hitLayer.RootLocalizationTable=HUD.locale
 hitLayer.IgnoreGuiInset=true
 hitLayer.ResetOnSpawn=false
 hitLayer.DisplayOrder=3
@@ -792,7 +794,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         number.AnchorPoint=Vector2.new(.5,.5)
         number.Size=UDim2.fromOffset((echo or crit) and 196 or 116,crit and 56 or 32)
         number.BackgroundTransparency=1
-        number.Font=Enum.Font.FredokaOne
+        number.FontFace=HUD.font
         number.TextColor3=hex("ffffff")
         number.TextScaled=true
         number.Text=(crit and "CRIT -" or echo and "ECHO -" or "-")..N.fmt(damage)..(crit and "!" or "")
@@ -802,7 +804,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
             g.Color=ColorSequence.new(hex("fff27a"),hex("ff7a1f"))
         end
         local border=Instance.new("UIStroke",number)
-        border.Color=hex("201527")
+        border.Color=HUD.ink
         border.Thickness=crit and 3.6 or 2.9
         local pop=Instance.new("UIScale",number)
         pop.Scale=crit and 1.7 or .52
@@ -885,6 +887,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         gui.MaxDistance=140
     end
     gui.Name="HatchLuck"
+    gui.RootLocalizationTable=HUD.locale
     -- Keep the rolling number close to the egg and reserve the second line for milestone calls.
     local text,multiplier,luckWord=luckRow(gui,"1.00",0,.51)
     local tierText=Instance.new("TextLabel",gui)
@@ -1310,6 +1313,7 @@ function F.gain(amount,level)
         if g then g:Destroy() end
         g=Instance.new("BillboardGui")
         g.Name="SpeedTally"
+        g.RootLocalizationTable=HUD.locale
         g.Adornee=head
         g.Size=UDim2.fromOffset(200,56)
         g.StudsOffset=V(0,3.4,0)
@@ -1318,7 +1322,7 @@ function F.gain(amount,level)
         local icon=Instance.new("ImageLabel",g)
         icon.Name="Icon"
         icon.BackgroundTransparency=1
-        icon.Image=R.Library.Icons:GetAttribute("Speed")
+        icon.Image=HUD.icons.Speed
         icon.ScaleType=Enum.ScaleType.Fit
         icon.Size=UDim2.fromScale(.26,.9)
         icon.Position=UDim2.fromScale(0,.05)
@@ -1326,13 +1330,13 @@ function F.gain(amount,level)
         label.Name="Value"
         label.Size=UDim2.fromScale(.74,.9)
         label.Position=UDim2.fromScale(.26,.05)
-        label.Font=Enum.Font.FredokaOne
+        label.FontFace=HUD.font
         label.BackgroundTransparency=1
         label.TextScaled=true
         label.TextXAlignment=Enum.TextXAlignment.Left
         local outline=Instance.new("UIStroke",label)
         outline.Thickness=3
-        outline.Color=hex("1c1730")
+        outline.Color=HUD.ink
         Instance.new("UIScale",g).Name="Pop"
         g.Parent=p:FindFirstChildOfClass("PlayerGui")
         tally.gui=g
@@ -1385,6 +1389,7 @@ function F.upgrade(player,kind,slot)
         plate.Transparency=1
         local gui=Instance.new("BillboardGui",plate)
         gui.Size=UDim2.fromOffset(260,74)
+        gui.RootLocalizationTable=HUD.locale
         gui.LightInfluence=0
         gui.MaxDistance=140
         for i,line in {{"RANCH LV "..level,"ffe27a",0,.6},{(C.RanchSlots[level] or 0).." pet slots","9fe26f",.58,.42}} do
@@ -1392,13 +1397,13 @@ function F.upgrade(player,kind,slot)
             t.BackgroundTransparency=1
             t.Position=UDim2.fromScale(0,line[3])
             t.Size=UDim2.fromScale(1,line[4])
-            t.Font=Enum.Font.FredokaOne
+            t.FontFace=HUD.font
             t.TextScaled=true
             t.Text=line[1]
             t.TextColor3=hex(line[2])
             local s=Instance.new("UIStroke",t)
             s.Thickness=3
-            s.Color=hex("1c1730")
+            s.Color=HUD.ink
             task.delay(2,function() tween(t,.4,{TextTransparency=1}) tween(s,.4,{Transparency=1}) end)
         end
         local pop=Instance.new("UIScale",gui:FindFirstChildOfClass("TextLabel"))

@@ -462,10 +462,25 @@ local function deposit(p,s,root,index,spot)
     notify(p,"New resident!  +$"..N.fmt(C.rate(a)).."/s","coin")
     offer(p,s)
 end
-local function manage(p,s,action,index)
+local function manage(p,s,action,index,replace)
     local d=s.profile.data
     local message="Ranch updated"
-    if action=="Best" then
+    if action=="Equip" then
+        local a=d.Bag[index]
+        if not a then return end
+        if #d.Animals>=C.RanchSlots[d.Ranch] then
+            if type(replace)~="number" or replace%1~=0 or not d.Animals[replace] then return end
+            local outgoing=d.Animals[replace]
+            a[6],a[7]=outgoing[6],outgoing[7]
+            d.Animals[replace],d.Bag[index]=a,outgoing
+        else
+            if replace~=nil then return end
+            local x,z=Style.find(d.Animals,a)
+            if not x then notify(p,"Choose an open spot on your ranch","pop") return end
+            a[6],a[7]=x,z
+            table.insert(d.Animals,table.remove(d.Bag,index))
+        end
+    elseif action=="Best" then
         local all={}
         for _,list in {d.Animals,d.Bag} do
             for _,a in list do table.insert(all,{a=a,rate=C.rate(a),order=#all+1}) end
@@ -706,11 +721,13 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
         end
         return
     end
-    if action=="Lock" or action=="Sell" or action=="Bulk" then
+    if action=="Lock" or action=="LockResident" or action=="Sell" or action=="Bulk" then
         if revision~=s.revision then return end
-        if action=="Lock" and d.Bag[arg] then
-            d.Bag[arg][4]=not d.Bag[arg][4]
-        elseif action~="Lock" then
+        if action=="Lock" or action=="LockResident" then
+            local a=(action=="Lock" and d.Bag or d.Animals)[arg]
+            if not a then return end
+            a[4]=not a[4]
+        else
             local total="0"
             local selected=s.selected
             for i=#d.Bag,1,-1 do
@@ -730,10 +747,10 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
         return
     end
     if action=="Place" then deposit(p,s,root,arg,revision)
-    elseif action=="Remove" or action=="SellResident" or action=="Best" or action=="Swap" then
+    elseif action=="Remove" or action=="SellResident" or action=="Best" or action=="Swap" or action=="Equip" then
         if revision==s.revision and clock()>=(s.manageAt or 0) then
             s.manageAt=clock()+.35
-            manage(p,s,action,arg)
+            manage(p,s,action,arg,option)
         end
     elseif action=="Claim" then claim(p,s,arg)
     elseif action=="Trade" and revision==s.revision and d.Bag[arg] and s.selected==arg and not d.Bag[arg][4] then

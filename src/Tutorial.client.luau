@@ -10,6 +10,7 @@ local C=require(R:WaitForChild("Balance"))
 local N=require(R:WaitForChild("Amount"))
 local K=require(R:WaitForChild("UiKit"))
 local S=require(R:WaitForChild("Specimens"))
+local HUD=require(R.HudStyle)
 local U=require(R:WaitForChild("Interface"))
 local W=workspace:WaitForChild("Expedition")
 local V,CF,hex=Vector3.new,CFrame.new,Color3.fromHex
@@ -20,10 +21,13 @@ local function attr(k) return p:GetAttribute(k) end
 while attr("Tutorial")==nil or attr("Pen")==nil do task.wait(.2) end
 local gui=create("ScreenGui",p.PlayerGui,{Name="Guide",ResetOnSpawn=false,DisplayOrder=6,IgnoreGuiInset=true,
     ZIndexBehavior=Enum.ZIndexBehavior.Sibling})
+gui.RootLocalizationTable=HUD.locale
 local function text(parent,props)
     local stroke=props.stroke
     props.stroke=nil
     local t=K.text(parent,props)
+    t.FontFace=HUD.font
+    t.UIStroke.Color=HUD.ink
     if stroke then t.UIStroke.Thickness=stroke t.UIStroke.Enabled=stroke>0 end
     return t
 end
@@ -101,8 +105,11 @@ local function intro()
     task.delay(.35,function() layer:Destroy() end)
 end
 
--- Step card: top right, under the effects toggle.
-local card,inner=K.pill(gui,UDim2.new(1,-12,0,108),UDim2.fromOffset(330,74),K.navy)
+-- The guide shares the HUD scale and stays clear of the right-hand menu.
+local card,inner=K.pill(U.gui.HUD,UDim2.new(1,-81,0,11),UDim2.fromOffset(319,86),HUD.navy)
+card.Name="GuideCard"
+HUD.pattern(inner,16).ImageTransparency=.93
+HUD.image(inner,HUD.icons.Star,UDim2.fromOffset(5,6),42,-14)
 card.AnchorPoint=Vector2.new(1,0)
 card.Visible=false
 local cardCorner=card:FindFirstChildOfClass("UICorner")
@@ -110,9 +117,9 @@ if cardCorner then cardCorner.CornerRadius=UDim.new(0,18) end
 local innerCorner=inner:FindFirstChildOfClass("UICorner")
 if innerCorner then innerCorner.CornerRadius=UDim.new(0,15) end
 inner.UIStroke.Color=hex("ffd24a")
-local stepLabel=text(inner,{Position=UDim2.fromOffset(12,5),Size=UDim2.new(1,-24,0,18),Text="",TextColor3=hex("ffd24a"),
+local stepLabel=text(inner,{Position=UDim2.fromOffset(30,5),Size=UDim2.new(1,-40,0,18),Text="",TextColor3=hex("ffd24a"),
     TextXAlignment=Enum.TextXAlignment.Left})
-local stepText=text(inner,{Position=UDim2.fromOffset(12,24),Size=UDim2.new(1,-24,0,30),Text="",TextWrapped=true,
+local stepText=text(inner,{Position=UDim2.fromOffset(14,26),Size=UDim2.new(1,-26,0,38),Text="",TextWrapped=true,
     TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top})
 local barBack=create("Frame",inner,{Position=UDim2.new(0,12,1,-12),Size=UDim2.new(1,-24,0,6),BackgroundColor3=K.ink,BorderSizePixel=0})
 K.corner(barBack,3)
@@ -161,7 +168,9 @@ local tips={
 local told={}
 -- Tips sit top right under the step card; while a menu is open the card hides and the tip moves to the
 -- free bottom-right corner, so neither covers shop cards or the close button.
-local tipOuter,tipInner=K.pill(gui,UDim2.new(1,-12,0,190),UDim2.fromOffset(330,62),K.navy)
+local tipOuter,tipInner=K.pill(U.gui,UDim2.new(1,-12,0,103),UDim2.fromOffset(330,58),HUD.navy)
+tipOuter.ZIndex=9
+local tipScale=create("UIScale",tipOuter,{})
 tipOuter.AnchorPoint=Vector2.new(1,0)
 tipOuter.Visible=false
 local tipCorner=tipOuter:FindFirstChildOfClass("UICorner")
@@ -172,8 +181,10 @@ tipInner.UIStroke.Color=hex("7fd8ff")
 local tipText=text(tipInner,{Position=UDim2.fromOffset(12,6),Size=UDim2.new(1,-24,1,-12),Text="",TextWrapped=true,
     TextXAlignment=Enum.TextXAlignment.Left})
 local function tipSlot(dx)
-    if U.menu then return UDim2.new(1,-12+(dx or 0),1,-12),Vector2.new(1,1) end
-    return UDim2.new(1,-12+(dx or 0),0,190),Vector2.new(1,0)
+    local s=U.gui.AbsoluteSize
+    tipScale.Scale=math.min(s.X/440,s.Y/645,1.08)
+    if U.menu then return UDim2.new(.5,dx or 0,1,-2),Vector2.new(.5,1) end
+    return UDim2.new(1,-12+(dx or 0),0,103*tipScale.Scale),Vector2.new(1,0)
 end
 local tipId=0
 local function tip(key)
@@ -197,6 +208,7 @@ task.spawn(function()
         local menu=U.menu
         card.Visible=ready and not menu and (attr("Tutorial")<=steps or os.clock()<completeUntil)
         local slot,anchor=tipSlot()
+        if tipOuter.Visible and menu and not tips[menu] then tipOuter.Visible=false end
         if tipOuter.Visible and tipOuter.AnchorPoint~=anchor then tipOuter.Position,tipOuter.AnchorPoint=slot,anchor end
         if menu and tips[menu] then tip(menu) end
         if menu then opened[menu]=true end
