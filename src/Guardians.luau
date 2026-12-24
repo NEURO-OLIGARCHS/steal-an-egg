@@ -41,6 +41,100 @@ local function terracePatrol(g,i,dt)
     g.model:SetAttribute("BasePose",CFrame.lookAt(point,point-forward))
 end
 
+-- Closed two-lane loop for flat biomes. Returns the lane point (x, depth) and its direction.
+local laneRadius,laneMargin=28,16
+local function lane(depth,s)
+    local straight=depth-2*(laneMargin+laneRadius)
+    local half=straight+math.pi*laneRadius
+    s%=2*half
+    local back=s>=half
+    if back then s-=half end
+    local p,t=Vector2.new(-laneRadius,s),Vector2.yAxis
+    if s>straight then
+        local angle=(s-straight)/laneRadius
+        p=Vector2.new(-laneRadius*math.cos(angle),straight+laneRadius*math.sin(angle))
+        t=Vector2.new(math.sin(angle),math.cos(angle))
+    end
+    if back then p,t=Vector2.new(-p.X,straight-p.Y),-t end
+    return p+Vector2.new(0,laneMargin+laneRadius),t,half,straight
+end
+-- Lateral offset that passes the deposits just ahead, or 0 on a free lane.
+-- Each deposit is projected onto the loop once, so bends are measured along the path.
+local sites=setmetatable({},{__mode="k"})
+local function sidestep(world,g,i)
+    local depth=C.zoneDepth(i)
+    local _,_,half=lane(depth,0)
+    local blocks,options={},{0}
+    for _,m in world.Fossils:GetChildren() do
+        if m:GetAttribute("Zone")~=i then continue end
+        local site=sites[m]
+        if not site then
+            local at=m:GetPivot().Position
+            local point=Vector2.new(at.X,-at.Z-C.entry(i))
+            local near=math.huge
+            for s=0,2*half,3 do
+                local p,t=lane(depth,s)
+                local away=(point-p).Magnitude
+                if away<near then near=away site={s,(point-p):Dot(Vector2.new(t.Y,-t.X)),8.5+m:GetExtentsSize().X/2} end
+            end
+            sites[m]=site
+        end
+        local ahead=(site[1]-g.lane+15)%(2*half)-15
+        if ahead>46 or math.abs(site[2])>34 then continue end
+        table.insert(blocks,{site[2],site[3],ahead})
+        table.insert(options,site[2]+site[3])
+        table.insert(options,site[2]-site[3])
+    end
+    local best,least=0,math.huge
+    for _,c in options do
+        -- Stay clear of the side walls and the ends of the biome.
+        if c<-12 or c>20 then continue end
+        local cost=math.abs(c)+.6*math.abs(c-g.off)
+        for _,b in blocks do
+            cost+=100*math.max(0,b[2]-.1-math.abs(b[1]-c))
+            -- Never cut across a deposit that is already alongside.
+            if b[3]<20 and (g.off-b[1])*(c-b[1])<0 then cost+=1000 end
+        end
+        if cost<least then best,least=c,cost end
+    end
+    return best
+end
+local function lanePatrol(world,g,i,dt,now)
+    local depth,entry=C.zoneDepth(i),C.entry(i)
+    if not g.lane then
+        local _,_,half,straight=lane(depth,0)
+        local d=-g.home.Position.Z-entry-laneMargin-laneRadius
+        g.lane=g.home.Position.X<0 and d or half+straight-d
+        local p,t=lane(depth,g.lane)
+        g.at=Vector2.new(g.home.Position.X,-g.home.Position.Z-entry)
+        g.off=(g.at-p):Dot(Vector2.new(t.Y,-t.X))
+        g.drift,g.aim,g.scan=0,0,0
+    end
+    local length=dt*6.4
+    if length<=0 then return end
+    if now>=g.scan then
+        g.scan=now+.3
+        g.aim=sidestep(world,g,i)
+    end
+    -- Heavy walker: bounded sideways speed and acceleration, easing out before the target.
+    local miss=g.aim-g.off
+    local want=math.sign(miss)*math.min(4.8,math.sqrt(10*math.abs(miss)),1.4*math.abs(miss))
+    g.drift+=math.clamp(want-g.drift,-7*dt,7*dt)
+    g.off+=g.drift*dt
+    local p,t=lane(depth,g.lane+length)
+    local span=(p+Vector2.new(t.Y,-t.X)*g.off-g.at).Magnitude
+    g.lane+=length*math.min(1.6,length/math.max(span,.001))
+    p,t=lane(depth,g.lane)
+    local at=p+Vector2.new(t.Y,-t.X)*g.off
+    local step=at-g.at
+    g.at=at
+    local z=-entry-at.Y
+    local height=g.home.Position.Y-C.floorY(g.home.Position.Z)
+    local point=V(at.X,height+C.floorY(z),z)
+    local forward=step.Magnitude>.001 and V(step.X,0,-step.Y) or V(t.X,0,-t.Y)
+    g.pos=V(at.X,g.home.Position.Y,z)/route
+    g.model:SetAttribute("BasePose",CFrame.lookAt(point,point-forward))
+end
 
 -- States: Idle -> Alert -> Chase -> Attack -> Recovery (short stun) -> Return
 -- (fast, retargets carriers) -> Idle. Only carriers of this zone are targets, so a
@@ -106,8 +200,10 @@ return function(world,states,character,onCatch)
                     transition(g,"Patrol",now)
                     g.angle=0
                     g.travel=0
+                    g.lane=nil
                 end
                 if z.patrol=="terraces" then terracePatrol(g,i,dt) return end
+                if z.patrol=="lanes" then lanePatrol(world,g,i,dt,now) return end
                 -- Closed circuit through the post. Normalize the tangent for even walking speed.
                 local center=V(0,g.home.Position.Y,-C.entry(i)-C.zoneDepth(i)*.5)
                 local a,b=g.home.Position-center,V(24,0,C.zoneDepth(i)*.3)

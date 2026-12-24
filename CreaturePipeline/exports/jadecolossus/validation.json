@@ -1,0 +1,40 @@
+{
+ "errors": [],
+ "warnings": [],
+ "info": {
+  "creature": "Jadecolossus",
+  "family": "elephant",
+  "triangles": 15486,
+  "bones": 34,
+  "mesh_objects": 33,
+  "runtime_parts_estimate": 48,
+  "height": 14.202,
+  "clips": {
+   "Alert": {
+    "min_z": -0.386,
+    "frames": 19,
+    "loop": false
+   },
+   "Attack": {
+    "min_z": -0.719,
+    "frames": 16,
+    "loop": false
+   },
+   "Idle": {
+    "min_z": -0.021,
+    "frames": 144,
+    "loop": true
+   },
+   "Run": {
+    "min_z": -0.02,
+    "frames": 18,
+    "loop": true
+   },
+   "Walk": {
+    "min_z": -0.02,
+    "frames": 36,
+    "loop": true
+   }
+  }
+ }
+}

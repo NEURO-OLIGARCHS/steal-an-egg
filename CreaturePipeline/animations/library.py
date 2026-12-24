@@ -94,6 +94,8 @@ class Rest:
         self.motion = meta["motion"]
         self.leg = {}
         for s in ("L", "R"):
+            if "Thigh_" + s not in self.h:
+                continue
             hip, knee, ankle = self.h["Thigh_" + s], self.h["Shin_" + s], self.h["Foot_" + s]
             self.leg[s] = {
                 "hip": hip, "knee": knee, "ankle": ankle,

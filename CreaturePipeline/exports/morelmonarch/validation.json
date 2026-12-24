@@ -1,0 +1,40 @@
+{
+ "errors": [],
+ "warnings": [],
+ "info": {
+  "creature": "Morelmonarch",
+  "family": "chibi",
+  "triangles": 13168,
+  "bones": 31,
+  "mesh_objects": 26,
+  "runtime_parts_estimate": 38,
+  "height": 17.0,
+  "clips": {
+   "Alert": {
+    "min_z": -0.0,
+    "frames": 19,
+    "loop": false
+   },
+   "Attack": {
+    "min_z": -0.0,
+    "frames": 16,
+    "loop": false
+   },
+   "Idle": {
+    "min_z": -0.0,
+    "frames": 144,
+    "loop": true
+   },
+   "Run": {
+    "min_z": -0.026,
+    "frames": 14,
+    "loop": true
+   },
+   "Walk": {
+    "min_z": -0.039,
+    "frames": 22,
+    "loop": true
+   }
+  }
+ }
+}

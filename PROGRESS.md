@@ -1,5 +1,33 @@
 # Progress
 
+## Primal Jungle and Oasis guardians — approval pending
+
+- Crowntyrant (1) and Morelmonarch (2) rebuild Crownfang and Grand Morel at the new detail level. Biome titles, balance and pets are unchanged. The old Crownfang and GrandMorel rigs stay in the project as the previous versions.
+- New tyrant rig family. Grand Morel uses the chibi family with its own arm limits so the paws clear the cap. 14,966 and 13,168 triangles, five clips each, no validation errors or warnings.
+- Both patrol the two-lane loop with footprints and are silent. The newcomer intro in Tutorial now follows the live guardian of biome 2, since its post is usually empty.
+- Studio Play ran patrol, Alert, Chase, Attack with a catch, Recovery, Return and patrol for both. The intro camera stayed within 6 degrees of the guardian. 16.6 ms median, 18.3 ms p95. Two passes through biomes 1 to 5 loaded every nearby guardian.
+- One mesh budget message appeared in the first seconds of a cold start and recovered by itself. A real newcomer run through the first rescue, BalanceCheck, phones and multiplayer were not run.
+- Matched 19 source mirrors and saved locally. Review: reviews/Guardians.jpg, bottom row.
+
+## Guardian rebuilds, seven biomes — approved
+
+- Marshmallow (3), Longspring (5), Solstice (6), Sunshell (7), Frostmaw (8), Regent (9) and Overcharge (10) replace the older sculpts. Each keeps its character and palette. Rig keys match the guardian titles, and pet keys stay as they were.
+- New rig families in CreaturePipeline: chibi (plush, clockwork, yeti), feline, beetle and skywhale, with shared spatial leg IK in animations/kit.py. 10.8k to 14.2k triangles, 27 to 36 bones, five clips each. Validation has no errors or warnings.
+- All seven patrol the two-lane loop with their own footprints. Balance numbers are unchanged.
+- Developer request: guardians are silent. Motion no longer plays step, roar or impact sounds for any rigged guardian. The GuardianChase music is separate and still plays during a chase.
+- Studio Play ran patrol, Alert, Chase, Attack with a catch, Recovery, Return and patrol in biomes 3 and 5 to 11. Outlines and labels worked, no guardian sound started, patrol held 16.7 ms median. All 23 stops along the route loaded every nearby guardian, with up to four rigs live. One transient mesh budget message for Locust appeared during a fast test dash.
+- BalanceCheck, phones, multiplayer and FX Low on the seven new rigs were not run. Matched the source mirrors and saved locally. Review: reviews/Guardians.jpg.
+
+## Jade Colossus guardian (Gilded Vault) — approved
+
+- First of eight guardian rebuilds. Approved by the developer, with guardian sounds removed on request.
+- Rig key Jadecolossus replaces the Jadetusk sculpt on post 11. Pet 37 keeps the Jadetusk key, so guardian rigs must not reuse pet keys. Balance numbers are unchanged.
+- Blender source in CreaturePipeline: new elephant rig family, four-leg IK clips (Idle, Walk, Run, Alert, Attack) and shared generators/forms.py. 15,486 triangles, 34 bones, 48 runtime parts. Validation has no errors or warnings.
+- patrol="lanes" in Guardians.luau walks a two-lane loop around the whole flat biome and steers around eggs. Motion TRACKS holds the footprint and glow look per patrolling rig.
+- Studio Play checked patrol, Alert, Chase, Attack with a real catch, Recovery, Return and patrol again, the danger outline and label, FX Low, and guardians 11 and 12 rigged together at 16.7 ms median and 18.4 ms p99. Simulated patrol on six egg layouts brushed 3 of 96 eggs.
+- One EditableMesh budget message appeared during a 500 studs/s test dash through all biomes. It did not repeat at the zone 11/12 border. BalanceCheck, phones and multiplayer were not run.
+- Removed test fixtures, stopped Play, matched 11 source mirrors and saved locally. Review: reviews/Jade-Colossus.jpg.
+
 ## Mutation looks — approved
 
 - Reworked the look of all eight mutations in Content.MutationFX: a three-tone body recolor that keeps markings and eyes, original sprite particles, orbiting shards, ribbons and stars, and ground seals. IDs, odds and income are unchanged. Mutated pets no longer use the server highlight, aura or light.

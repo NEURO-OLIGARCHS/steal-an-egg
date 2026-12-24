@@ -1,0 +1,40 @@
+{
+ "errors": [],
+ "warnings": [],
+ "info": {
+  "creature": "Regent",
+  "family": "feline",
+  "triangles": 13968,
+  "bones": 32,
+  "mesh_objects": 31,
+  "runtime_parts_estimate": 39,
+  "height": 13.3,
+  "clips": {
+   "Alert": {
+    "min_z": -0.04,
+    "frames": 19,
+    "loop": false
+   },
+   "Attack": {
+    "min_z": -0.04,
+    "frames": 16,
+    "loop": false
+   },
+   "Idle": {
+    "min_z": -0.04,
+    "frames": 144,
+    "loop": true
+   },
+   "Run": {
+    "min_z": -0.04,
+    "frames": 15,
+    "loop": true
+   },
+   "Walk": {
+    "min_z": -0.04,
+    "frames": 29,
+    "loop": true
+   }
+  }
+ }
+}

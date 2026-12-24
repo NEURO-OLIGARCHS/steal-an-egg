@@ -1,0 +1,40 @@
+{
+ "errors": [],
+ "warnings": [],
+ "info": {
+  "creature": "Crowntyrant",
+  "family": "tyrant",
+  "triangles": 14966,
+  "bones": 29,
+  "mesh_objects": 28,
+  "runtime_parts_estimate": 41,
+  "height": 15.093,
+  "clips": {
+   "Alert": {
+    "min_z": -0.02,
+    "frames": 19,
+    "loop": false
+   },
+   "Attack": {
+    "min_z": -0.02,
+    "frames": 16,
+    "loop": false
+   },
+   "Idle": {
+    "min_z": -0.02,
+    "frames": 144,
+    "loop": true
+   },
+   "Run": {
+    "min_z": -0.086,
+    "frames": 16,
+    "loop": true
+   },
+   "Walk": {
+    "min_z": -0.135,
+    "frames": 27,
+    "loop": true
+   }
+  }
+ }
+}

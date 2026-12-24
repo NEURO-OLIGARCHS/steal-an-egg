@@ -1,0 +1,40 @@
+{
+ "errors": [],
+ "warnings": [],
+ "info": {
+  "creature": "Frostmaw",
+  "family": "chibi",
+  "triangles": 11358,
+  "bones": 31,
+  "mesh_objects": 26,
+  "runtime_parts_estimate": 29,
+  "height": 14.606,
+  "clips": {
+   "Alert": {
+    "min_z": -0.028,
+    "frames": 19,
+    "loop": false
+   },
+   "Attack": {
+    "min_z": -0.424,
+    "frames": 16,
+    "loop": false
+   },
+   "Idle": {
+    "min_z": -0.02,
+    "frames": 144,
+    "loop": true
+   },
+   "Run": {
+    "min_z": -0.504,
+    "frames": 15,
+    "loop": true
+   },
+   "Walk": {
+    "min_z": -0.118,
+    "frames": 28,
+    "loop": true
+   }
+  }
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "errors": [],
+ "warnings": [],
+ "info": {
+  "creature": "Sunshell",
+  "family": "beetle",
+  "triangles": 10832,
+  "bones": 36,
+  "mesh_objects": 35,
+  "runtime_parts_estimate": 44,
+  "height": 11.764,
+  "clips": {
+   "Alert": {
+    "min_z": 0.027,
+    "frames": 19,
+    "loop": false
+   },
+   "Attack": {
+    "min_z": -0.45,
+    "frames": 16,
+    "loop": false
+   },
+   "Idle": {
+    "min_z": 0.026,
+    "frames": 144,
+    "loop": true
+   },
+   "Run": {
+    "min_z": -0.044,
+    "frames": 12,
+    "loop": true
+   },
+   "Walk": {
+    "min_z": -0.044,
+    "frames": 22,
+    "loop": true
+   }
+  }
+ }
+}

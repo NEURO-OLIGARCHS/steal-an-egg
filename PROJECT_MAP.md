@@ -14,7 +14,7 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ReplicatedStorage.EggMesh | Client-only bevelled voxel eggs baked per theme into EditableMesh MeshParts (Body, Glow, Glass). In Play, Specimens sends ShellPose and ShellScale. Motion clones the EggArt preview locally and swaps in EggMesh or OreVisuals when ready. |
 | ReplicatedStorage.Specimens, EggArt, RanchStyle, Cutter | Actors, deposits and shells, free placement and drill visuals. Cutter builds drills procedurally, except Blender-authored ones |
 | ReplicatedStorage.Content.ToolMesh, Tools | Bakes drill data (tools/ExportDrill.py: Bumble, Surge; tools/BuildDrills.py: drills 3-17) into MeshParts, ParticleEmitters and a PointLight |
-| ReplicatedStorage.Content.Rig, Rigs | Runtime for Blender-authored rigged creatures (CreaturePipeline/ output in Content.Rigs.<Name>): EditableMesh bake, Motor6D rig, clip player, FX. Crownfang (guardian 1) uses it; Motion drives it via Rig.update |
+| ReplicatedStorage.Content.Rig, Rigs | Runtime for Blender-authored rigged creatures (CreaturePipeline/ output in Content.Rigs.<Name>): EditableMesh bake, Motor6D rig, clip player, FX. All 12 guardians use it; Motion drives them via Rig.update, with footprints and glow per rig in TRACKS |
 | ReplicatedStorage.Interface, Motion | HUD, index, shops, upgrade SurfaceGuis, effects and grip/hatch animation |
 | ReplicatedStorage.HatchFX | Shared client textures, rare egg spawn and aura, rarity rays, rings, lift and landing dust |
 | ReplicatedStorage.Content.EggVisuals | Egg design registry, shared mesh bake, rocks and aura masks. Workflow and Studio checks in tools/Eggs/README.md. |
@@ -28,7 +28,7 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ServerScriptService.Ranch | Authoritative loop, movement validation, fall recovery, rewards, inventory and remote handling |
 | ServerScriptService.HatchRoll, Roaming | Server luck, species, size and mutation rolls and resident paths. RanchStyle.sample shares travel positions with Motion |
 | ServerScriptService.Profiles, Rankings | Profile migration, leases, saves and global scores |
-| ServerScriptService.Guardians, Events | Pursuit, per-server event eggs, entrance countdown and announcements |
+| ServerScriptService.Guardians, Events | Patrol (biome field patrol: true, "terraces" or "lanes"), pursuit, per-server event eggs, entrance countdown and announcements |
 | ServerStorage.Treadmills | Themed treadmill skins by tier (see ASSET_CATALOG.md). RanchStyle.apply places one on each pen's invisible Mill/Belt |
 | Workspace.Expedition | Terrain, biome scenery, stalls, Standings, Fossils and Guardians. Pens/<slot> holds Lawn, Mill/Belt, RanchBoard and MillBoard |
 

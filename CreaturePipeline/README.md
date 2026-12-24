@@ -40,7 +40,7 @@ The export's `luau/` folder is generated locally. Run `export,install` to refres
 1. `run.py serve` in a terminal, then run `exports/<name>/StudioSync.luau` in Studio (Edit, HttpService enabled), e.g. via
    the Studio MCP `execute_luau`. It creates/updates `ReplicatedStorage.Content.Rigs.<Name>` and its modules.
 2. Guardian: set `guardian = "<Name>"` and `height = <authored height>` in the biome module in `Content/Biomes`, and replace
-   `Workspace.Expedition.Guardians["<zone>"]` with `Specimens.creature("<Name>", cf, height)` plus its label
+   `Workspace.Expedition.Guardians["<zone>"]` with `Specimens.creature("<Name>", cf, height)` plus its label, or set `Sculpture="<Name>"` and `Rigged=true` on the existing post
    (`Content.Models` picks up the rig automatically and `Motion` drives it). Edit `src/` too; stop `serve` and save the place.
 3. Check in Play with Studio in the foreground; idle must keep moving for 30+ seconds.
 
@@ -90,7 +90,10 @@ Stop the server afterwards.
 ## Limits
 
 * Rigid segmented rig (one MeshPart per bone and material class); no skinned deformation, matching the blocky art style.
-* Families that exist: `theropod` (tailed dinosaur/dragon, Crownfang) and `biped` (upright stocky walker with a free Crest bone, Grand Morel). Quadruped, winged, floating and soft-body families still need their own `rigs/` and `animations/` modules.
+* Families that exist: `theropod` (tailed dinosaur/dragon, Crownfang), `biped` (upright stocky walker with a free Crest bone, Grand Morel), `mammoth` (Pyrotusk) and `elephant` (four-leg IK, eyelids, jaw, two-section ears, trunk, drapes and back load, Jadecolossus), `chibi` (big-headed two-legged toys and brutes, `gait` hop, tick or heavy: Marshmallow, Longspring, Frostmaw), `feline` (Regent, Overcharge), `beetle` (tripod gait and opening wing cases, Sunshell) and `skywhale` (hovering, feathered wings, Solstice) and `tyrant` (upright dinosaur with mane, cape and five-part tail, Crowntyrant). Soft-body families still need their own `rigs/` and `animations/` modules.
+* `generators/forms.py` adds closed organic and ornamental shapes (ball, tube, ring, cap, plate, jewel, sheet, vein, loft, slab, star, gear, leaf, coil, eye, seam) on top of `blocks.py`. `animations/kit.py` holds spatial leg IK, gait timing and blinks.
+* Loop durations must be whole frames at 30 fps (write them as `26 / 30`), or the loop check fails.
+* A guardian rig key must differ from every pet key, because `Content.Models` rigs any model whose key has a `Content.Rigs` module.
 * Runtime effect look is set per creature in the spec's `STYLE` dict (see creatures/grandmorel.py); without it Content/Rig uses the Crownfang ember look.
 * FBX export works, but Roblox's importer was not run against it; the runtime path does not need it.
 

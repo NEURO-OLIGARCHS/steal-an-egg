@@ -110,6 +110,26 @@ Primal Jungle guardian (replaces the Cube Emberjaw sculpture as guardian 1). The
 
 Freak Valley guardian (replaces the Pompom sculpture as guardian 2). Biped rig family, 24 bones, 23 meshes / 27 runtime parts, 5,076 triangles, vertex-coloured, authored height 18.65 (scaled to the biome height 15). Shaggy teal mushroom monarch with a rose-red spotted cap on a cream grin, gold regalia, glowing spore pods and a mushroom-bulb tail. Clips: Idle, Walk, Run, Alert (Roar event), Attack (two-fisted slam, Impact event). Runtime effects are spores in teal and pink (spec STYLE). validation.json: 0 errors, 1 warning (palette slot `plum` unused).
 
+### Jade Colossus
+
+Gilded Vault guardian (rig Jadecolossus, replaces the Jadetusk sculpture as guardian 11). Original Blender geometry, elephant rig family, 34 bones, 48 runtime parts, 15,486 triangles, vertex-coloured, authored height 14.2 (scaled to the biome height 20). Jade elephant with a gold crest and emerald, ruby saddle and a dish of coins. Clips: Idle, Walk, Run, Alert (Roar event), Attack (Impact event). validation.json: 0 errors, 0 warnings.
+
+### Guardian rebuilds
+
+Original Blender geometry, vertex-coloured, no uploads. Clips: Idle, Walk, Run, Alert, Attack.
+
+| Rig | Biome | Family | Triangles | Design |
+| --- | --- | --- | --- | --- |
+| Crowntyrant | Primal Jungle | tyrant | 14,966 | scarlet tyrant king with a mango horn crown, leaf cape and ember tail |
+| Morelmonarch | Oasis | chibi | 13,168 | shaggy mushroom monarch with a spotted cap and gold regalia |
+| Marshmallow | Plush World | chibi | 14,168 | honey teddy with a berry, bow, buttons and lace |
+| Longspring | Monster Factory | chibi | 13,808 | clockwork rabbit with a clock eye, gears and a winding key |
+| Solstice | Celestial Kingdom | skywhale | 11,258 | winged moon calf with a sun and moon halo |
+| Sunshell | Sunbaked Savanna | beetle | 10,832 | sun scarab with opening wing cases |
+| Frostmaw | Frostpine Hollow | chibi | 11,358 | shaggy yeti with glacier horns |
+| Regent | Marble Sanctum | feline | 13,968 | marble lion with a sunburst mane and mantle |
+| Overcharge | Neon Circuit | feline | 12,252 | storm fox with a tesla harness and lightning tail |
+
 ## Textured Cube models
 
 Stored under ReplicatedStorage.Library. Historical input numbers are local catalog references only. Never resubmit the source images. The generation budget was 7,500 triangles per model with 4 × 5 × 5 bounds and no segmentation.

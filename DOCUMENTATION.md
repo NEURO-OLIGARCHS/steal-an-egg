@@ -72,17 +72,17 @@ Biomes are data modules in `ReplicatedStorage.Content.Biomes`, sorted by `order`
 
 | # | Biome (id) | Recommended Speed | Base walk at target | Guardian | Base guardian speed | Reach | Recovery | Species |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Primal Jungle (jungle) | 5 | 23.90 | Crownfang (original rig) | 17.14 | 5.20 | 3.60 s | Fluffkit, Dewdrop, Pinecrest, Canopy Mask, Mossbun, Sunscale, Vineclaw, Emberjaw |
-| 2 | Oasis (valley) | 30 | 30.36 | Grand Morel (original rig) | 28.92 | 5.45 | 3.38 s | Pompom, Sporechick, Jellyblink, Capcub, Sugarwing, Bramblefang, Gigglehorn, Grumble |
-| 3 | Plush World (plush) | 1K | 42.22 | Marshmallow (Buttonberry) | 40.21 | 5.70 | 3.16 s | Pillowbun, Stitchpaw, Snowplush, Buttonbeak, Patchstripe, Yarnbear, Starstitch, Buttonberry |
+| 1 | Primal Jungle (jungle) | 5 | 23.90 | Crownfang (Crowntyrant) | 17.14 | 5.20 | 3.60 s | Fluffkit, Dewdrop, Pinecrest, Canopy Mask, Mossbun, Sunscale, Vineclaw, Emberjaw |
+| 2 | Oasis (valley) | 30 | 30.36 | Grand Morel (Morelmonarch) | 28.92 | 5.45 | 3.38 s | Pompom, Sporechick, Jellyblink, Capcub, Sugarwing, Bramblefang, Gigglehorn, Grumble |
+| 3 | Plush World (plush) | 1K | 42.22 | Marshmallow (Marshmallow) | 40.21 | 5.70 | 3.16 s | Pillowbun, Stitchpaw, Snowplush, Buttonbeak, Patchstripe, Yarnbear, Starstitch, Buttonberry |
 | 4 | Cursed Lands (cursed) | 33K | 53.63 | Hollow King (CountPeep) | 51.08 | 5.95 | 2.94 s | Moonpurr, Hexkit, Wickwing, Veiltail, Gloomhorn, Void Warden, Brine Hex, Void Drake |
-| 5 | Monster Factory (factory) | 5.2M | 70.11 | Longspring (Ticktock) | 66.77 | 6.20 | 2.72 s | Cogpup, Ticktock, Visorclaw, Rivet Rex, Pistonhog, Kilnheart, Pressmaster, Servo |
-| 6 | Celestial Kingdom (celestial) | 260M | 77.84 | Solstice (Orione) | 74.14 | 6.45 | 2.50 s | Wishwing, Cometpup, Sundial Fawn, Cloud Lark, Nimbus Runner, Halolynx, Twinfin, Orione |
-| 7 | Sunbaked Savanna (savanna) | 6.7B | 82.08 | Sunshell (Scarabold) | 78.17 | 6.70 | 2.30 s | Sandsnoot, Dunecub, Sandglass Fox, Ochre King, Sunback, Sunmane, Acacia Quill, Duskstinger |
-| 8 | Frostpine Hollow (frost) | 120B | 85.83 | Frostmaw (Yetiny) | 81.75 | 6.95 | 2.12 s | Puffrost, Snowkit, Rimehound, Glacier Penguin, Frosttusk, Glacibear, Frostling, Yetiny |
-| 9 | Marble Sanctum (marble) | 1.6T | 89.21 | Regent (Lumane) | 84.96 | 7.20 | 1.96 s | Aureon, Laurelpup, Atrium Colt, Laurelfawn, Alabaster Ox, Marblehorn, Atrium Warden, Lumane |
-| 10 | Neon Circuit (neon) | 43T | 93.50 | Overcharge (Voltail) | 89.05 | 7.45 | 1.82 s | Bytebit, Glitchpup, Voltbreaker, Hexshell, Pulse Relay, Pixelynx, Spline Drake, Voltail |
-| 11 | Gilded Vault (vault) | 1.6Qa | 98.21 | Jade Colossus (Jadetusk) | 93.53 | 7.70 | 1.70 s | Coinpurr, Coincub, Topaz Prince, Gilt Antler, Gemhorn, Obsidian Rex, Crownstripe, Mintcrest |
+| 5 | Monster Factory (factory) | 5.2M | 70.11 | Longspring (Longspring) | 66.77 | 6.20 | 2.72 s | Cogpup, Ticktock, Visorclaw, Rivet Rex, Pistonhog, Kilnheart, Pressmaster, Servo |
+| 6 | Celestial Kingdom (celestial) | 260M | 77.84 | Solstice (Solstice) | 74.14 | 6.45 | 2.50 s | Wishwing, Cometpup, Sundial Fawn, Cloud Lark, Nimbus Runner, Halolynx, Twinfin, Orione |
+| 7 | Sunbaked Savanna (savanna) | 6.7B | 82.08 | Sunshell (Sunshell) | 78.17 | 6.70 | 2.30 s | Sandsnoot, Dunecub, Sandglass Fox, Ochre King, Sunback, Sunmane, Acacia Quill, Duskstinger |
+| 8 | Frostpine Hollow (frost) | 120B | 85.83 | Frostmaw (Frostmaw) | 81.75 | 6.95 | 2.12 s | Puffrost, Snowkit, Rimehound, Glacier Penguin, Frosttusk, Glacibear, Frostling, Yetiny |
+| 9 | Marble Sanctum (marble) | 1.6T | 89.21 | Regent (Regent) | 84.96 | 7.20 | 1.96 s | Aureon, Laurelpup, Atrium Colt, Laurelfawn, Alabaster Ox, Marblehorn, Atrium Warden, Lumane |
+| 10 | Neon Circuit (neon) | 43T | 93.50 | Overcharge (Overcharge) | 89.05 | 7.45 | 1.82 s | Bytebit, Glitchpup, Voltbreaker, Hexshell, Pulse Relay, Pixelynx, Spline Drake, Voltail |
+| 11 | Gilded Vault (vault) | 1.6Qa | 98.21 | Jade Colossus (Jadecolossus) | 93.53 | 7.70 | 1.70 s | Coinpurr, Coincub, Topaz Prince, Gilt Antler, Gemhorn, Obsidian Rex, Crownstripe, Mintcrest |
 | 12 | Volcanic Ascent (volcano) | 40Qa | 102.40 | Caldera Warden (Pyrotusk) | 97.53 | 7.70 | 1.70 s | Shared Gilded Vault collection |
 
 Guardian base speed equals the recommended walk speed divided by the chase margin (1.05). Crownfang uses starting speed divided by the same margin so an untrained player can escape. Acceleration scales with top speed.

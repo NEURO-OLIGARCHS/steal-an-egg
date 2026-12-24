@@ -38,7 +38,13 @@ local function intro()
     local cam=workspace.CurrentCamera
     local pen=W.Pens:WaitForChild(tostring(attr("Pen")))
     local gate=pen:WaitForChild("Gate").Position
-    local post=S.guardPost(2)
+    -- The second guardian patrols, so its shot follows the live position instead of the post.
+    local star=W.Guardians:FindFirstChild("2")
+    local function spot()
+        local pose=star and star:GetAttribute("BasePose")
+        return pose and V(pose.X,0,pose.Z) or S.guardPost(2)
+    end
+    local post=spot()
     local spawn=gate+V(0,3.4,-9)
     local dir=(V(0,0,-30)-spawn)*V(1,0,1)
     dir=dir.Magnitude>1 and dir.Unit or V(0,0,-1)
@@ -68,18 +74,20 @@ local function intro()
     end)
     local shots={
         {CF(V(0,70,40),V(0,0,-260)),CF(V(0,52,-70),V(0,0,-380)),2.6},
-        {CF(post+V(26,15,26),post+V(0,6,0)),CF(post+V(-24,11,24),post+V(0,6,0)),2.4},
+        {CF(post+V(26,15,26),post+V(0,6,0)),CF(post+V(-24,11,24),post+V(0,6,0)),2.4,true},
         -- Sweep down over the ranch into the start view (behind the spawn, facing the biomes) so the cut is seamless.
         {CF(gate+V(0,46,58),gate+V(0,0,-30)),finish,2.2},
     }
     for _,shot in shots do
         if skipped then break end
-        cam.CFrame=shot[1]
+        local drift=shot[4] and spot()-post or V()
+        cam.CFrame=shot[1]+drift
         local start=os.clock()
         while not skipped and os.clock()-start<shot[3] do
             local a=(os.clock()-start)/shot[3]
             a=a*a*(3-2*a)
-            cam.CFrame=shot[1]:Lerp(shot[2],a)
+            if shot[4] then drift=drift:Lerp(spot()-post,.12) end
+            cam.CFrame=shot[1]:Lerp(shot[2],a)+drift
             task.wait()
         end
     end

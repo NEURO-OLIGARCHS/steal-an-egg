@@ -1,0 +1,40 @@
+{
+ "errors": [],
+ "warnings": [],
+ "info": {
+  "creature": "Solstice",
+  "family": "skywhale",
+  "triangles": 11258,
+  "bones": 27,
+  "mesh_objects": 26,
+  "runtime_parts_estimate": 34,
+  "height": 13.8,
+  "clips": {
+   "Alert": {
+    "min_z": 0.775,
+    "frames": 19,
+    "loop": false
+   },
+   "Attack": {
+    "min_z": 0.018,
+    "frames": 16,
+    "loop": false
+   },
+   "Idle": {
+    "min_z": 1.177,
+    "frames": 162,
+    "loop": true
+   },
+   "Run": {
+    "min_z": -0.35,
+    "frames": 33,
+    "loop": true
+   },
+   "Walk": {
+    "min_z": 1.307,
+    "frames": 78,
+    "loop": true
+   }
+  }
+ }
+}

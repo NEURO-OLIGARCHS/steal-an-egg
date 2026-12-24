@@ -1,0 +1,40 @@
+{
+ "errors": [],
+ "warnings": [],
+ "info": {
+  "creature": "Longspring",
+  "family": "chibi",
+  "triangles": 13808,
+  "bones": 31,
+  "mesh_objects": 29,
+  "runtime_parts_estimate": 35,
+  "height": 16.005,
+  "clips": {
+   "Alert": {
+    "min_z": -0.0,
+    "frames": 19,
+    "loop": false
+   },
+   "Attack": {
+    "min_z": -0.0,
+    "frames": 16,
+    "loop": false
+   },
+   "Idle": {
+    "min_z": -0.001,
+    "frames": 144,
+    "loop": true
+   },
+   "Run": {
+    "min_z": -0.041,
+    "frames": 14,
+    "loop": true
+   },
+   "Walk": {
+    "min_z": -0.065,
+    "frames": 26,
+    "loop": true
+   }
+  }
+ }
+}

@@ -1822,12 +1822,51 @@ local function volcanicPose(cf,L)
     return CF(center)*A(pitch,0,0)*cf.Rotation*CF(-V(unpack(pivot))*L.s)
 end
 
-local function firePrint(foot,scale)
+-- Footprints and glow of the rigged guardians that patrol. steps are the contact phases of the Walk clip.
+local TRACKS={
+    Pyrotusk={name="PyrotuskTrack",texture="rbxasset://textures/particles/fire_main.dds",hot="ff690d",cold="671017",
+        spark={"ffdd53","ff3605"},size=1.5,core="ff5011",anchor="TailTip",tint={"ff6850","fff7cf"},
+        -- Four staggered phases in animations/mammoth.py.
+        steps={Palm_L=0,Palm_R=.5,Foot_L=.71,Foot_R=.21}},
+    -- Lateral sequence in animations/elephant.py.
+    Jadecolossus={name="JadeTrack",texture="rbxasset://textures/particles/sparkles_main.dds",hot="ffc93c",cold="1f8a60",
+        spark={"ffe68a","2bff8e"},size=.9,core="ffc65a",anchor="Back",tint={"b4c8bc","ffffff"},
+        steps={Foot_L=0,Palm_L=.25,Foot_R=.5,Palm_R=.75}},
+    Crowntyrant={name="EmberTrack",texture="rbxasset://textures/particles/fire_main.dds",hot="ffb02e",cold="3f7a2c",
+        spark={"ffd45a","ff6a1c"},size=.9,core="ffb04a",anchor="Gem",tint={"c6c6c6","ffffff"},
+        steps={Foot_L=0,Foot_R=.5}},
+    Morelmonarch={name="SporeTrack",texture="rbxasset://textures/particles/sparkles_main.dds",hot="5ffff0",cold="1f8f9c",
+        spark={"5ffff0","ff86cf"},size=.8,core="6ffbf0",anchor="Gem",tint={"c6c6c6","ffffff"},
+        steps={Foot_L=0,Foot_R=.5}},
+    Marshmallow={name="JamTrack",texture="rbxasset://textures/particles/sparkles_main.dds",hot="ff8fb4",cold="c8486e",
+        spark={"fff0d0","ff8fb4"},size=0.8,core="ff9ec8",anchor="Gem",tint={"c6c6c6","ffffff"},
+        steps={Foot_L=0,Foot_R=.02}},
+    Longspring={name="OilTrack",texture="rbxasset://textures/particles/smoke_main.dds",hot="ffb33d",cold="5a4a3c",
+        spark={"ffe0a0","8a8070"},size=1.1,core="ff9a4a",anchor="Gem",tint={"c6c6c6","ffffff"},
+        steps={Foot_L=0,Foot_R=.5}},
+    Solstice={name="StarTrack",texture="rbxasset://textures/particles/sparkles_main.dds",hot="fff0a0",cold="3ba2ea",
+        spark={"fff0a0","9af3e0"},size=0.9,core="cfe0ff",anchor="Back",tint={"c6c6c6","ffffff"},
+        steps={}},
+    Sunshell={name="SunTrack",texture="rbxasset://textures/particles/sparkles_main.dds",hot="ffc13a",cold="b0561c",
+        spark={"ffe08a","35ffdc"},size=0.8,core="ffbf4a",anchor="Gem",tint={"c6c6c6","ffffff"},
+        steps={ClawA_L=0,ClawB_R=0,ClawC_L=0,ClawA_R=.5,ClawB_L=.5,ClawC_R=.5}},
+    Frostmaw={name="IceTrack",texture="rbxasset://textures/particles/smoke_main.dds",hot="bff0ff",cold="4f9fd0",
+        spark={"ffffff","9fe6ff"},size=1.2,core="4fe6ff",anchor="Gem",tint={"c6c6c6","ffffff"},
+        steps={Foot_L=0,Foot_R=.5}},
+    Regent={name="GoldTrack",texture="rbxasset://textures/particles/sparkles_main.dds",hot="ffd98a",cold="bfb3d6",
+        spark={"fff3c4","5fd6ff"},size=0.9,core="ffe2a0",anchor="Gem",tint={"c6c6c6","ffffff"},
+        steps={Foot_L=0,Palm_L=.25,Foot_R=.5,Palm_R=.75}},
+    Overcharge={name="VoltTrack",texture="rbxasset://textures/particles/sparkles_main.dds",hot="28f0ff",cold="5a2fd0",
+        spark={"ffe03a","28f0ff"},size=1,core="45e6ff",anchor="Gem",tint={"c6c6c6","ffffff"},
+        steps={Foot_L=0,Palm_R=.06,Foot_R=.5,Palm_L=.56}},
+}
+local function firePrint(foot,scale,look)
+    look=look or TRACKS.Pyrotusk
     local p=foot.Position
     local slope=(C.floorY(p.Z-1)-C.floorY(p.Z+1))*.5
     local frame=CF(p.X,C.floorY(p.Z)+.1,p.Z)*A(math.atan(slope),0,0)
     local disc=Instance.new("Part")
-    disc.Name="PyrotuskTrack"
+    disc.Name=look.name
     disc.Shape=Enum.PartType.Cylinder
     disc.Anchored=true
     disc.CanCollide=false
@@ -1835,28 +1874,28 @@ local function firePrint(foot,scale)
     disc.CanTouch=false
     disc.CastShadow=false
     disc.Material=Enum.Material.Neon
-    disc.Color=hex("ff690d")
+    disc.Color=hex(look.hot)
     disc.Size=V(.07,2.14*scale,2.36*scale)
     disc.CFrame=frame*A(0,0,math.pi/2)
     disc.Parent=workspace
     local flame=Instance.new("ParticleEmitter")
-    flame.Texture="rbxasset://textures/particles/fire_main.dds"
-    flame.Color=ColorSequence.new(hex("ffdd53"),hex("ff3605"))
+    flame.Texture=look.texture
+    flame.Color=ColorSequence.new(hex(look.spark[1]),hex(look.spark[2]))
     flame.LightEmission=1
     flame.LightInfluence=0
     flame.EmissionDirection=Enum.NormalId.Right
     flame.Rate=0
     flame.Lifetime=NumberRange.new(.48,.91)
     flame.Speed=NumberRange.new(1.7,3.8)
-    flame.Size=NumberSequence.new(1.5*scale,0)
+    flame.Size=NumberSequence.new(look.size*scale,0)
     flame.RotSpeed=NumberRange.new(-22,22)
     flame.Parent=disc
     flame:Emit(7)
-    tween(disc,2.35,{Color=hex("671017"),Transparency=1})
+    tween(disc,2.35,{Color=hex(look.cold),Transparency=1})
     Debris:AddItem(disc,2.4)
 end
 
-local function lavaSteps(L,state,now,distance)
+local function lavaSteps(L,look,state,now,distance)
     if not L.lava then
         L.lava={}
         for _,part in L.pieces do
@@ -1865,23 +1904,22 @@ local function lavaSteps(L,state,now,distance)
         local light=Instance.new("PointLight")
         light.Name="MoltenCore"
         light.Range=10
-        light.Color=hex("ff5011")
+        light.Color=hex(look.core)
         light.Shadows=false
-        light.Parent=L.anchors.TailTip
+        light.Parent=L.anchors[look.anchor]
         L.core=light
     end
     local pulse=.5+.5*math.sin(now*3.1)
     L.core.Enabled=not F.reduced and distance<110
     L.core.Brightness=1.5+1.6*pulse
-    local tint=hex("ff6850"):Lerp(hex("fff7cf"),pulse)
+    local tint=hex(look.tint[1]):Lerp(hex(look.tint[2]),pulse)
     for _,part in L.lava do part.Color=tint end
     local prev=L.lastPrintPhase
     L.lastPrintPhase=L.phase
     if not prev or F.reduced or distance>125 or L.speed<2 or state~="Patrol" then return end
-    -- Contacts from the four staggered phases in animations/mammoth.py.
-    for bone,phase in {Palm_L=0,Palm_R=.5,Foot_L=.71,Foot_R=.21} do
+    for bone,phase in look.steps do
         if (phase-prev)%1>0 and (phase-prev)%1<=(L.phase-prev)%1 then
-            firePrint(L.motors[bone].Part1,L.s)
+            firePrint(L.motors[bone].Part1,L.s,look)
         end
     end
 end
@@ -2687,24 +2725,17 @@ function F.step(dt)
         end
         if m:GetAttribute("RigReady") then
             -- Authored Blender rig: the exported clips carry every pose, so the model is only placed here.
-            local tusk=m:GetAttribute("Sculpture")=="Pyrotusk" and Rig.state(m)
-            if tusk then cf=volcanicPose(cf,tusk) end
-            local ok,events=pcall(Rig.update,m,dt,state,cf,F.reduced)
+            local look=TRACKS[m:GetAttribute("Sculpture")]
+            local tusk=look and Rig.state(m)
+            if tusk and look==TRACKS.Pyrotusk then cf=volcanicPose(cf,tusk) end
+            -- Guardians are silent by design, so the returned step, roar and impact events carry no audio.
+            local ok,err=pcall(Rig.update,m,dt,state,cf,F.reduced)
             if not ok then
-                if not m:GetAttribute("RigError") then warn("Guardian rig update failed",events) end
-                m:SetAttribute("RigError",tostring(events))
-                events={}
-            end
-            if #events>0 then
-                local near=1-math.clamp((workspace.CurrentCamera.CFrame.Position-cf.Position).Magnitude/140,0,1)
-                for _,e in events do
-                    if (e=="StepL" or e=="StepR") and m:GetAttribute("Zone")~=4 then F.sound("breakRock",.09*near,.55+rand:NextNumber(0,.12))
-                    elseif e=="Roar" then F.sound("alert",.26*near,.5)
-                    elseif e=="Impact" then F.sound("crack",.3*near,.6) F.sound("breakRock",.22*near,.5) end
-                end
+                if not m:GetAttribute("RigError") then warn("Guardian rig update failed",err) end
+                m:SetAttribute("RigError",tostring(err))
             end
             m:PivotTo(cf)
-            if tusk and ok then lavaSteps(tusk,state,now,distance) end
+            if tusk and ok then lavaSteps(tusk,look,state,now,distance) end
             continue
         end
         local profile=C.Zones[tonumber(m.Name)].motion

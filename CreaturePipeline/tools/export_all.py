@@ -212,7 +212,7 @@ def run(out):
               "return {",
               '    name="%s", family="%s", height=%s, size={%s}, modules=%d,' % (
                   name, meta["family"], fmt(size.y), ",".join(fmt(x) for x in size), len(modules)),
-              "    motion={%s}," % ",".join("%s=%s" % (k, fmt(v, 3)) for k, v in meta["motion"].items()),
+              "    motion={%s}," % ",".join("%s=%s" % (k, fmt(v, 3)) for k, v in meta["motion"].items() if not isinstance(v, str)),
               "    palette={%s}," % palette,
               "    parts={", *part_lines, "    },",
               "    joints={", *joints, "    },",
