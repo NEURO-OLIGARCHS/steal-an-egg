@@ -18,8 +18,9 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ReplicatedStorage.Interface, Motion | HUD, index, shops, upgrade SurfaceGuis, effects and grip/hatch animation |
 | ReplicatedStorage.HatchFX | Shared client textures, rare egg spawn and aura, rarity rays, rings, lift and landing dust |
 | ReplicatedStorage.Content.EggVisuals | Egg design registry, shared mesh bake, rocks and aura masks. Workflow and Studio checks in tools/Eggs/README.md. |
+| Content.BiomeEggs | Eggs of biomes 3 and 5 to 11 except Glacier Heart. One StringValue per design, plus a Tail for long ones. Sources: tools/Eggs/Kit.py and Biomes.py. |
 | Content.JungleEggs, OasisEggs | Biome decorations and approved StringValue exports. Preserve all children when syncing. Existing Blender scripts live in tools/Jungle and tools/Oasis. |
-| ReplicatedStorage.OreVisuals | Client ore skins and HP-driven breakup for IDs 1, 2, 4, 6, 10 and 17. Preserve the JadeBloom, CinderCrown and PolarisGeode model children when syncing the module. ServerStorage.OreConcepts holds the original studies. |
+| ReplicatedStorage.OreVisuals | Client ore skins and HP-driven breakup for every EggVisuals design plus 17 and 25. Ore.range sets load distances. Preserve the JadeBloom, CinderCrown and PolarisGeode model children when syncing the module. ServerStorage.OreConcepts holds the original studies. |
 | ReplicatedStorage.SakuraPractice | Local Sakura Oni plaza performance. Motion steps the four clips in Content.Rigs.SakuraOni through Rig.pose |
 | ReplicatedStorage.LocustVigil | Non-interactive Locust performance opposite Sakura Oni. Motion plays the four Content.Rigs.Locust clips with Rig.pose. Blender, GLB and the standalone viewer are in 3d_models/Locust |
 | ReplicatedStorage.UiKit | Shared UI style: candy surfaces with a bottom lip, navy pills, patterned fields, rarity shimmer, counting numbers |

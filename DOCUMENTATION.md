@@ -269,6 +269,7 @@ Each biome lists its deposits as `{id, title, rarity, rank, mineral, species, [h
 | 8 | Button Bloom | Plush | Epic | 8 | 14K | Large Copper | Buttonberry 1%, Pillowbun 46.25%, Patchstripe 24%, Starstitch 7%, Buttonbeak 13.75%, Yarnbear 8% |
 | 9 | Witchglass | Cursed | Epic | 9 | 50K | LargeDiamond | Moonpurr 29%, Void Drake 0.4%, Wickwing 26%, Veiltail 22%, Void Warden 4%, Brine Hex 1.6%, Hexkit 9%, Gloomhorn 8% |
 | 10 | Clockwork | Factory | Legendary | 10 | 300K | Large Copper | Ticktock 28%, Servo 0.25%, Visorclaw 16%, Rivet Rex 12%, Kilnheart 3%, Pressmaster 0.75%, Cogpup 34%, Pistonhog 6% |
+| 26 | Monster Vat | Factory | Legendary | 10 | 300K | Large Copper | Ticktock 28%, Servo 0.25%, Visorclaw 16%, Rivet Rex 12%, Kilnheart 3%, Pressmaster 0.75%, Cogpup 34%, Pistonhog 6% |
 | 11 | Nebula | Celestial | Legendary | 11 | 1.5M | Large Gold | Wishwing 37.5%, Sundial Fawn 32%, Cloud Lark 18%, Cometpup 12.5% |
 | 12 | Star Crown | Celestial | Mythical | 12 | 12M | LargeDiamond | Orione 0.6%, Wishwing 82%, Nimbus Runner 10.8%, Twinfin 3%, Halolynx 3.6% |
 | 14 | Dune Bloom | Savanna | Legendary | 13 | 60M | Large Copper | Sandsnoot 37.5%, Duskstinger 0.01%, Sandglass Fox 32%, Ochre King 17.99%, Dunecub 12.5% |
@@ -282,9 +283,13 @@ Each biome lists its deposits as `{id, title, rarity, rank, mineral, species, [h
 | 22 | Coin Hoard | Vault | Legendary | 17 | 37.5B | Large Gold | Coinpurr 48.75%, Crownstripe 0.5%, Topaz Prince 34.45%, Mintcrest 0.05%, Coincub 16.25% |
 | 23 | Jade Idol | Vault | Mythical | 17 | 56.25B | Large Gold | Crownstripe 2%, Coinpurr 78.8%, Gilt Antler 9.75%, Obsidian Rex 6%, Gemhorn 3.25%, Mintcrest 0.2% |
 
-Deposit IDs are persistent and independent of drill ranks. Mythical deposits in biomes 7–11 use 150% HP. Seasonal ID 13 and retired Vault Jackpot ID 24 remain reserved. No permanent jackpot spawns.
+Deposit IDs are persistent and independent of drill ranks. Mythical deposits in biomes 7–11 use 150% HP. Seasonal ID 13 and retired Vault Jackpot ID 24 remain reserved. No permanent jackpot spawns. Monster Vat (26) copies the pool, odds and HP of Clockwork.
+
+The rarity column above is the internal deposit tier used by effects. The label over an egg uses `C.eggTier`: the best animal rarity that a base roll reaches at least 1% of the time, counting all higher tiers. It ranges from Common in Primal Jungle to Prismatic at Jade Idol and Caldera. Rarer jackpots are not promised.
 
 ### Deposit presentation
+
+Every ordinary biome egg has an authored client model from `EggVisuals` or `OreVisuals`. The voxel egg below remains the Edit preview, the distant view and the fallback. Captions sit above the art, move in front of it at close range and stay clear of the biome header.
 
 `EggArt` builds each deposit as a stepped, spotted egg inside translucent matte rock and mineral layers. Every biome has a five-color egg palette and every deposit ID has a decoration style: `ear`, `horn`, `spine`, `star`, `crown`, `gear`, `cap` and others. Branching fractures are projected onto the shell at 75%, 50% and 25% HP. A label shows the deposit name, rarity and an HP bar. At ×25 and above a rainbow aura identifies boosted eggs. Higher luck increases the radius and brightness of the flash, ring and sustained glow. Nearby spawns play a whoosh and a pluck.
 
@@ -454,13 +459,13 @@ Drills can be bought in any order once affordable. Owned drills re-equip for fre
 | 10 | Meteor | Legendary | 50K | 50M | 900M | 50K | 65K | 300K |
 | 11 | Quasar | Mythical | 250K | 210M | 2.5B | 100K | 320K | 1.5M |
 | 12 | Eclipse | Mythical | 2M | 600M | 5.5B | 400K | 700K | 12M |
-| 13 | Mirage | Mythical | 10M | 2B | 15B | 1.5M | 1.6M | 60M |
-| 14 | Rime | Mythical | 50M | 16.5B | 29B | 8M | 8M | 300M |
-| 15 | Halo | Mythical | 250M | 85B | 60B | 36M | 40M | 1.5B |
-| 16 | Voltage | Mythical | 1.25B | 450B | 250B | 200M | 200M | 7.5B |
-| 17 | Midas | Mythical | 6.25B | 2.35T | 900B | 1.2B | 1B | 37.5B |
+| 13 | Mirage | Divine | 10M | 2B | 15B | 1.5M | 1.6M | 60M |
+| 14 | Rime | Celestial | 50M | 16.5B | 29B | 8M | 8M | 300M |
+| 15 | Halo | Secret | 250M | 85B | 60B | 36M | 40M | 1.5B |
+| 16 | Voltage | Exotic | 1.25B | 450B | 250B | 200M | 200M | 7.5B |
+| 17 | Midas | Singularity | 6.25B | 2.35T | 900B | 1.2B | 1B | 37.5B |
 
-The shop derives the displayed rarity from pairs of drills and caps it at Mythical from drill 11 onward.
+`C.drillTier` gives the displayed rarity: pairs of drills through Mythical, then one tier per drill from Mirage (Divine) to Midas (Singularity).
 
 ---
 

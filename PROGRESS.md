@@ -1,5 +1,17 @@
 # Progress
 
+## Eggs of eight biomes, egg rarity captions and drill tiers — approval pending
+
+- Fifteen original designs: Velvet, Button Bloom, Monster Vat (new ID 26), Clockwork, Nebula, Star Crown, Dune Bloom, Sun Relic, Rimeshard, Pearl Font, Regal Halo, Circuit, Overclock, Coin Hoard and Jade Idol. Glacier Heart keeps its approved art. Caldera keeps Cinder Crown.
+- Developer decisions: the caption shows the best rarity with at least a 1% base chance, drills after Mythical climb one tier each, and Monster Vat copies the pool, odds and HP of Clockwork. Pools, HP, income and saved IDs are unchanged.
+- Captions sit above the visible art and slide in front of it at close range. Tiers through Legendary keep a static color. Mythical and higher sweep, Secret adds a colored rim, Singularity a slow pulse, Ethereal two twinkles and Prismatic four. FX Low stops all of it. Drill cards show the tier on a dark plate.
+- UiKit gradients used weak keys and could freeze after garbage collection. They now use strong keys with a cleanup pass. The target outline is off for authored eggs because Highlights draw over captions.
+- Checks: Egg check passed in Edit and on the Play server. Visual check passed for all 15 designs at two sizes. All 16 kinds were broken and hatched with Studio OneHit, and refills appeared with art. FX Low disabled all egg emitters and beams.
+- BalanceCheck fails before and after on the same known assertion for future zones (line 564). With that line skipped, the only report difference is the added row for ID 26.
+- One dash through all biomes at 130 studs/s: p95 33.4 ms and p99 50.0 ms, against 35.2 and 61.1 ms with the previous voxel eggs. Standing still 16.6 ms. Development PC only.
+- The mesh budget message still appears for a moment on fast runs, as it did with the voxel eggs. Eggs and guardians retry and load. Phones, multiplayer and translated captions were not tested. No publication.
+- Reviews: one <Name>-Variants.jpg per design, reviews/EggLabels.jpg and reviews/DrillRarities.jpg.
+
 ## Primal Jungle and Oasis guardians — approval pending
 
 - Crowntyrant (1) and Morelmonarch (2) rebuild Crownfang and Grand Morel at the new detail level. Biome titles, balance and pets are unchanged. The old Crownfang and GrandMorel rigs stay in the project as the previous versions.

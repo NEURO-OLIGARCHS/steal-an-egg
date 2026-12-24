@@ -769,8 +769,9 @@ local function remember(gui)
             return
         elseif gui.Name=="Info" and gui:IsDescendantOf(W.Fossils) then
             -- A small pixel floor keeps distant names legible as the stud portion recedes.
-            gui.Size=UDim2.new(15,106,3.10,29)
+            gui.Size=UDim2.new(15,120,3.3,33)
             gui.SizeOffset=Vector2.new(0,.26)
+            gui.Brightness=1.3
             local marker=gui.Parent
             gui.StudsOffsetWorldSpace=V(0,-.28*(marker.Position.Y-marker.Parent:GetPivot().Position.Y),0)
         end
@@ -839,6 +840,31 @@ end
 local function labelWidth(gui)
     return math.max(gui.Title.TextBounds.X,gui.Detail.TextBounds.X)+10
 end
+-- Egg captions sit above the art. Close to a tall egg they slide down, still in
+-- front of it, instead of leaving the screen or meeting the biome header.
+local function placeEggLabel(camera,gui,focal,headerWidth,headerBottom)
+    local lift=gui:GetAttribute("Lift")
+    if not lift or not gui.Parent then return end
+    local base=gui.Parent.Position
+    local point=camera:WorldToViewportPoint(base+V(0,lift,0))
+    local drop=0
+    local push=math.clamp(point.Z-5,0,gui:GetAttribute("Reach"))
+    if point.Z>0 and point.Z<60 then
+        -- The caption is drawn closer to the camera, so it covers more pixels.
+        local depth=math.max(1,point.Z-push)
+        local mid=camera.ViewportSize*.5
+        local x=(point.X-mid.X)*point.Z/depth
+        local y=mid.Y+(point.Y-mid.Y)*point.Z/depth
+        local h=gui.Size.Y.Offset+gui.Size.Y.Scale*focal/depth
+        local limit=6
+        if headerWidth and math.abs(x)<headerWidth+math.max(labelWidth(gui)*.5,h) then limit=headerBottom+6 end
+        local over=limit-(y-(gui:FindFirstChild("Luck") and .76 or .47)*h)
+        if over>0 then drop=math.min(over*depth/focal,lift+base.Y-gui.Parent.Parent:GetPivot().Position.Y-2.5) end
+    end
+    local offset=V(0,lift-math.max(0,drop),0)
+    if (gui.StudsOffsetWorldSpace-offset).Magnitude>.02 then gui.StudsOffsetWorldSpace=offset end
+    if math.abs(gui.StudsOffset.Z-push)>.05 then gui.StudsOffset=V(0,0,push) end
+end
 -- Give the current target priority over more distant resource labels.
 local nextLayout=0
 local function layoutLabels()
@@ -856,13 +882,18 @@ local function layoutLabels()
             table.insert(taken,{point=point,w=labelWidth(gui),h=gui.Size.Y.Offset})
         end
     end
+    local target=typeof(subject)=="Instance" and subject.Parent==W.Fossils and subject:FindFirstChild("Marker")
+    if target and target:FindFirstChild("Info") then placeEggLabel(camera,target.Info,focal,headerWidth,headerBottom) end
     if not refresh then return end
     nextLayout=os.clock()+.12
     local visible={}
     for gui in tags do
         if gui.Name~="Info" or not gui.Parent then continue end
         local marker=gui.Parent
-        local anchor=marker.Position+gui.StudsOffsetWorldSpace
+        if gui:GetAttribute("Lift") and (camera.CFrame.Position-marker.Position).Magnitude<gui.MaxDistance+20 then
+            placeEggLabel(camera,gui,focal,headerWidth,headerBottom)
+        end
+        local anchor=marker.Position+gui.StudsOffsetWorldSpace+camera.CFrame:VectorToWorldSpace(gui.StudsOffset)
         local point,inside=camera:WorldToViewportPoint(anchor)
         local distance=(camera.CFrame.Position-anchor).Magnitude
         local model=marker.Parent
@@ -1370,7 +1401,7 @@ local function frame(dt)
     U.verb.Text=(Input.PreferredInput==Enum.PreferredInput.Touch and "" or "[E]  ")..(active=="Mine" and "Hold to drill" or active=="Pick" and "Pick up" or active=="Pet" and "Pet animal" or "Place animal")
     local target=active=="Mine" and subject or nil
     if target~=targeted then showHP(targeted,false) showHP(target,true) targeted=target end
-    highlight.Adornee=typeof(subject)=="Instance" and subject or nil
+    highlight.Adornee=typeof(subject)=="Instance" and F.outline(subject) or nil
     highlight.Enabled=highlight.Adornee~=nil and not U.menu
     if U.menu or active~="Mine" then held=false end
     if (held or U.auto and active=="Mine" and not U.menu) and os.clock()-lastShot>=.082 then

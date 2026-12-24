@@ -121,7 +121,9 @@ function K.pill(parent,position,size,color)
     return outer,inner
 end
 -- White sheen for actions and shop surfaces. Text uses a separate colour ramp.
-local bands=setmetatable({},{__mode="k"})
+-- Strong keys on purpose: a weak table drops the Instance wrapper and freezes the sweep.
+-- The slow pass below forgets gradients that left the game.
+local bands={}
 function K.shimmer(frame,strength,speed)
     local sheen=create("Frame",frame,{Name="Shimmer",BackgroundColor3=K.white,BorderSizePixel=0,
         Size=UDim2.fromScale(1,1),ZIndex=frame.ZIndex+1,Active=false})
@@ -131,7 +133,7 @@ function K.shimmer(frame,strength,speed)
     local g=create("UIGradient",sheen,{Rotation=20,Transparency=NumberSequence.new({
         NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.4,1),NumberSequenceKeypoint.new(.5,a),
         NumberSequenceKeypoint.new(.6,1),NumberSequenceKeypoint.new(1,1)})})
-    bands[g]={speed=speed or .45,phase=math.random()}
+    bands[g]={speed=speed or .45,phase=math.random(),born=os.clock()}
     return sheen
 end
 -- The two ends use the same tier tint so the sweep can wrap off the right edge.
@@ -148,13 +150,58 @@ local highlights={
     [14]={{.18,"fffdeb"},{.36,"ffb649"},{.5,"ffffff"},{.75,"ffb637"}},
     [15]={{.17,"9f80ff"},{.36,"ff61b2"},{.5,"ffffff"},{.69,"fff066"}},
 }
-local ramps={}
-function K.rarity(label,rank)
-    local old=label:FindFirstChild("RaritySheen")
-    if old then
-        if bands[old] and bands[old].rank==rank then return label end
-        old:Destroy()
+local ramps,rims={},{}
+local flairs={}
+-- Optional flair for egg captions and drill cards grows with rank: a coloured rim from
+-- Secret, a slow breath from Singularity and twinkles from Ethereal, four of them on top.
+local function flair(label,rank,host)
+    local f={label=label,rank=rank,host=host,stars={},phase=rank*.61,born=os.clock()}
+    if rank>=9 then
+        local tint=hex(C.Colors[rank])
+        if not rims[rank] then
+            local h,sat=tint:ToHSV()
+            local dark=Color3.fromHSV(h,math.min(1,sat+.35),.36)
+            local deep=Color3.fromHSV((h+.09)%1,math.min(1,sat+.35),.2)
+            rims[rank]=ColorSequence.new({ColorSequenceKeypoint.new(0,deep),ColorSequenceKeypoint.new(.5,dark),ColorSequenceKeypoint.new(1,deep)})
+        end
+        local stroke=label:FindFirstChildOfClass("UIStroke")
+        if stroke then
+            stroke.Color=K.white
+            f.rim=create("UIGradient",stroke,{Name="RarityRim",Color=rims[rank]})
+        end
     end
+    if rank>=11 then f.pop=create("UIScale",label,{Name="RarityPop"}) end
+    for i=1,rank>=15 and 4 or rank>=13 and 2 or 0 do
+        f.stars[i]=create("ImageLabel",label,{Name="RarityStar",BackgroundTransparency=1,Image="rbxassetid://14960943986",
+            AnchorPoint=Vector2.new(.5,.5),SizeConstraint=Enum.SizeConstraint.RelativeYY,
+            Size=UDim2.fromScale(i>2 and .85 or 1.25,i>2 and .85 or 1.25),ImageColor3=hex(C.Colors[rank]),ZIndex=label.ZIndex})
+    end
+    local function place()
+        local w=label.AbsoluteSize.X
+        if w<=0 then return end
+        local half=label.TextBounds.X/(2*w)
+        local em=label.AbsoluteSize.Y/w
+        for i,star in f.stars do
+            local side=i%2==1 and -1 or 1
+            star.Position=UDim2.fromScale(.5+side*(half+em*(i>2 and .88 or .48)),i>2 and .2 or .52)
+        end
+    end
+    if #f.stars>0 then
+        label:GetPropertyChangedSignal("TextBounds"):Connect(place)
+        label:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+        place()
+    end
+    flairs[label]=f
+end
+function K.rarity(label,rank,extra)
+    local host=label:FindFirstAncestorWhichIsA("BillboardGui")
+    local sheen=label:FindFirstChild("RaritySheen")
+    if label:GetAttribute("Rarity")==rank and (not highlights[rank] or sheen and bands[sheen] and (not extra or flairs[label])) then return label end
+    label:SetAttribute("Rarity",rank)
+    for _,v in label:GetDescendants() do
+        if v.Name=="RaritySheen" or v.Name=="RarityRim" or v.Name=="RarityPop" or v.Name=="RarityStar" then v:Destroy() end
+    end
+    flairs[label]=nil
     local tint=hex(C.Colors[rank])
     local stroke=label:FindFirstChildOfClass("UIStroke")
     if stroke then stroke.Color=hex("100d19") end
@@ -171,13 +218,14 @@ function K.rarity(label,rank)
     -- UIGradient multiplies the font colour. The outline stays dark throughout.
     label.TextColor3=K.white
     local g=create("UIGradient",label,{Name="RaritySheen",Rotation=10,Color=ramps[rank]})
-    bands[g]={rank=rank,speed=.34+.02*(rank-6),phase=rank*.13,host=label:FindFirstAncestorWhichIsA("BillboardGui")}
+    bands[g]={rank=rank,speed=.34+.02*(rank-6),phase=rank*.13,host=host,born=os.clock()}
+    if extra then flair(label,rank,host) end
     return label
 end
 -- Rainbow hue drift for the Rainbow mutation.
-local hues=setmetatable({},{__mode="k"})
+local hues={}
 function K.rainbow(gradient)
-    hues[gradient]=true
+    hues[gradient]={born=os.clock()}
 end
 local reduced=false
 function K.setReduced(low)
@@ -186,18 +234,58 @@ function K.setReduced(low)
         for g,b in bands do
             if g.Parent then g.Offset=b.rank and Vector2.zero or Vector2.new(-1.6,0) end
         end
+        for _,f in flairs do
+            if f.rim then f.rim.Rotation=0 end
+            if f.pop then f.pop.Scale=1 end
+            for _,star in f.stars do star.ImageTransparency=0 star.Rotation=0 end
+        end
     end
+end
+-- Captions keep Enabled while out of range, so test the distance a few times a second.
+local shown,nextCheck=setmetatable({},{__mode="k"}),0
+local function visible(host)
+    if not host then return true end
+    if not host.Enabled then return false end
+    local state=shown[host]
+    if state==nil then
+        local part=host.Parent
+        state=not part or not part:IsA("BasePart") or host.MaxDistance<=0
+            or (part.Position-workspace.CurrentCamera.CFrame.Position).Magnitude<host.MaxDistance+16
+        shown[host]=state
+    end
+    return state
 end
 Run.RenderStepped:Connect(function()
     local t=os.clock()
+    if t>nextCheck then
+        nextCheck=t+.3
+        table.clear(shown)
+        for _,list in {bands,flairs,hues} do
+            for v,entry in list do
+                if t-entry.born>3 and not v:IsDescendantOf(game) then list[v]=nil end
+            end
+        end
+    end
     for g,b in bands do
         if not g.Parent then bands[g]=nil
-        elseif not reduced and (not b.host or b.host.Enabled) then
+        elseif not reduced and visible(b.host) then
             local span=b.rank and 1 or 1.6
             g.Offset=Vector2.new(((t*b.speed+b.phase)%span)*2-span,0)
         end
     end
     if reduced then return end
+    for label,f in flairs do
+        if not label.Parent then flairs[label]=nil continue end
+        if not visible(f.host) then continue end
+        local w=t+f.phase
+        if f.rim then f.rim.Rotation=(w*(26+4*f.rank))%360 end
+        if f.pop then f.pop.Scale=1+(.012+.006*(f.rank-11))*(1+math.sin(w*2.6)) end
+        for i,star in f.stars do
+            local u=.5+.5*math.sin(w*3.1+i*1.9)
+            star.ImageTransparency=.7*(1-u)
+            star.Rotation=18*math.sin(w*1.4+i)
+        end
+    end
     for g in hues do
         if g.Parent then
             local h=(t*.12)%1

@@ -398,14 +398,16 @@ local function shop(f,w,h,trail)
     f.CanvasSize=offset(#list*width+18,0)
     f.ScrollingDirection=Enum.ScrollingDirection.X
     for i,item in list do
-        -- Drills pair into rarity tiers, capped at Mythical.
-        local rarity=trail and item[4] or math.min(6,math.ceil(i/2))
+        local rarity=trail and item[4] or C.drillTier(i)
         local locked=trail and i>unlocked+1
         local owned=(trail and i<=unlocked) or (not trail and read("DrillSet")[tostring(i)])
         local card=tile(f,C.Colors[rarity],11+(i-1)*width,12,width-14,h-33)
         if rarity>=3 and not U.reduced then K.shimmer(card,.3,.35) end
         label(card,item[1],.035,.02,.93,.12)
-        rarityLabel(card,rarity,.08,.15,.84,.075)
+        -- A dark plate keeps the tier readable on a card of the same colour.
+        local plate=create("Frame",card,{Position=scale(.09,.142),Size=scale(.82,.09),BackgroundColor3=K.ink,BackgroundTransparency=.1,BorderSizePixel=0})
+        K.corner(plate,999)
+        K.rarity(rarityLabel(plate,rarity,.05,.06,.9,.88),rarity,true)
         -- Upgrade size against what is equipped now, so a step up reads at a glance.
         if i>equipped and (not trail or equipped>0) then
             local gain=trail and string.format("%.2fx vs now",item[3]/(equipped>0 and list[equipped][3] or 1))
@@ -1073,7 +1075,7 @@ function U.unlock(kind,index)
     label(x,"X",.15,.1,.7,.8)
     local body=create("Frame",card,{Position=offset(4,62),Size=UDim2.new(1,-8,1,-80),BackgroundColor3=hex("1f2440"),BorderSizePixel=0})
     K.corner(body,14)
-    local rarity=trail and item[4] or math.min(6,math.ceil(index/2))
+    local rarity=trail and item[4] or C.drillTier(index)
     local square=create("Frame",body,{Position=offset(8,6),Size=offset(80,80)})
     finish(square,C.Colors[rarity],12)
     if trail then icon(square,item[2],.08,.08,.84,.84)

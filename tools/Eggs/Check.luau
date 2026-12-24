@@ -1,6 +1,8 @@
 -- Run once in Edit and again on the Play server. No profile writes.
 local R=game.ReplicatedStorage
 local running=game.RunService:IsRunning()
+-- Glacier Heart uses the PolarisGeode template inside OreVisuals instead of a registered design.
+local templates={[17]=true}
 local function check(C,Egg)
     local S=running and require(R.Specimens)
     local Roll=running and require(game.ServerScriptService.HatchRoll)
@@ -13,10 +15,11 @@ local function check(C,Egg)
         local hp=0
         local large=0
         for _,id in zone.nodes do
-            local design=assert(Egg.designs[id],"Missing design "..id)
+            local design=Egg.designs[id]
+            assert(design or templates[id],"Missing design "..id)
             checked[id]=true
-            local source=assert(R.Content:FindFirstChild(design.module),design.module)
-            if not running then
+            local source=design and assert(R.Content:FindFirstChild(design.module),design.module)
+            if design and not running then
                 for _,name in {design.name,design.variant} do
                     assert(source:FindFirstChild(name),name)
                     for label,data in Egg.decode(source,name) do
@@ -37,11 +40,18 @@ local function check(C,Egg)
             for size=zone.eggSizes and 2 or 1,3 do
                 local pool=assert(C.eggPool(id,size),"Missing pool "..id)
                 local total=0
+                local tier=C.eggTier(id,size)
+                assert(C.Tiers[tier],"Rarity "..id)
                 for _,animal in pool do
                     species[animal]=true
                     total+=C.PoolWeights[pool][animal]
                 end
                 assert(math.abs(total-100)<1e-8,"Odds "..id)
+                local reach=0
+                for _,animal in pool do
+                    if C.Animals[animal][4]>=tier then reach+=C.PoolWeights[pool][animal] end
+                end
+                assert(reach>=C.EggTierFloor-1e-6,"Rarity label promises too much "..id)
             end
         end
         for _,animal in zone.animals do assert(species[animal],"Unreachable species "..animal) end

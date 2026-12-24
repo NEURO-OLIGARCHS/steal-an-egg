@@ -7,7 +7,9 @@ return {
     speed=36.4, accel=39, reach=6.2, recovery=2.72, kick=59,
     incomePercent=100, hpPercent=100, animals={90,23,54,55,91,56,57,24},
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, species IDs (weights in Balance).
+    -- Monster Vat mirrors Clockwork. Clockwork stays last because events use the final deposit.
     fossils={
+        {26,"Monster Vat",5,10,"Large Copper",{23,24,54,55,56,57,90,91}},
         {10,"Clockwork",5,10,"Large Copper",{23,24,54,55,56,57,90,91}},
     },
 }

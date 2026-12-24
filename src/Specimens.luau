@@ -96,8 +96,9 @@ function S.prepareEgg(m)
         preview:Destroy()
     end
     local ui=m.Marker.Info
-    ui.Detail.Text=C.Tiers[rock[2]]
-    ui.Detail.TextColor3=hex(C.Colors[rock[2]])
+    local tier=C.eggTier(id,eggSize)
+    ui.Detail.Text=C.Tiers[tier]
+    ui.Detail.TextColor3=hex(C.Colors[tier])
     ui.Title.Text=(eggSize==2 and "" or egg[1].." ")..rock[1].." Egg"
 end
 function S.fossil(id,pos,zone)

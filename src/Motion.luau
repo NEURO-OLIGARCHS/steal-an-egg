@@ -2336,6 +2336,13 @@ W.Fossils.ChildRemoved:Connect(function(m)
     if eggFx[m] then undress(m,eggFx[m]) end
     if deposit and m:GetAttribute("ShellPose") then deposit.egg:Destroy() end
 end)
+-- ExpeditionClient keeps the caption at this height and in front of its own egg.
+local function liftLabel(m,deposit)
+    local info=m:FindFirstChild("Marker") and m.Marker:FindFirstChild("Info")
+    if not info then return end
+    info:SetAttribute("Reach",deposit.ore.artReach)
+    info:SetAttribute("Lift",m:GetPivot().Y+deposit.ore.artTop+.7-m.Marker.Position.Y)
+end
 local outlines={}
 local white=hex("ffffff")
 local function updateEggs(now,travel)
@@ -2348,14 +2355,16 @@ local function updateEggs(now,travel)
     for m,deposit in deposits do
         if deposit.concept then
             local distance=(deposit.center-cam).Magnitude
-            if distance>315 then
+            local near,far=Ore.range(m:GetAttribute("Kind"))
+            if distance>far then
                 if deposit.ore then releaseOre(deposit) end
                 continue
             end
-            local ready=Ore.ready(m:GetAttribute("Kind"),m:GetAttribute("Maw"),(deposit.center-forecast).Magnitude>315)
-            if not deposit.ore and not created and distance<235 and m.Parent and ready then
+            local ready=Ore.ready(m:GetAttribute("Kind"),m:GetAttribute("Maw"),(deposit.center-forecast).Magnitude>far)
+            if not deposit.ore and not created and distance<near and m.Parent and ready then
                 created=true
                 deposit.ore=Ore.attach(m,deposit.ratio)
+                liftLabel(m,deposit)
                 deposit.hidden={}
                 for _,p in deposit.egg:GetDescendants() do
                     if p:IsA("BasePart") then
@@ -2441,6 +2450,11 @@ local function updateEggs(now,travel)
         end
     end
 end
+-- Highlights draw over billboards, so authored eggs rely on the caption and HP bar.
+function F.outline(m)
+    local deposit=deposits[m]
+    return not (deposit and deposit.ore) and m or nil
+end
 local previews={}
 local function fossil(m)
     local kind=m:GetAttribute("Kind")
@@ -2483,10 +2497,10 @@ local function fossil(m)
     K.caption(info.Detail,.115)
     K.caption(info.Bar.Value)
     -- Keep all four rows inside the billboard, including the optional luck and HP rows.
-    info.Title.Position=UDim2.fromScale(0,.31)
-    info.Title.Size=UDim2.fromScale(1,.25)
-    info.Detail.Size=UDim2.fromScale(1,.18)
-    info.Detail.Position=UDim2.fromScale(0,.57)
+    info.Title.Position=UDim2.fromScale(0,.275)
+    info.Title.Size=UDim2.fromScale(1,.245)
+    info.Detail.Size=UDim2.fromScale(1,.26)
+    info.Detail.Position=UDim2.fromScale(0,.525)
     info.Bar.Size=UDim2.fromScale(.51,.18)
     info.Bar.Position=UDim2.fromScale(.245,.79)
     info.ClipsDescendants=false
@@ -2498,7 +2512,7 @@ local function fossil(m)
         FX.luckTag(word)
         info.MaxDistance=140
     end
-    K.rarity(marker.Info.Detail,C.Rocks[m:GetAttribute("Kind")][2])
+    K.rarity(info.Detail,C.eggTier(kind,m:GetAttribute("EggSize")),true)
     local born=m:GetAttribute("Born")
     local cf=m:GetPivot()
     if not born or workspace:GetServerTimeNow()-born>1 or (cf.Position-workspace.CurrentCamera.CFrame.Position).Magnitude>95 then return end

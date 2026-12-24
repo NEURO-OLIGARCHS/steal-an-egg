@@ -35,6 +35,35 @@ function C.eggPool(id,size)
     local rock=C.Rocks[id]
     return size==3 and rock.largePool or rock[5]
 end
+-- Displayed egg rarity: the best tier a base roll reaches at least 1% of the time,
+-- counting every higher tier. Remote jackpots stay out of the label.
+C.EggTierFloor=1
+local eggTiers={}
+function C.eggTier(id,size)
+    local pool=C.eggPool(id,size)
+    if eggTiers[pool] then return eggTiers[pool] end
+    local weights=C.PoolWeights[pool]
+    local tiers,total={},0
+    for _,animal in pool do
+        local w=weights and weights[animal] or 1
+        local tier=C.Animals[animal][4]
+        tiers[tier]=(tiers[tier] or 0)+w
+        total+=w
+    end
+    local reach=0
+    for tier=#C.Tiers,1,-1 do
+        reach+=tiers[tier] or 0
+        if reach*100/total>=C.EggTierFloor-1e-6 then
+            eggTiers[pool]=tier
+            return tier
+        end
+    end
+    error("Empty egg pool "..id)
+end
+-- Drills share a tier in pairs through Mythical, then climb one tier each.
+function C.drillTier(level)
+    return math.min(#C.Tiers,level<=12 and math.ceil(level/2) or level-6)
+end
 -- World pets are drawn this much taller (approved 2026-12-19); ranch spacing follows it.
 C.PetScale=1.5
 local total=0
@@ -321,6 +350,7 @@ local loot={
     [8]={[20]=1,[19]=46.25,[52]=24,[53]=7,[51]=13.75,[87]=8},
     [9]={[21]=29,[22]=0.4,[38]=26,[39]=22,[40]=4,[41]=1.6,[88]=9,[89]=8},
     [10]={[23]=28,[24]=0.25,[54]=16,[55]=12,[56]=3,[57]=0.75,[90]=34,[91]=6},
+    [26]={[23]=28,[24]=0.25,[54]=16,[55]=12,[56]=3,[57]=0.75,[90]=34,[91]=6},
     [11]={[25]=37.5,[58]=32,[60]=18,[92]=12.5},
     [12]={[26]=0.6,[25]=82,[59]=10.8,[61]=3,[93]=3.6},
     [14]={[28]=37.5,[29]=0.01,[62]=32,[64]=17.99,[94]=12.5},

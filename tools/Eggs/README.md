@@ -7,3 +7,12 @@ Use the local place via Studio MCP. Existing designs work after checkout without
 3. **Before Play.** Run `tools/Eggs/Check.luau` in Edit. It checks fresh copies of the configurations, active IDs, Normal/Large odds, pools, species, HP and mesh indices. Check Output for the underlying error on a failed require. Fix and rerun in Edit. Run BalanceCheck for progression changes.
 4. **One Play session.** Run the same check on Server before mining. It samples 6,000 rolls and 600 site replacements per configured biome. Run `tools/Eggs/Preview.luau` on Client. Limit ids for large batches to avoid loading unrelated meshes. It tests both sizes, motion, damage, hatch shell, FX Low and culling. For gameplay changes also drill, hatch and verify a real respawn. Use biome income checks when tuning rewards.
 5. **Review.** Normal left, Large right. Select with `workspace.EggReview:SetAttribute("Kind",id)`, wait 1.3 seconds, then capture the Client view once per changed design. Keep the viewport fixed. For MCP camera arguments use x = 110 times the zero-based index in the returned sorted IDs, position (x+3,4014,36), target (x,4004.7,0), FOV 29. Extra captures only for debugging or verification. Keep one approval image per design in reviews. Destroy EggReview or stop Play to restore the camera and HUD. Stop Play before saving. Record approval separately from test results.
+
+## Full-mesh designs
+
+- Biomes 3 and 5 to 11 use `tools/Eggs/Biomes.py` on top of `tools/Eggs/Kit.py`. The whole scene is one mesh export, without Luau rocks. Add `--preview DIR` for a quick render before importing.
+- Group names drive behavior: Heart is the shell, Glow its neon trim that rides along, Ice neon on the pedestal, MossyN breaks away with HP, SpinY/SpinZ turn (odd forward, even backward), Ivy and Lotus sway, West and East are wings.
+- Exports are packed as base-91 text. Egg.decode reads both formats.
+- Keep a design near 6,500 triangles and below 10,000. Eggs, guardians and drills share the client EditableMesh budget.
+- To import many designs or sources without pasting them, run `python tools/Eggs/Bundle.py OUT.json Velvet Dune --src src/Motion.luau=ReplicatedStorage.Motion`, then `tools/Eggs/Unbundle.luau` in Edit and pick the file in the dialog. Checksums are verified before anything is applied.
+- Preview.luau holds every listed design at once. Keep batches to four or fewer IDs.

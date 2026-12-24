@@ -6,7 +6,7 @@ local V,CF,A,H=Vector3.new,CFrame.new,CFrame.Angles,Color3.fromHex
 local sin,cos,pi=math.sin,math.cos,math.pi
 local mobile=game:GetService("UserInputService").TouchEnabled
 local Ore={}
-local names={[25]="CinderCrown",[10]="CinderCrown",[17]="PolarisGeode"}
+local names={[25]="CinderCrown",[17]="PolarisGeode"}
 local templates={}
 for id,name in names do templates[id]=script:WaitForChild(name) end
 local function smooth(x)
@@ -26,6 +26,12 @@ local function expire(id)
     templates[id],lastUse[id]=nil,nil
 end
 local busy=false
+-- Biome scenes share the mesh budget with up to five guardians, so they load closer.
+function Ore.range(id)
+    local design=designs[id]
+    if design and design.module=="BiomeEggs" then return 160,190 end
+    return 235,315
+end
 function Ore.has(id) return templates[id]~=nil or designs[id]~=nil end
 
 -- Never yield in Motion's update loop. Retain the drillable server art if
@@ -67,6 +73,8 @@ function Ore.shell(id,maw)
     if not template then return end
     local egg=template.Heart:Clone()
     egg.Name="Egg"
+    -- Tall crowns shift the visual centre away from the shell pivot.
+    egg.WorldPivot=egg:GetBoundingBox()
     if id==9 then egg:SetAttribute("Witchglass",true) end
     egg:ScaleTo(egg:GetScale()*4/egg:GetExtentsSize().Y)
     egg:PivotTo(egg:GetPivot().Rotation)
@@ -75,6 +83,26 @@ function Ore.shell(id,maw)
         v.Name="Scale"
     end
     return egg
+end
+
+-- Height and reach of the visible art above the deposit pivot, at scale 1.
+local bounds={}
+local function measure(key)
+    if bounds[key] then return bounds[key] end
+    local template=templates[key]
+    local base=template:GetPivot()
+    local top,reach=0,0
+    for _,p in template:GetDescendants() do
+        if not p:IsA("BasePart") or p.Transparency>=1 then continue end
+        local cf=base:ToObjectSpace(p.CFrame)
+        local half=p.Size/2
+        local r,u,b=cf.RightVector,cf.UpVector,cf.LookVector
+        top=math.max(top,cf.Y+math.abs(r.Y)*half.X+math.abs(u.Y)*half.Y+math.abs(b.Y)*half.Z)
+        reach=math.max(reach,math.abs(cf.Z)+math.abs(r.Z)*half.X+math.abs(u.Z)*half.Y+math.abs(b.Z)*half.Z,
+            math.abs(cf.X)+math.abs(r.X)*half.X+math.abs(u.X)*half.Y+math.abs(b.X)*half.Z)
+    end
+    bounds[key]={top,reach}
+    return bounds[key]
 end
 
 local function anchor(host,pos)
@@ -200,7 +228,7 @@ local function effects(s)
             fog.LightEmission=.32
             fog.Rotation=NumberRange.new(0,360)
             fog.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.24,.35),NumberSequenceKeypoint.new(.68,.55),NumberSequenceKeypoint.new(1,1)})
-        elseif (s.id==10 or s.id==25) then
+        elseif s.id==25 then
             local flame=add(V(2*side,1.62,.9)*k,"rbxasset://textures/particles/fire_main.dds",16,2.1*k,2.3*k,"ffdf54","ff3304")
             flame.Lifetime=NumberRange.new(.58,1.07)
             flame.SpreadAngle=Vector2.new(12,12)
@@ -222,7 +250,8 @@ local function effects(s)
             pollen.Lifetime=NumberRange.new(1.5,2.65)
             pollen.Acceleration=V(.53*side,.22,0)
         else
-            local stars=add(V(2.35*side,1.15,.85)*k,"rbxassetid://14960943986",8,.56*k,2.5*k,"92ffff","df8aff")
+            local pair=s.design and s.design.spark or {"92ffff","df8aff"}
+            local stars=add(V(2.35*side,1.15,.85)*k,"rbxassetid://14960943986",8,.56*k,2.5*k,pair[1],pair[2])
             stars.Lifetime=NumberRange.new(1.6,2.5)
             stars.RotSpeed=NumberRange.new(-95,95)
         end
@@ -301,7 +330,7 @@ local function record(s,g,p)
         local order=math.clamp(.5-.105*pos.Y/s.k+.27*sin(phase),0,.74)
         if g:GetAttribute("Inset") or name=="Geo" then order=0 elseif pos.Y<.2*s.k and p.Size.X>6*s.k then order=.91 end
         stone(s,p,V(side*.8,.25,sin(phase)),order)
-        if (s.id==10 or s.id==25) and p.Size.Y>2*s.k then
+        if s.id==25 and p.Size.Y>2*s.k then
             local d=Instance.new("Decal")
             d.Name="Fissures"
             local localNormal=p.CFrame:VectorToObjectSpace(V(0,.5,1))
@@ -322,6 +351,9 @@ local function record(s,g,p)
         local tip=g:GetAttribute("Tip")*s.k-root.Position
         table.insert(s.motion,{part=p,root=root,offset=root:ToObjectSpace(cf),phase=phase,side=side,
             size=p.Size,scale=1,tip=tip,limit=tip.Y<0 and 1.22 or 1.08})
+    elseif name=="Spin" then
+        table.insert(s.motion,{part=p,cf=cf,side=g:GetAttribute("Turn"),phase=phase,kind=name,
+            axis=g:GetAttribute("Axis")=="Y" and Vector3.yAxis or Vector3.zAxis})
     elseif name=="Monarch" or name=="Lotus" or name=="Ivy" or name=="Feather" then
         table.insert(s.motion,{part=p,cf=cf,side=side,phase=phase,kind=name})
     elseif name=="Ice" then
@@ -495,7 +527,8 @@ function Ore.attach(m,ratio)
     local k=C.sizesFor(id)[m:GetAttribute("EggSize")][3]
     if not designs[id] then k*=(1+(tier-1)*.056)*.93 end
     local luck=m:GetAttribute("LuckBoost") or 1
-    local s={id=id,design=designs[id],model=model,origin=origin,k=k,seed=origin.Z*.37,luck=luck,born=os.clock(),
+    local size=measure(designKey(id,maw))
+    local s={artTop=size[1]*k,artReach=size[2]*k,id=id,design=designs[id],model=model,origin=origin,k=k,seed=origin.Z*.37,luck=luck,born=os.clock(),
         tint=H(C.Colors[tier]),power=math.clamp(tier/12+C.luckStep(luck)*.055,.16,1),
         rocks={},motion={},gems={},shell={},beams={},emitters={},next=0,hp=ratio,target=ratio}
     model:ScaleTo(k)
@@ -570,7 +603,10 @@ local function animate(s,t)
     for _,q in s.motion do
         local cf=q.cf
         local wave=t+q.phase
-        if q.root then
+        if q.axis then
+            -- Turning parts follow the bobbing shell.
+            cf=(cf+(s.lift or Vector3.zero))*CFrame.fromAxisAngle(q.axis,q.side*t*(s.design.spin or .4))
+        elseif q.root then
             local sway=.092*sin(1.47*t+q.phase)+.032*sin(2.42*t+q.phase*.67)
             local curl=.105*cos(1.23*t+q.phase)+.036*sin(wave*2.1)
             cf=grasp(s,q,A(.064*sin(wave*1.54),curl,q.side*sway))
@@ -608,13 +644,13 @@ local function shine(s,t)
     end
     if s.light then
         s.light.Color=s.lightColor:Lerp(hue,.17+.18*pulse)
-        s.light.Brightness=1.48+pulse*.78+((s.id==10 or s.id==25) and .32*sin(t*13) or 0)
+        s.light.Brightness=1.48+pulse*.78+(s.id==25 and .32*sin(t*13) or 0)
     end
     if s.storm then return end
     local gradient=ColorSequence.new(hue,gleam)
     local sweep=(t*(.33+.13*s.power))%1
     local offset=(sweep-.5)*3.9
-    local radius=s.k*((s.id==10 or s.id==25) and 1.84 or 2)*math.sqrt(1-(offset/2.42)^2)
+    local radius=s.k*(s.id==25 and 1.84 or 2)*math.sqrt(1-(offset/2.42)^2)
     local cf=CF(s.focus)*A(0,0,.33)*CF(0,offset*s.k,0)
     local b=s.sheen
     b.Attachment0.CFrame=cf*CF(-radius,0,0)*A(0,-pi/2,0)
@@ -686,13 +722,14 @@ function Ore.step(s,m,now,d,reduced)
         local pose=s.home*CF(0,s.k*(.083*sin(t*2.2)-.35*kick),0)*A(0,.056*sin(t*1.6),.028*sin(2*t)+.18*kick)
         s.model.Heart:PivotTo(frame*pose)
         s.focus=pose.Position
+        s.lift=pose.Position-s.home.Position
         if reduced then animate(s,t) end
     end
     if s.hp~=s.target then
         s.hp+=(s.target-s.hp)*(1-math.exp(-11*dt))
         if math.abs(s.hp-s.target)<.001 then s.hp=s.target end
     end
-    if s.damage~=s.hp or (active and (s.id==10 or s.id==25) and now>=(s.shineAt or 0)) then
+    if s.damage~=s.hp or (active and s.id==25 and now>=(s.shineAt or 0)) then
         s.damage=s.hp
         crumble(s,t)
     end

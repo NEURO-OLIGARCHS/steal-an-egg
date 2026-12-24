@@ -8,18 +8,68 @@ Egg.designs={
     [2]={module="JungleEggs",name="Fern",particles="pollen",bob=true,hue="23ffae",gleam="fff99c"},
     [4]={module="OasisEggs",name="Oasis",particles="sand",hue="37ffd8",gleam="dcfffc"},
     [6]={module="OasisEggs",name="Scarab",particles="gold",wings=true,hue="ffad27",gleam="fff4ac"},
+    [7]={module="BiomeEggs",name="Velvet",bob=true,spark={"ffd2ea","ff6fb4"},hue="ff5fa8",gleam="ffe3f2"},
+    [8]={module="BiomeEggs",name="Button",bob=true,spark={"fff3b0","ff9cc9"},hue="ffb0d2",gleam="fff6c8"},
+    [10]={module="BiomeEggs",name="Clockwork",bob=true,particles="gold",spin=.7,hue="ffa53a",gleam="b8f4ff"},
+    [26]={module="BiomeEggs",name="Vat",bob=true,spark={"e6ff8a","6be01e"},hue="8f5cff",gleam="caff5c"},
+    [11]={module="BiomeEggs",name="Nebula",bob=true,spin=.38,hue="9a5cff",gleam="9cf0ff"},
+    [12]={module="BiomeEggs",name="Crown",bob=true,particles="gold",hue="ffe08a",gleam="d8f6ff"},
+    [14]={module="BiomeEggs",name="Dune",bob=true,particles="sand",hue="ffb04a",gleam="c8fff2"},
+    [15]={module="BiomeEggs",name="Relic",bob=true,particles="gold",spin=.22,hue="ff9a2a",gleam="fff0a8"},
+    [16]={module="BiomeEggs",name="Rime",bob=true,spark={"ffffff","9fe4ff"},hue="6fd0ff",gleam="ffffff"},
+    [18]={module="BiomeEggs",name="Font",bob=true,spark={"ffffff","8fe8ff"},hue="e8d0ff",gleam="c8f8ff"},
+    [19]={module="BiomeEggs",name="Regal",bob=true,particles="gold",spin=.5,hue="fff0cc",gleam="dcb0ff"},
+    [20]={module="BiomeEggs",name="Circuit",bob=true,spark={"a8faff","ff5fdc"},spin=.8,hue="3a7cff",gleam="7ff6ff"},
+    [21]={module="BiomeEggs",name="Overclock",bob=true,wings=true,spark={"fff0a0","ff3fd0"},spin=3.4,hue="d03aff",gleam="ffc84a"},
+    [22]={module="BiomeEggs",name="Hoard",bob=true,particles="gold",hue="ffc43a",gleam="fffbd0"},
+    [23]={module="BiomeEggs",name="Idol",bob=true,spark={"d0ffe0","2ff09a"},hue="2fe08a",gleam="ffe9a0"},
 }
 
-function Egg.decode(source,name)
+-- tools/Eggs/Kit.py packs vertices and indices as printable base-91 text.
+local function unpack91(info,step)
+    local vertices,indices={},{}
+    local byte=string.byte
+    local function digit(c) return c>92 and c-36 or c-35 end
+    local low,scale=info.low,info.span/8280
+    local text=info.v
+    for i=1,#text,12 do
+        if step and i%3072==1 then step() end
+        local a,b,c,d,e,f,g,h,k,l,m,n=byte(text,i,i+11)
+        table.insert(vertices,low[1]+(digit(a)*91+digit(b))*scale)
+        table.insert(vertices,low[2]+(digit(c)*91+digit(d))*scale)
+        table.insert(vertices,low[3]+(digit(e)*91+digit(f))*scale)
+        table.insert(vertices,digit(g)/.045-1000)
+        table.insert(vertices,digit(h)/.045-1000)
+        table.insert(vertices,digit(k)/.045-1000)
+        table.insert(vertices,digit(l)*255/90)
+        table.insert(vertices,digit(m)*255/90)
+        table.insert(vertices,digit(n)*255/90)
+    end
+    text=info.i
+    for i=1,#text,2 do
+        if step and i%4096==1 then step() end
+        local a,b=byte(text,i,i+1)
+        table.insert(indices,digit(a)*91+digit(b)+1)
+    end
+    return {vertices,indices}
+end
+
+function Egg.decode(source,name,step)
     local head=assert(source:WaitForChild(name,5),name.." mesh missing")
     local tail=source:FindFirstChild(name.."Tail")
     local groups=game.HttpService:JSONDecode(head.Value..(tail and tail.Value or ""))
     assert(groups.Heart,name.." needs Heart")
+    for label,info in groups do
+        if info.v then groups[label]=unpack91(info,step) end
+    end
     return groups
 end
 
 function Egg.build(source,name,tint,glint)
-    local groups=Egg.decode(source,name)
+    local slice=os.clock()+.0015
+    local groups=Egg.decode(source,name,function()
+        if os.clock()>slice then task.wait() slice=os.clock()+.0015 end
+    end)
     local bake=require(R.Content.ToolMesh).bake
     local model=Instance.new("Model")
     model.Name=name
@@ -39,7 +89,7 @@ function Egg.build(source,name,tint,glint)
     aura.Parent=model
     for label,info in groups do
         local group=Instance.new("Model")
-        local g={name=label,v={},n={},t={},c={},material=label=="Ice" and "Neon" or "SmoothPlastic"}
+        local g={name=label,v={},n={},t={},c={},material=(label=="Ice" or label=="Glow") and "Neon" or "SmoothPlastic"}
         local d=info[1]
         local deadline=os.clock()+.0015
         for i=1,#d,9 do
@@ -57,14 +107,12 @@ function Egg.build(source,name,tint,glint)
         end
         task.wait()
         local ok,b=pcall(bake,g)
-        -- Locust and Witchglass can compete for temporary EditableMesh space.
+        -- Guardians and eggs can compete for temporary EditableMesh space.
         -- Keep finished groups and retry only the blocked allocation.
-        if name=="Witchglass" or name=="Maw" then
-            for _,delay in {1,3,6} do
-                if ok or not (tostring(b):find("Mesh memory budget exhausted",1,true) or tostring(b):find("Unable to compact drill mesh",1,true)) then break end
-                task.wait(delay)
-                ok,b=pcall(bake,g)
-            end
+        for _,delay in {1,3,6} do
+            if ok or not (tostring(b):find("Mesh memory budget exhausted",1,true) or tostring(b):find("Unable to compact drill mesh",1,true)) then break end
+            task.wait(delay)
+            ok,b=pcall(bake,g)
         end
         if not ok then
             model:Destroy()
@@ -73,6 +121,14 @@ function Egg.build(source,name,tint,glint)
         b.part.CFrame=CF(b.center)
         b.part.Parent=group
         group.Name=(label=="West" or label=="East") and "Feather" or label
+        local kind,order=label:match("^(%a+)(%d+)$")
+        if kind=="Mossy" or kind=="Ivy" or kind=="Lotus" then
+            group.Name=kind
+        elseif kind=="SpinY" or kind=="SpinZ" then
+            group.Name="Spin"
+            group:SetAttribute("Axis",kind:sub(5))
+            group:SetAttribute("Turn",tonumber(order)%2==0 and -1 or 1)
+        end
         if label=="Cactus" then
             group.Name="Mossy"
             group:SetAttribute("Inset",true)
@@ -85,8 +141,15 @@ function Egg.build(source,name,tint,glint)
             group:SetAttribute("Root",V(g.v[1],g.v[2],g.v[3]))
             group:SetAttribute("Tip",V(g.v[tip],g.v[tip+1],g.v[tip+2]))
         end
-        group:SetAttribute("Phase",arm and arm*2.4 or 0)
+        group:SetAttribute("Phase",arm and arm*2.4 or kind and tonumber(order)*1.7 or 0)
         group.Parent=model
+    end
+    -- Neon trim rides with the shell, including during the hatch.
+    local trim=model:FindFirstChild("Glow")
+    if trim then
+        trim:FindFirstChildWhichIsA("MeshPart").Parent=model.Heart
+        trim:Destroy()
+        model.Heart.WorldPivot=CF(0,3.95,0)
     end
     -- Each chunk participates in the existing HP-driven OreVisuals crumble.
     local boulder=jade.Mossy:FindFirstChildWhichIsA("MeshPart")

@@ -16,12 +16,14 @@ local function seed(m)
     rolls[m]=luck
     m:SetAttribute("LuckBoost",luck>=25 and luck or nil)
 end
--- Rotate the first design on each server so the odd Oasis slot is unbiased.
-local oasis=C.Biomes.valley
+-- Rotate the first design on each server so the odd slot is unbiased.
+local rotation={}
+for zone,z in C.Zones do
+    if z.id=="valley" or z.id=="factory" then rotation[zone]=random:NextInteger(1,#z.nodes) end
+end
 local junglePoints={}
 local mawSlot=false
 local jungleSlot=random:NextInteger(1,2)
-local first=random:NextInteger(1,#oasis.nodes)
 for _,m in W.Fossils:GetChildren() do
     local zone=m:GetAttribute("Zone")
     local kind=m:GetAttribute("Kind")
@@ -40,9 +42,10 @@ for _,m in W.Fossils:GetChildren() do
         table.insert(junglePoints,point)
         replacement=C.Zones[zone].nodes[starter and 1 or jungleSlot]
         if not starter then jungleSlot=3-jungleSlot end
-    elseif C.Zones[zone]==oasis then
-        replacement=oasis.nodes[first]
-        first=first%#oasis.nodes+1
+    elseif rotation[zone] and not m:GetAttribute("EventEgg") then
+        local nodes=C.Zones[zone].nodes
+        replacement=nodes[rotation[zone]]
+        rotation[zone]=rotation[zone]%#nodes+1
     elseif kind==24 then
         -- Compatibility with older local scenes that still contain the retired jackpot site.
         replacement=C.Zones[zone].nodes[1]
