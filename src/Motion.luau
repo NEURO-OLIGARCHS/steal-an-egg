@@ -7,6 +7,7 @@ local C=require(R.Balance)
 local S=require(R.Specimens)
 local Style=require(R.RanchStyle)
 local Models=require(R.Content.Models)
+local MutationFX=require(R.Content.MutationFX)
 local Rig=require(R.Content.Rig)
 local Twinforge=require(R.Content.Twinforge)
 local cutter=require(R.Cutter)
@@ -1494,7 +1495,7 @@ local function actor(player,root,h)
     local model
     if id then
         equipping[player]=true
-        local ok,result=pcall(Models.clone,C.Animals[id][1])
+        local ok,result=pcall(Models.clone,C.Animals[id][1],nil,player:GetAttribute("Variant"))
         equipping[player]=nil
         if not ok then error(result) end
         model=result
@@ -1510,8 +1511,10 @@ local function actor(player,root,h)
     if id then
         model:ScaleTo(height/model:GetExtentsSize().Y)
         for _,part in model:GetDescendants() do
-            if part:IsA("BasePart") and part.Name~="Bounds" then Models.finish(part,player:GetAttribute("Variant")) end
+            if part:IsA("BasePart") then Models.finish(part,player:GetAttribute("Variant")) end
         end
+        model:SetAttribute("Mutation",player:GetAttribute("Variant"))
+        Models.dress(model)
     end
     if not id then model:ScaleTo(.70) end
     model.Parent=workspace
@@ -1554,14 +1557,6 @@ local function actor(player,root,h)
             ik.Parent=h
             ik.Destroying:Connect(function() anchor:Destroy() end)
             a.left=ik
-        end
-        local variant=player:GetAttribute("Variant") or 1
-        if variant>1 then
-            local glow=Instance.new("Highlight",model)
-            glow.FillColor=hex(C.Mutations[variant][3])
-            glow.OutlineColor=glow.FillColor
-            glow.FillTransparency=.5
-            glow.DepthMode=Enum.HighlightDepthMode.Occluded
         end
     end
     a.trail=player:GetAttribute("Trail") or 0
@@ -2507,6 +2502,7 @@ end
 local practice=require(R.SakuraPractice)(W,F.sound,FX)
 function F.step(dt)
     local now=os.clock()
+    MutationFX.reduced=F.reduced
     practice(dt,workspace.CurrentCamera,F.reduced)
     drill(now,dt)
     local camera=workspace.CurrentCamera
@@ -2631,11 +2627,6 @@ function F.step(dt)
         end
         m:PivotTo(center*CF(0,.1+math.sin(3*t)*.1+hop,0)*A(nod,turn,roll))
         Models.posePet(m,flying and math.sin(flap)*(petting and .10 or happy and .45 or .30) or 0,step)
-        if not F.reduced and m:GetAttribute("Mutation")==5 and m:FindFirstChildOfClass("Highlight") then
-            local glow=m:FindFirstChildOfClass("Highlight")
-            glow.FillColor=Color3.fromHSV(now*.32%1,.78,1)
-            glow.OutlineColor=glow.FillColor
-        end
     end
     -- At high speed start the next bake ahead of the camera, keeping the
     -- release margin behind it. Never move gameplay bounds for prefetch.

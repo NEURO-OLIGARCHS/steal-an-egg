@@ -145,26 +145,23 @@ local function animal(a,pos,height,loosePet)
     height*=size[2]
     local m=S.creature(spec[1],pos,height)
     m:SetAttribute("SizeId",a[3] or 2)
-    local mut=C.Mutations[a[2]]
-    local tint=a[2]>1 and mut[3] or C.Colors[spec[4]]
-    if a[2]>1 or spec[4]>=4 then
+    local tint=C.Colors[spec[4]]
+    if a[2]>1 then
+        -- Clients add the particles and light (Content.MutationFX). Set before the model replicates.
+        m:SetAttribute("Mutation",a[2])
+        for _,part in m:GetDescendants() do
+            if part:IsA("BasePart") then Models.finish(part,a[2]) end
+        end
+    elseif spec[4]>=4 then
         local glow=Instance.new("Highlight",m)
         glow.FillColor=hex(tint)
         glow.OutlineColor=hex(tint)
-        -- A light wash keeps the mutation material visible; the outline carries the colour.
-        glow.FillTransparency=a[2]>1 and .82 or .9
-        glow.OutlineTransparency=a[2]>1 and .25 or .6
+        glow.FillTransparency=.9
+        glow.OutlineTransparency=.6
         glow.DepthMode=Enum.HighlightDepthMode.Occluded
         local core=m:FindFirstChildWhichIsA("BasePart")
-        if a[2]>1 then
-            for _,part in m:GetChildren() do
-                if part:IsA("BasePart") then Models.finish(part,a[2]) end
-            end
-            Models.aura(core,a[2],math.min(14,spec[4]+C.Mutations[a[2]][6]*1.5+2))
-        else
-            S.particles(core,tint,C.petGrade(spec[4]))
-        end
-        if spec[4]>=5 or a[2]>1 then
+        S.particles(core,tint,C.petGrade(spec[4]))
+        if spec[4]>=5 then
             local light=Instance.new("PointLight",core)
             light.Color=hex(tint)
             light.Brightness=1.5
@@ -590,7 +587,7 @@ local function bounce(root,speed,from)
         if root.Parent and root:CanSetNetworkOwnership() then root:SetNetworkOwnershipAuto() end
     end)
 end
-local function studioAction(p,s,command,value)
+local function studioAction(p,s,command,value,mutation)
     if clock()<(s.nextTest or 0) then return end
     s.nextTest=clock()+.1
     local function reply(text)
@@ -617,21 +614,27 @@ local function studioAction(p,s,command,value)
         local query=named:lower():gsub("%s+","")
         for id,pet in C.Animals do
             if pet[2]:lower():gsub("%s+","")==query or pet[1]:lower()==query then
-                local pos=root.Position+root.CFrame.LookVector*6
-                local zone=C.zoneAt(pos.Z)
-                local m=spawnAnimal({id,1,sizeId,false,""},V(pos.X,C.floorY(pos.Z),pos.Z),zone,p)
-                loose[m].testSpawn=true
-                m:SetAttribute("StudioSpawn",true)
-                return reply("Spawned "..pet[2]..".")
+                -- Mutation 0 lays out every mutation in two rows of four.
+                local all=mutation==0
+                local variant=type(mutation)=="number" and C.Mutations[mutation] and mutation or 1
+                for v=all and 2 or variant,all and #C.Mutations or variant do
+                    local i=v-2
+                    local spot=all and V((i%4-1.5)*12,0,-10-i//4*13) or V(0,0,-6)
+                    local pos=root.CFrame:PointToWorldSpace(spot)
+                    local m=spawnAnimal({id,v,sizeId,false,""},V(pos.X,C.floorY(pos.Z),pos.Z),C.zoneAt(pos.Z),p)
+                    loose[m].testSpawn=true
+                    m:SetAttribute("StudioSpawn",true)
+                end
+                return reply("Spawned "..(all and "all mutations of " or variant>1 and C.Mutations[variant][1].." " or "")..pet[2]..".")
             end
         end
         return reply("Unknown species. Check the name.")
     end
 end
-signal.OnServerEvent:Connect(function(p,action,arg,revision)
+signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
     local s=states[p]
     if action=="Studio" then
-        if Run:IsStudio() and s and not s.profile.closing then studioAction(p,s,arg,revision) end
+        if Run:IsStudio() and s and not s.profile.closing then studioAction(p,s,arg,revision,option) end
         return
     end
     if not s or s.profile.closing or clock()-s.lastRequest<.052 then return end

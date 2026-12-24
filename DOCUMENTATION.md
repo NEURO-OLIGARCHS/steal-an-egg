@@ -533,6 +533,7 @@ The luck event reuses regular species and their Index claims. Starfall remains i
 | | Content.Creatures | Species registry |
 | | Content.Calendar | Scheduled events |
 | | Content.Models, Sculpt, Sculptures/* | Model loading, EditableMesh sculpt baking, painted mesh definitions |
+| | Content.MutationFX | Mutation recolor and client effects, reduced in FX Low |
 | | Specimens | Deposit and creature actors, labels, particles, scatter and population |
 | | EggArt | Egg shells, mineral layers, deposit styles and palettes |
 | | RanchStyle | Ranch footprints, placement search and aim, belt contact, ranch visuals by level |

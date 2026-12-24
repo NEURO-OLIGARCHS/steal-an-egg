@@ -974,7 +974,7 @@ end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
 if game:GetService("RunService"):IsStudio() then
     local panel=create("Frame",canvas,{Name="StudioPanel",Visible=false,Active=true,ZIndex=30,
-        AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-16,.5,0),Size=offset(340,294)})
+        AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-16,.5,0),Size=offset(340,398)})
     finish(panel,"39315d")
     local function caption(text,x,y,w,h,tint)
         local t=label(panel,text,0,0,1,1,tint)
@@ -982,14 +982,14 @@ if game:GetService("RunService"):IsStudio() then
         t.Size=offset(w,h)
         return t
     end
-    local function field(name,y,w,placeholder)
+    local function field(name,y,w,placeholder,submit)
         local box=create("TextBox",panel,{Name=name=="Spawn" and "Species" or name,Position=offset(16,y),Size=offset(w,38),
             BackgroundColor3=hex("201c39"),BorderSizePixel=0,Text="",PlaceholderText=placeholder,
             ClearTextOnFocus=false,Font=Enum.Font.GothamMedium,TextSize=16,TextColor3=hex("ffffff"),
             PlaceholderColor3=hex("c8c0db")})
         create("UICorner",box,{CornerRadius=UDim.new(0,8)})
         box.FocusLost:Connect(function(enter)
-            if enter then signal:FireServer("Studio",name,name=="Speed" and tonumber(box.Text) or box.Text) end
+            if enter then submit(box.Text) end
         end)
         return box
     end
@@ -1007,10 +1007,9 @@ if game:GetService("RunService"):IsStudio() then
     caption("Studio  •  F4",16,12,146,26,"ffe576")
     control("×",289,9,35,"cd4875",U.toggleStudio)
     caption("Walk speed",16,49,102,18)
-    local speed=field("Speed",73,124,"Studs/s")
-    control("Apply",151,74,79,"3788de",function()
-        signal:FireServer("Studio","Speed",tonumber(speed.Text))
-    end)
+    local function setSpeed(text) signal:FireServer("Studio","Speed",tonumber(text)) end
+    local speed=field("Speed",73,124,"Studs/s",setSpeed)
+    control("Apply",151,74,79,"3788de",function() setSpeed(speed.Text) end)
     control("Reset",241,74,83,"7661c2",function()
         speed.Text=""
         signal:FireServer("Studio","Speed",false)
@@ -1026,11 +1025,28 @@ if game:GetService("RunService"):IsStudio() then
     updateToggle()
     p:GetAttributeChangedSignal("StudioOneHit"):Connect(updateToggle)
     caption("Pet species",16,174,102,18)
-    local species=field("Spawn",199,204,"e.g. Frosttusk")
-    control("Spawn",231,200,93,"27ae81",function()
-        signal:FireServer("Studio","Spawn",species.Text)
-    end)
-    U.studioStatus=caption("Temporary session • No saves",14,252,312,21,"ffefac")
+    -- Mutation ID for the next spawn. 0 spawns one of each.
+    local mutation=1
+    local function spawnPet(text) signal:FireServer("Studio","Spawn",text,mutation) end
+    local species=field("Spawn",199,204,"e.g. Frosttusk",spawnPet)
+    control("Spawn",231,200,93,"27ae81",function() spawnPet(species.Text) end)
+    caption("Mutation",16,248,102,18)
+    local chips={}
+    local function choose(id)
+        mutation=id
+        for other,text in chips do
+            local on=other==id
+            text.Parent.BackgroundColor3=hex(on and "27ae81" or "201c39")
+            text.TextColor3=hex(other>1 and not on and C.Mutations[other][3] or "ffffff")
+        end
+    end
+    for i=1,#C.Mutations+1 do
+        local id=i<=#C.Mutations and i or 0
+        local name=id==0 and "All" or id==1 and "None" or C.Mutations[id][1]
+        chips[id]=control(name,16+(i-1)%5*62.5,273+(i-1)//5*42,58,"201c39",function() choose(id) end)
+    end
+    choose(1)
+    U.studioStatus=caption("Temporary session • No saves",14,362,312,21,"ffefac")
 end
 -- Unlock card (developer reference): appears bottom right when the next drill or trail becomes affordable.
 -- Purple header with close, portrait, "YOU CAN NOW BUY", name, price, BUY and a draining timer bar.

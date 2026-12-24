@@ -194,6 +194,12 @@ Retired generated R15 petting clip 78875992570919 due to torso movement. Motion 
 
 The five newest biomes use procedural BuildWorld scenery and Library meshes only. No new uploads.
 
+## Mutation sprites
+
+Original art drawn by tools/Mutations/Bake.py, with sources in tools/Mutations/art. Uploaded to the developer account. FlameFire and FlameVoid are 4×4 flipbooks.
+
+Glint 73520285905010, SnowIce 75417119989299, FlakeIce 89027255295106, PetalPink 111453453051854, BlossomPink 136993110243124, GemAqua 122163857247320, Star 132517113169526, StarSun 138581695385337, CoinGold 128270030939665, MoonDusk 99538742093987, Puff 72386418035129, Ring 115026245303253, Sigil 133170132143617, FlameFire 119263203549929, FlameVoid 118476138626509.
+
 ## Generation log
 
 Earlier Mumble, Wispwhisker and Truffle requests hit moderation. Sprig, Seraph, Peachscale, Rivet, Blink and Sunseed did not yield usable models. PetEgg texture export failed. Preserve the four successful Cube models and their portraits.

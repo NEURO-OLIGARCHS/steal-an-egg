@@ -7,6 +7,7 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ReplicatedStorage.Content.Biomes | One configuration per stable biome ID |
 | Content.Creatures, Calendar | Permanent species registry and scheduled events |
 | Content.Models, Sculpt, Sculptures, PetMeshes | Mesh loading, painted sculpts, licensed pet mesh adaptations and lightweight pet joints |
+| Content.MutationFX | Mutation recolor ramps, particles, orbits, ground seals and lights. Models bakes the recolor and calls it. Sprites come from tools/Mutations/Bake.py |
 | ReplicatedStorage.Library | Curated meshes, portraits, mineral models, icons and scenery |
 | ReplicatedStorage.Library.RanchPets | Ready-made pet templates keyed by stable creature asset name. Models.attach uses these before earlier pet art for non-guardians |
 | ReplicatedStorage.Amount, Balance | Decimal arithmetic, progression, encounter timing, luck distribution, prices and content registration |

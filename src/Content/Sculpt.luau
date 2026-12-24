@@ -2,13 +2,13 @@
 local AssetService=game:GetService("AssetService")
 local V,CF,A=Vector3.new,CFrame.new,CFrame.Angles
 local sin,cos,pi=math.sin,math.cos,math.pi
-local function sculpt(paint)
+local function sculpt(paint,recolor)
     local mesh=assert(AssetService:CreateEditableMesh(),"Mesh memory budget exhausted")
     -- Yield between complete rings when a streamed guardian takes several frames.
     local deadline=os.clock()+.002
     local palette={}
     local function colorId(c)
-        if not palette[c] then palette[c]=mesh:AddColor(Color3.fromHex(c),1) end
+        if not palette[c] then palette[c]=mesh:AddColor(Color3.fromHex(recolor and recolor(c) or c),1) end
         return palette[c]
     end
     local function face(a,b,c)

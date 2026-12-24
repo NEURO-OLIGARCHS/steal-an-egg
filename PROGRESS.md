@@ -1,5 +1,13 @@
 # Progress
 
+## Mutation looks — approved
+
+- Reworked the look of all eight mutations in Content.MutationFX: a three-tone body recolor that keeps markings and eyes, original sprite particles, orbiting shards, ribbons and stars, and ground seals. IDs, odds and income are unchanged. Mutated pets no longer use the server highlight, aura or light.
+- Fifteen original sprites from tools/Mutations/Bake.py are uploaded and listed in ASSET_CATALOG.md. ParticleEmitter does not render an EditableImage, so image IDs are required.
+- Studio Play dressed all 103 registered species, each with one rotating mutation, without errors. Checked by eye: all eight looks on Patchpup and Fluffkit, one mutation on each of eight ranch residents, and a carried Frozen Fluffkit. Distance culling worked. FX Low cut total emission from 198 to 70 particles per second and disabled the lights. Eight residents ran at 16.7 ms per frame on the development PC. No live hatch, phone or multiplayer test.
+- The Studio F4 panel spawns a pet with a chosen mutation or all eight. Play verified a single mutation, all eight, no mutation through Enter and the speed field.
+- Review: reviews/Mutations.jpg on the ranch and one close-up per mutation in reviews/Mutations. Approved by the developer as shown, including particle sizes. Removed test fixtures, stopped Play and verified the edited mirrors. No publication.
+
 ## World labels and Volcanic Ascent
 
 - Updated the existing guardian, egg, rarity, luck and biome labels. Guardian warnings follow the projected visual bounds. English phrases use Roblox automatic localization separately from icons and numbers. Volcanic Ascent explicitly recommends 40Qa.
@@ -114,7 +122,7 @@
 
 - Egg update (2026-12-17): geometric luck ×1–×1000 that rises with each biome and drives species, five sizes (Normal–Giant) and eight mutations (Golden, Frozen, Crystal, Infernal, Sakura, Shadow, Rainbow, Celestial). Tiered casino-style counter with flashes, confetti, tier banners and post-break size/mutation banners. Biome-themed voxel eggs on nests with client orbit rings, wisps, glow and nearest-egg outlines. Cursor/tap placement on the lawn, no ranch upgrade animation or gate arch, six ranches. Old size and mutation IDs stay valid; Giant pets now use 2.3 scale and 450% income.
 
-- Studio Play only: F4 toggles walk speed override/reset, one-hit mining and pet spawning by display name or stable key. The server checks IsStudio. Studio profiles and leaderboards remain temporary.
+- Studio Play only: F4 toggles walk speed override/reset, one-hit mining and pet spawning by display name or stable key with a chosen mutation, or all eight at once. The server checks IsStudio. Studio profiles and leaderboards remain temporary.
 
 - All 11 biome rosters now use 39 Creator Store replacements and 27 retained visuals. Display names changed for 25 slots. IDs, ranks, odds, motion profiles and guardian keys are unchanged. See ASSET_CATALOG.md for attribution.
 
