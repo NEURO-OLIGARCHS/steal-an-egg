@@ -74,7 +74,9 @@ def rig(path):
     if "pack=" in text:
         return
     code, rows = encode(text)
-    assert rows and len(rows) == text.count('{id="'), path
+    if not rows:
+        return  # Hand-made modules such as Locust keep their own layout.
+    assert len(rows) == text.count('{id="'), path
     before = path.stat().st_size
     write(path, "", code, rows, path.with_suffix(""))
     return before, path.stat().st_size

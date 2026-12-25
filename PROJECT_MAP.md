@@ -5,7 +5,13 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | Location | Responsibility |
 | --- | --- |
 | ReplicatedStorage.Content.Biomes | One configuration per stable biome ID |
-| Content.Creatures, Calendar | Permanent species registry and scheduled events |
+| Content.Creatures, Calendar | Permanent species registry and the ×50 / ×100 egg schedule |
+| Content.EventClock | One UTC timetable for all events and seasons, shared by server, HUD and plaza board. Seasons switch holiday content off here. Studio: workspace attribute EventOverride "id\|start\|end" forces an event |
+| Content.EggSkins, EventEggs, AnomalyEggs | Looks of special stones by the deposit attribute Special. Geometry from tools/Eggs/Special.py |
+| Content.Achievements | Goals and titles. The row number is saved, so only append |
+| Content.MeshPack | Decodes pet and guardian geometry packed by tools/PackMeshes.py |
+| ReplicatedStorage.EventFX | Local effects of events, meteors and special stones |
+| ReplicatedStorage.FestiveClient, ScheduleBoard, Titles | Snow, train, exhibits, plaza schedule and titles above players |
 | Content.Models, Sculpt, Sculptures, PetMeshes | Mesh loading, painted sculpts, licensed pet mesh adaptations and lightweight pet joints |
 | Content.MutationFX | Mutation recolor ramps, particles, orbits, ground seals and lights. Models bakes the recolor and calls it. Sprites come from tools/Mutations/Bake.py |
 | ReplicatedStorage.Library | Curated meshes, portraits, mineral models, icons and scenery |
@@ -29,15 +35,16 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ReplicatedStorage.LocustVigil | Non-interactive Locust performance opposite Sakura Oni. Motion plays the four Content.Rigs.Locust clips with Rig.pose. Blender, GLB and the standalone viewer are in 3d_models/Locust |
 | ReplicatedStorage.UiKit | Shared UI style: candy surfaces with a bottom lip, navy pills, patterned fields, rarity shimmer, counting numbers |
 | StarterPlayer.StarterPlayerScripts.ExpeditionClient | Input, steering, wall sweeps, targeting, training and local atmosphere |
-| StarterPlayer.StarterPlayerScripts.Tutorial | First-session guide view: intro flyover, step card, one-time tips and affordable-purchase badges. Steps are owned by Ranch tutorial() |
+| StarterPlayer.StarterPlayerScripts.Tutorial | First-session guide view: arrows, highlights and short captions, plus affordable-purchase badges. Steps are owned by Ranch tutorial() |
 | ServerScriptService.Ranch | Authoritative loop, movement validation, fall recovery, rewards, inventory and remote handling |
 | ServerScriptService.HatchRoll, Roaming | Server luck, species, size and mutation rolls and resident paths. RanchStyle.sample shares travel positions with Motion |
 | ServerScriptService.Profiles, Rankings | Profile migration, leases, saves and global scores |
-| ServerScriptService.Guardians, Events | Patrol (biome field patrol: true, "terraces" or "lanes"), pursuit, per-server event eggs, entrance countdown and announcements |
+| ServerScriptService.Guardians, Events | Patrol (biome field patrol: true, "terraces" or "lanes"), pursuit, guarding dropped animals, the ×50 egg and its countdown |
+| ServerScriptService.EventDirector, Showcase | Turns deposits into special stones during events, removes seasonal decor, fills the exhibit beside each ranch |
 | ServerStorage.Treadmills | Themed treadmill skins by tier (see ASSET_CATALOG.md). RanchStyle.apply places one on each pen's invisible Mill/Belt |
-| Workspace.Expedition | Terrain, biome scenery, stalls, Standings, Fossils and Guardians. Pens/<slot> holds Lawn, Mill/Belt, RanchBoard and MillBoard |
+| Workspace.Expedition | Terrain, biome scenery, stalls, Standings, Fossils and Guardians. Pens/<slot> holds Lawn, Mill/Belt, RanchBoard, MillBoard and Showcase. Hub holds Permanent and Christmas, built by src/Festive/Build.luau |
 
-Run `src/BuildWorld.luau` in Edit only to regenerate the Expedition hierarchy after structural world changes. Move any manually placed custom art into the builder first. Run `src/BalanceCheck.luau` in Edit for diagnostics. Neither script ships at runtime.
+Run `src/BuildWorld.luau` in Edit only to regenerate the Expedition hierarchy after structural world changes. Move any manually placed custom art into the builder first. Run `src/BalanceCheck.luau` in Edit for diagnostics. Neither script ships at runtime. `tools/Sync.py` bundles source mirrors and `tools/Sync.luau` imports them in Edit with hash and syntax checks. Edit tools land in ServerStorage.Dev. Delete that folder before saving.
 
 CreaturePipeline/README.md covers the Blender creature pipeline (build, validate, export, install). See CONTENT_GUIDE.md for edits, GAME_DESIGN.md for tuning, ASSET_CATALOG.md for new assets, ASSETS.md for legacy store credits and reviews/ for Studio captures.
 

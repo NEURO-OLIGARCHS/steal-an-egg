@@ -6,8 +6,8 @@ C.Biomes={}
 C.Events=require(Content.Calendar)
 -- Creature size IDs are persistent: name, model scale, income percent, display rank.
 -- Small (1) is legacy and no longer rolled. Rank orders sizes from Normal to Giant.
-C.Sizes={{"Small",.8,90,0},{"Normal",1,100,1},{"Big",1.6,153,2},{"Giant",3.6,414,5},{"Large",2.3,197,3},{"Huge",2.9,270,4},
-    {"Titanic",4.2,414,6},{"Extra Giant",5,414,7}}
+C.Sizes={{"Small",.8,90,0},{"Normal",1,100,1},{"Big",1.6,153,2},{"Giant",2.8,414,5},{"Large",2,197,3},{"Huge",2.4,270,4},
+    {"Titanic",3.2,414,6},{"Extra Giant",3.7,414,7}}
 -- Ranch footprint grows slower than the model so huge pets can tower over the fence.
 function C.footprint(id) return math.min(5,1+(C.Sizes[id or 2][2]-1)*.42) end
 -- Extra pickup reach for big pets: their bodies keep players away from the centre.

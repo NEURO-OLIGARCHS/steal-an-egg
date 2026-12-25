@@ -579,6 +579,7 @@ end
 -- Billboard on two posts. The lower edge clears a player who carries an animal.
 function B.schedule(pm,ch,cf)
     local m=group(pm,"ScheduleBoard")
+    m.ModelStreamingMode=Enum.ModelStreamingMode.Persistent
     local function p(name,size,at,color,flags) return part(m,name,size,cf*at,color,flags) end
     for s=-1,1,2 do
         p("Post",V(1.4,23,1.4),CF(s*9.4,11.5,1.1),"5f3322","d")

@@ -8,6 +8,10 @@ Use the local place via Studio MCP. Existing designs work after checkout without
 4. **One Play session.** Run the same check on Server before mining. It samples 6,000 rolls and 600 site replacements per configured biome. Run `tools/Eggs/Preview.luau` on Client. Limit ids for large batches to avoid loading unrelated meshes. It tests both sizes, motion, damage, hatch shell, FX Low and culling. For gameplay changes also drill, hatch and verify a real respawn. Use biome income checks when tuning rewards.
 5. **Review.** Normal left, Large right. Select with `workspace.EggReview:SetAttribute("Kind",id)`, wait 1.3 seconds, then capture the Client view once per changed design. Keep the viewport fixed. For MCP camera arguments use x = 110 times the zero-based index in the returned sorted IDs, position (x+3,4014,36), target (x,4004.7,0), FOV 29. Extra captures only for debugging or verification. Keep one approval image per design in reviews. Destroy EggReview or stop Play to restore the camera and HUD. Stop Play before saving. Record approval separately from test results.
 
+## Special stones
+
+- `tools/Eggs/Special.py` holds the event stones, the Power Egg and the twelve anomalies. Captions and colors live in Content/EggSkins.luau, keyed by the Special attribute. Import with `python tools/Sync.py OUT.json src/Content/EggSkins.luau --into EventEggs --egg Golden --into AnomalyEggs --egg Anomaly1`.
+
 ## Full-mesh designs
 
 - Biomes 3 and 5 to 11 use `tools/Eggs/Biomes.py` on top of `tools/Eggs/Kit.py`. The whole scene is one mesh export, without Luau rocks. Add `--preview DIR` for a quick render before importing.

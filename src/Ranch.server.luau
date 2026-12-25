@@ -263,7 +263,8 @@ local function home(p,state)
 end
 local function offer(p,state)
     local d=state.profile.data
-    if d.Choices==0 and #d.Animals==0 then return end
+    -- Runes wait for the end of the guide.
+    if d.Tutorial<=steps or d.Choices==0 and #d.Animals==0 then return end
     local required=C.Milestones[d.Choices+1]
     if state.offer or state.carry or not required or d.Rescues<required then return end
     local choices={}
@@ -1064,6 +1065,7 @@ local function update(p,s,dt)
     if zone>(d.Feats.deepest or 0) then
         d.Feats.deepest=zone
         stats(p,s)
+        offer(p,s)
     end
     local on=d.Mill>=1 and not s.carry and Style.beltContact(s.pen.Mill.Belt,root,h)
     if on then train(p,s,dt,h) end
