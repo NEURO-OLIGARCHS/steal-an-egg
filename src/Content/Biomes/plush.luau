@@ -9,6 +9,6 @@ return {
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, species IDs (weights in Balance).
     fossils={
         {7,"Velvet",3,7,"LargeDiamond",{19,50,51,86}},
-        {8,"Button Bloom",4,8,"Large Copper",{20,19,52,53,51,87}},
+        {8,"Button Bloom",4,8,"Large Copper",{20,19,52,53,51,87,50,86}},
     },
 }

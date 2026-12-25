@@ -9,6 +9,6 @@ return {
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, species IDs (weights in Balance), optional hp percent.
     fossils={
         {20,"Circuit",5,16,"LargeDiamond",{34,35,74,76,100}},
-        {21,"Overclock",6,16,"Large Copper",{35,34,75,77,101,76},150},
+        {21,"Overclock",6,16,"Large Copper",{35,34,75,77,101,76,74,100},150},
     },
 }

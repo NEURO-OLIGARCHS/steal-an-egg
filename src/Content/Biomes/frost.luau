@@ -9,6 +9,6 @@ return {
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, species IDs (weights in Balance), optional hp percent.
     fossils={
         {16,"Rimeshard",5,14,"LargeDiamond",{30,31,66,68,96}},
-        {17,"Glacier Heart",6,14,"LargeDiamond",{31,30,67,69,97},150},
+        {17,"Glacier Heart",6,14,"LargeDiamond",{31,30,67,69,97,66,68,96},150},
     },
 }

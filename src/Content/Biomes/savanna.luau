@@ -9,6 +9,6 @@ return {
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, species IDs (weights in Balance), optional hp percent.
     fossils={
         {14,"Dune Bloom",5,13,"Large Copper",{28,29,62,64,94}},
-        {15,"Sun Relic",6,13,"Large Gold",{29,28,63,65,95},150},
+        {15,"Sun Relic",6,13,"Large Gold",{29,28,63,65,95,62,64,94},150},
     },
 }

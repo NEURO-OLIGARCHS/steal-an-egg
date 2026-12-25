@@ -8,7 +8,7 @@ function Style.radius(a)
     local pet=C.Animals[a[1]]
     local rarity=C.petGrade(pet[4])
     local visual=(pet[6] or 0)*(3.2+rarity*.28)
-    return math.max(1.87+rarity*.16,visual)*C.footprint(a[3])*C.PetScale
+    return math.max(1.87+rarity*.16,visual)*C.footprint(a[3],a[1])*C.PetScale
 end
 -- Placement and roaming spacing ignore the size trait (developer request): big pets may overlap their
 -- neighbours instead of finding no room. Style.radius stays the visual footprint.

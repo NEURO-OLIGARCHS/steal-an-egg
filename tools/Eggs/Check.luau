@@ -33,11 +33,11 @@ local function check(C,Egg)
             end
             for ticket=1,100 do
                 local size=C.eggSize(ticket,id)
-                assert(size==(not zone.eggSizes and ticket<=25 and 1 or ticket<=85 and 2 or 3),"Size odds "..id)
+                assert(size==(ticket<=85 and 2 or 3),"Size odds "..id)
                 hp+=tonumber(C.eggHP(id,size))/(100*#zone.nodes)
             end
             assert(tonumber(C.eggHP(id,3))>tonumber(C.eggHP(id,2)),"HP "..id)
-            for size=zone.eggSizes and 2 or 1,3 do
+            for size=2,3 do
                 local pool=assert(C.eggPool(id,size),"Missing pool "..id)
                 local total=0
                 local tier=C.eggTier(id,size)
@@ -67,7 +67,7 @@ local function check(C,Egg)
         end
         for _,m in workspace.Expedition.Fossils:GetChildren() do
             if m:GetAttribute("Zone")==index and not m:GetAttribute("EventEgg") then
-                assert(table.find(zone.nodes,m:GetAttribute("Kind")) and m:GetAttribute("EggSize")>=(zone.eggSizes and 2 or 1),zone.id)
+                assert(table.find(zone.nodes,m:GetAttribute("Kind")) and m:GetAttribute("EggSize")>=2,zone.id)
                 add(m:GetPivot().Position)
             end
         end

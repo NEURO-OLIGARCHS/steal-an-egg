@@ -10,6 +10,7 @@ local petArt=require(content.PetArt)
 local mutations=require(content.MutationFX)
 local readyPets=library.RanchPets
 local unpackMesh=require(content.MeshPack)
+local sculpt=require(content.SculptPack)
 local petCache={}
 local petJoints=setmetatable({},{__mode="k"})
 local idlePetLimit=1
@@ -45,6 +46,11 @@ local function resolvePet(species,module,variant)
     trimPets()
     local ok,message=pcall(function()
         -- An authored mesh replaces any earlier voxel art of the same species.
+        if module and require(module).sculpt then
+            local made=sculpt(module,key~=species and function(code) return mutations.vertex(code,variant) end or nil)
+            entry.height,entry.pivots,entry.parts=made.height,made.pivots,made.parts
+            return
+        end
         local data=module and unpackMesh(module) or petArt.build(species)
         entry.height=data.height
         entry.pivots=data.pivots

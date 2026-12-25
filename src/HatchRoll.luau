@@ -160,8 +160,22 @@ function Roll.eventMutation(rng,luck,prism,special,event)
     end
     return Roll.mutation(rng,luck,prism)
 end
--- special is the stone's Special attribute, event the active server event. Both are optional.
-function Roll.draw(rng,id,prism,eggSize,fixedLuck,special,event)
+-- A species the player hatched just before is swapped for another ordinary one of the same egg.
+-- Only frequent animals of similar or lower income take part, so rare chances and income stay put.
+local function vary(rng,pool,luck,species,recent)
+    local weights=C.PoolWeights[pool]
+    if not recent or not weights or not table.find(recent,species) or weights[species]<4 then return species end
+    local best,rate=highestRarity(pool),tonumber(C.Animals[species][3])
+    local options={}
+    for _,id in pool do
+        if weights[id]>=4 and not table.find(recent,id) and tonumber(C.Animals[id][3])<=rate*1.6 then
+            table.insert(options,{id,weight(pool,id,best,luck)})
+        end
+    end
+    return #options>0 and (pick(rng,options)) or species
+end
+-- recent lists the player's last species. special is the stone's Special attribute, event the active server event. Both are optional.
+function Roll.draw(rng,id,prism,eggSize,fixedLuck,special,event,recent)
     local rock=C.Rocks[id]
     local zone=rock[7] or 1
     local luck=fixedLuck and math.clamp(fixedLuck,1,C.MaxLuck) or Roll.luck(rng,zone)
@@ -169,7 +183,7 @@ function Roll.draw(rng,id,prism,eggSize,fixedLuck,special,event)
     local species,chance
     if special or event then species,chance=exclusive(rng,zone,special,event) end
     if not species then
-        species=Roll.species(rng,pool,luck)
+        species=vary(rng,pool,luck,Roll.species(rng,pool,luck),recent)
         chance=Roll.speciesChance(pool,species,zone)
     end
     local variant=(special or event) and Roll.eventMutation(rng,luck,prism,special,event) or Roll.mutation(rng,luck,prism)

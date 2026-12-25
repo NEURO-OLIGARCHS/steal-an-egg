@@ -3,6 +3,34 @@ local translations=Instance.new("LocalizationTable")
 translations.Name="ExpeditionRussian"
 translations.SourceLocaleId="en-us"
 local ru={
+    -- Animals.
+    Snail="Улитка",Raptor="Раптор",Camel="Верблюд",Hippo="Бегемот",["Pillow Bunny"]="Зайка-подушка",
+    ["Berry Bear"]="Ягодный мишка",["Moon Cat"]="Лунный кот",["Void Dragon"]="Дракон пустоты",["Robo Bee"]="Робопчела",["Robo Rhino"]="Робоносорог",
+    ["Star Buddy"]="Звёздочка",Angel="Ангел",Aardvark="Трубкозуб",Scorpion="Скорпион",["Baby Seal"]="Тюленёнок",
+    Yeti="Йети",["Winged Lion"]="Крылатый лев",["Holy Lion"]="Святой лев",["Robo Cat"]="Робокот",["Volt Lemur"]="Электролемур",
+    ["Lucky Cat"]="Кот удачи",["King Tiger"]="Король-тигр",["Lantern Bat"]="Мышь с фонарём",["Peacock Dog"]="Пёс-павлин",["Demon Knight"]="Рыцарь-демон",
+    Octopus="Осьминог",Raccoon="Енот",["Baby Dragon"]="Дракончик",["Jungle Tiger"]="Тигр джунглей",Chicken="Курочка",
+    Meerkat="Сурикат",Axolotl="Аксолотль",["Winged Hippo"]="Летающий бегемотик",["Cactus Armadillo"]="Кактусный броненосец",["Yarn Lamb"]="Вязаный ягнёнок",
+    ["Button Pig"]="Хрюшка-пуговка",["Patchwork Puppy"]="Лоскутный щенок",["Star Dino"]="Звёздный дино",["Robo Crab"]="Робокраб",["Robo Rex"]="Роборекс",
+    ["Furnace Golem"]="Голем-печка",["Mech Titan"]="Мех-титан",["Sun Deer"]="Солнечный олень",Pegasus="Пегас",["Sky Owl"]="Небесная сова",
+    ["Sky Shark"]="Небесная акула",Giraffe="Жираф",Bull="Бык",["King Gorilla"]="Король горилл",Porcupine="Дикобраз",
+    ["Ice Wolf"]="Ледяной волк",Mammoth="Мамонт",Penguin="Пингвин",["Ice Serpent"]="Ледяной змей",Sphinx="Сфинкс",
+    Crane="Журавль",["Sea Horse"]="Морской конёк",Griffin="Грифон",["Cyber Croc"]="Киберкрокодил",["DJ Frog"]="Лягушка-диджей",
+    ["Cyber Turtle"]="Киберчерепаха",["Cyber Dragon"]="Кибердракон",Anubis="Анубис",["Emerald Parrot"]="Изумрудный попугай",["Golden Pangolin"]="Золотой панголин",
+    ["Obsidian Rex"]="Обсидиановый рекс",Fox="Лисёнок",Sloth="Ленивец",Capybara="Капибара",["Candy Unicorn"]="Конфетный единорог",
+    Koala="Коала",Hamster="Хомяк",["Witch Crow"]="Ворона-ведьма",Spider="Паук",Ladybug="Божья коровка",
+    ["Steam Boar"]="Паровой кабан",Jellyfish="Медузка",Swan="Лебедь",Zebra="Зебра",Ostrich="Страус",
+    Ermine="Горностай",["Polar Bear"]="Белый медведь",["Marble Elephant"]="Мраморный слон",Nautilus="Наутилус",Chameleon="Хамелеон",
+    ["Boxing Kangaroo"]="Кенгуру-боксёр",["Golden Koi"]="Золотой карп",["Crystal Beetle"]="Хрустальный жук",["Gingerbread Bear"]="Пряничный мишка",Snowman="Снеговик",
+    ["Candy Flamingo"]="Карамельный фламинго",["Christmas Hedgehog"]="Ёлочный ёжик",Nutcracker="Щелкунчик",Reindeer="Северный олень",["Gift Monster"]="Подарок-монстр",
+    Krampus="Крампус",["Void Monster"]="Монстр пустоты",["Void Ray"]="Скат пустоты",["Void Mantis"]="Богомол пустоты",["Void Moth"]="Мотылёк пустоты",
+    ["Mini Dino King"]="Мини-дино",["Mini Mushroom King"]="Мини-гриб",["Mini Teddy"]="Мини-плюш",["Mini Shadow"]="Мини-тень",["Mini Clock Bunny"]="Мини-часовик",
+    ["Mini Star Whale"]="Мини-кит",["Mini Scarab"]="Мини-скарабей",["Mini Ice Yeti"]="Мини-йети",["Mini Royal Lion"]="Мини-лев",["Mini Volt Fox"]="Мини-вольт",
+    ["Mini Jade Elephant"]="Мини-слон",["Mini Lava Mammoth"]="Мини-мамонт",["Feathered Serpent"]="Пернатый змей",Genie="Джинн",["Evil Puppet"]="Злая марионетка",
+    ["Grim Reaper"]="Мрачный жнец",["Time Oracle"]="Оракул времени",Seraph="Серафим",["Totem Spirit"]="Дух тотема",["Ice Queen"]="Ледяная королева",
+    Hydra="Гидра",["Neon Samurai"]="Неоновый самурай",["Golden Dragon"]="Золотой дракон",Medusa="Медуза Горгона",["Lava Lizard"]="Лавовый ящер",
+    ["Lava Snake"]="Лавовая змея",["Fire Monkey"]="Огненная обезьянка",["Lava Golem"]="Лавовый голем",["Lava Wolf"]="Лавовый волк",["Fire Horse"]="Огненный конь",
+    Phoenix="Феникс",["Fire Dragon"]="Огненный дракон",
     Gift="Подарок",Index="Атлас",Shop="Магазин",Ranch="Ранчо",["7-Day Rewards"]="Награды за 7 дней",
     Drills="Буры",Trails="Следы",Settings="Настройки",Speed="Скорость",Bounce="Толчок",
     ["Auto drill"]="Автобурение",["Slow mode"]="Медленный бег",Effects="Эффекты",Full="Все",Low="Меньше",On="Вкл.",Off="Выкл.",
@@ -82,39 +110,39 @@ local ru={
     ["Sand Wyrm"]="Песчаный змей",["Sun Lion"]="Солнечный лев",["Ice Puffin"]="Ледяной тупик",
     ["Aurora Wolf"]="Полярный волк",["Frost Drake"]="Морозный дракон",["Emerald Stag"]="Изумрудный олень",
     ["Nova Owl"]="Звёздная сова",["Cloud Sheep"]="Облачная овечка",["Dune Hyena"]="Гиена дюн",["Snow Panda"]="Снежная панда",
-    Dewdrop="Росинка",Emberjaw="Углезуб",Pompom="Помпон",Grumble="Ворчун",Pillowbun="Зайка-подушка",
-    Buttonberry="Ягодка",Moonpurr="Лунный мурлыка",["Void Drake"]="Дракон пустоты",Ticktock="Тик-так",["Servo Rhino"]="Сервоносорог",
-    Wishwing="Крыло желаний",Orione="Орион",Eclipse="Затмение",Sandsnoot="Песконос",Duskstinger="Сумрачное жало",
-    Puffrost="Иней",Yetiny="Крошка-йети",Aureon="Ауреон",Lumane="Светлогрив",Bytebit="Байтик",Voltail="Вольтохвост",
-    Coinpurr="Монетный кот",Crownstripe="Тигр в короне",Wickwing="Огонёк",Veiltail="Вуалехвост",
-    ["Void Warden"]="Страж пустоты",["Brine Hex"]="Морской чародей",["Canopy Mask"]="Лесная маска",
-    Sunscale="Солнцечешуй",Vineclaw="Лианокоготь",Pinecrest="Хвойный хохолок",Bellmeer="Сурикат-колокольчик",
-    Jellyblink="Желейка",Sugarwing="Сахарокрыл",Pricklepop="Колючка",Snowplush="Снежный плюш",
-    Buttonsnout="Пуговкин",Patchpup="Лоскутный щенок",Starstitch="Звёздный стежок",Gaugeclaw="Манокоготь",
-    ["Rivet Rex"]="Железный рекс",Kilnheart="Сердце печи",Pressmaster="Мастер пресса",["Sundial Fawn"]="Солнечный оленёнок",
-    ["Nimbus Runner"]="Облачный бегун",["Cloud Lark"]="Небесный жаворонок",Twinfin="Двуплавник",
-    ["Sandglass Giraffe"]="Песочный жираф",Sunback="Солнцеспин",["Ochre King"]="Король саванны",["Acacia Quill"]="Шип акации",
-    Rimehound="Ледяной пёс",Frosttusk="Морозный бивень",["Glacier Penguin"]="Полярный пингвин",Frostring="Морозное кольцо",
-    ["Atrium Sphinx"]="Сфинкс атриума",["Laurel Crane"]="Лавровый журавль",["Alabaster Hippocamp"]="Алебастровый гиппокамп",
-    ["Atrium Warden"]="Страж атриума",Voltbreaker="Громобой",Pulsefrog="Импульсная лягушка",Hexshell="Шестигранник",
-    ["Spline Drake"]="Цифровой дракон",["Topaz Prince"]="Топазовый принц",Mintcrest="Мятный хохолок",
-    ["Gilded Pangolin"]="Золочёный панголин",["Obsidian Rex"]="Обсидиановый рекс",Fluffkit="Пушистик",Mossloth="Моховой ленивец",
-    Capybo="Капибо",Gigglehorn="Весёлый рожок",Stitchpaw="Лапка",Yarnhamster="Вязаный хомяк",Hexcrow="Ворон-чародей",
-    Gloomweaver="Сумрачный ткач",Cogbug="Жук-шестерёнка",Pistonhog="Поршневой кабан",Cometjelly="Медуза-комета",
-    Haloswan="Сияющий лебедь",Dunestripe="Полосатик дюн",Suncrest="Солнечный гребень",Snowermine="Снежный горностай",Glacibear="Ледяной мишка",
-    Laurelphant="Лавровый слонёнок",["Marble Nautilus"]="Мраморный наутилус",Glitchameleon="Глитч-хамелеон",Neonroo="Неоновый кенгуру",
-    ["Coin Koi"]="Монетный карп",Gemhorn="Самоцветный рог",
-    Cindernewt="Пепельный тритон",Magmole="Магмокрот",Ashcobra="Пепельная кобра",Slagback="Шлакоспин",
-    Basaltitan="Базальтовый титан",Cerbrand="Цербранд",Solphoenix="Солнечный феникс",Vulkaiju="Вулкайдзю",
-    Gingersnap="Имбирный пряник",Snowbert="Снегоберт",Candymingo="Карамельный фламинго",Firhog="Ёлочный ёж",
-    Nutcrackle="Щелкунчик",Jinglehorn="Бубенцовый олень",Giftmimic="Подарок-мимик",Krampling="Крампусёнок",
-    Voidmaw="Пасть пустоты",Riftray="Скат разлома",Nullmantis="Богомол бездны",Eclipsara="Эклипсара",
-    ["Little Crownfang"]="Малыш Короноклык",["Little Morel"]="Малыш Сморчок",["Little Marshmallow"]="Малыш Зефир",
-    ["Little Locust"]="Малыш Саранча",["Little Longspring"]="Малыш Пружинник",["Little Solstice"]="Малыш Солнцестой",
-    ["Little Sunshell"]="Малыш Солнцепанцирь",["Little Frostmaw"]="Малыш Морозопасть",["Little Regent"]="Малыш Регент",
-    ["Little Overcharge"]="Малыш Перегруз",["Little Jade Colossus"]="Малыш Нефритовый колосс",["Little Pyrotusk"]="Малыш Огнебивень",
-    Quetzara="Кетцара",Djinnara="Джиннара",Marionyx="Марионикс",Gravelord="Владыка могил",Omnigear="Омнигир",Astraphim="Астрафим",
-    Totemaw="Тотемная пасть",Glacielle="Гласиэль",Hydralis="Гидралис",["Neon Shogun"]="Неоновый сёгун",Aurumlong="Золотой лун",Medusa="Медуза Горгона",
+    
+    
+    Eclipse="Затмение",
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     -- Winter update: tiers, mutations and events.
     Astral="Астральный",Event="Событие",Guardian="Страж",Void="Пустотный",Christmas="Новогодний",
     ["Golden Rush"]="Золотая лихорадка",["Titan Invasion"]="Вторжение титанов",["Mutation Storm"]="Шторм мутаций",

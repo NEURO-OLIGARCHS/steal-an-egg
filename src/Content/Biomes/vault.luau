@@ -9,6 +9,6 @@ return {
     -- Stable fossil ID, title, rarity, economy rank, mineral mesh, species IDs (weights in Balance), optional hp percent.
     fossils={
         {22,"Coin Hoard",5,17,"Large Gold",{36,37,78,79,102}},
-        {23,"Jade Idol",6,17,"Large Gold",{37,36,80,81,103,79},150},
+        {23,"Jade Idol",6,17,"Large Gold",{37,36,80,81,103,79,78,102},150},
     },
 }

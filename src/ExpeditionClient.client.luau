@@ -365,7 +365,7 @@ local function nearest(folder,pos,limit)
         if (m:GetAttribute("OwnerId") or p.UserId)~=p.UserId then continue end
         -- Hatchlings measure on the ground and subtract their size reach (big pets pivot high up).
         local d=(m:GetPivot().Position-pos).Magnitude
-        if folder==W.Hatchlings then d=((m:GetPivot().Position-pos)*V(1,0,1)).Magnitude-C.reach(m:GetAttribute("SizeId")) end
+        if folder==W.Hatchlings then d=((m:GetPivot().Position-pos)*V(1,0,1)).Magnitude-C.reach(m:GetAttribute("SizeId"),m:GetAttribute("Animal")) end
         if d<limit then result=m limit=d end
     end
     return result

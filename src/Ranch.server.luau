@@ -160,8 +160,7 @@ local function appearance(state)
 end
 local function animal(a,pos,height,loosePet)
     local spec=C.Animals[a[1]]
-    local size=C.Sizes[a[3] or 2]
-    height*=size[2]
+    height*=C.scale(a[3],a[1])
     local m=S.creature(spec[1],pos,height)
     m:SetAttribute("SizeId",a[3] or 2)
     local tint=C.Colors[spec[4]]
@@ -502,16 +501,18 @@ local function mine(p,s,root,m)
     local special=m:GetAttribute("Special")
     m:Destroy()
     if d.Tutorial<=1 then s.tut.cracked=true tutorial(p,s) end
-    local a,luck=Roll.draw(random,id,d.Runes[6],eggSize,fixedLuck,special,director.id)
+    local a,luck=Roll.draw(random,id,d.Runes[6],eggSize,fixedLuck,special,director.id,s.recent)
+    s.recent={a[1],s.recent and s.recent[1]}
     local duration,power,tint=C.reveal(a,luck)
     local spots,twin={pos},nil
     local second
     if special=="meteor" then
         -- A second, fully independent animal. Its luck is rolled anew as well.
         local otherLuck
-        second,otherLuck=Roll.draw(random,id,d.Runes[6],eggSize,nil,special,director.id)
+        second,otherLuck=Roll.draw(random,id,d.Runes[6],eggSize,nil,special,director.id,s.recent)
+        s.recent={second[1],a[1]}
         duration=math.max(duration,(C.reveal(second,otherLuck)))
-        local function half(b) return (3.4+C.petGrade(C.Animals[b[1]][4])*.34)*C.PetScale*C.Sizes[b[3]][2]*.55 end
+        local function half(b) return (3.4+C.petGrade(C.Animals[b[1]][4])*.34)*C.PetScale*C.scale(b[3],b[1])*.55 end
         local gap=half(a)+half(second)+1.5
         local middle=math.clamp(pos.X,gap/2-66,66-gap/2)
         spots={V(middle-gap/2,pos.Y,pos.Z),V(middle+gap/2,pos.Y,pos.Z)}
@@ -551,7 +552,7 @@ local function pick(p,s,root,m)
     local info=loose[m]
     if not info or s.carry or s.selected>0 or clock()>=info.untilTime then return end
     -- Horizontal distance plus size reach, so towering pets can be picked up from their edge.
-    if ((root.Position-info.pos)*V(1,0,1)).Magnitude>10+C.reach(info.animal[3]) then return end
+    if ((root.Position-info.pos)*V(1,0,1)).Magnitude>10+C.reach(info.animal[3],info.animal[1]) then return end
     if root.Position.Z>=0 and not info.testSpawn then return end
     if info.owner and info.owner~=p and clock()<info.release then return end
     if info.private and info.private~=p then return end

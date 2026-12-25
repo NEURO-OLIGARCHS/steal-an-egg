@@ -1530,7 +1530,7 @@ local function actor(player,root,h)
         return
     end
     local sizeId=player:GetAttribute("CarrySize") or 2
-    local height=2.85*C.carryScale(sizeId)
+    local height=2.85*C.carryScale(sizeId,id)
     if id then
         model:ScaleTo(height/model:GetExtentsSize().Y)
         for _,part in model:GetDescendants() do

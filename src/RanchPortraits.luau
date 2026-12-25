@@ -96,6 +96,8 @@ function Portraits:destroy()
 end
 function Portraits:attach(parent,key,variant,fallback)
     local mesh=R.Content.PetMeshes:FindFirstChild(key)
+    -- Textured sculpts have no flat triangles to project. Their cards use the real model.
+    if mesh and require(mesh).sculpt then return fallback() end
     if not mesh and (R.Library.RanchPets:FindFirstChild(key) or not art.has(key)) then
         return fallback()
     end
