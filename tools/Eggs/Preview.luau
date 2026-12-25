@@ -7,7 +7,7 @@ local run=game.RunService
 local camera=workspace.CurrentCamera
 local ids={} -- Limit large batches here, e.g. {4,6}. Empty selects all.
 if #ids==0 then
-    for id in designs do table.insert(ids,id) end
+    for id in designs do if type(id)=="number" then table.insert(ids,id) end end
 end
 table.sort(ids)
 local old=workspace:FindFirstChild("EggReview")

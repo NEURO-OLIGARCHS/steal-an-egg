@@ -24,6 +24,8 @@ Egg.designs={
     [22]={module="BiomeEggs",name="Hoard",bob=true,particles="gold",hue="ffc43a",gleam="fffbd0"},
     [23]={module="BiomeEggs",name="Idol",bob=true,spark={"d0ffe0","2ff09a"},hue="2fe08a",gleam="ffe9a0"},
 }
+-- Special stones use text keys, so they never collide with deposit IDs.
+for key,skin in require(R.Content.EggSkins) do Egg.designs[key]=skin end
 
 -- tools/Eggs/Kit.py packs vertices and indices as printable base-91 text.
 local function unpack91(info,step)

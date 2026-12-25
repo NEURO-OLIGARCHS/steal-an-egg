@@ -1685,38 +1685,8 @@ for row=0,1 do
         require(R.RanchStyle).apply(pen,1,1)
     end
 end
-for _,side in {-1,1} do
-    local x=side*48
-    local tint=side==-1 and "ff691f" or "198aff"
-    local bright=side==-1 and "ffcf2a" or "39eaff"
-    local booth=place(world,"Stall",V(x,0,17),9,side==-1 and 90 or -90)
-    for _,v in booth:GetChildren() do
-        if v.Color.R>.9 and v.Color.G>.85 then v.Color=hex("bb814b") end
-    end
-    for j=-6,6 do
-        local z=17+j*1.35
-        local col=j%2==0 and tint or "fff5da"
-        block(booth,"Canvas",V(14,.46,1.35),CF(x,9.3,z)*rot(0,0,.115*side),col,"Stud")
-        block(booth,"Fringe",V(.52,1.14,1.31),CF(x-side*6.79,8.07,z),col)
-    end
-    for _,sx in {-1,1} do
-        for _,sz in {-1,1} do
-            block(booth,"Timber",V(.58,9.3,.58),CF(x+sx*4.9,4.49,17+sz*6.6),"713722","Stud")
-        end
-    end
-    block(booth,"Counter",V(3,.55,14.4),CF(x-side*4.4,3.8,17),"995027","Stud")
-    block(booth,"Wall",V(10,6,14),CF(x,3,17),"542a28",nil,true).Transparency=1
-    ring(world,V(x-side*9,.11,17),5.8,bright).Name=side==-1 and "ShopPad" or "TrailPad"
-    sign(world,side==-1 and "ShopTitle" or "TrailTitle",V(x-side*3,13,17),side==-1 and "Drill Shop" or "Trail Shop",bright,22,82)
-end
-for _,side in {-1,1} do
-    for j=1,3 do
-        local x=side*(8+j*4)
-        block(ground,"Paver",V(3.2,.09,.75),CF(x,.05,30),"ccbee0","Stud")
-    end
-    cluster(1,94*side,.06,9)
-    tree(1,94*side,0,8,14)
-end
+-- Shops, avenues, season decor, schedule board and ranch stands come from Festive/Build.luau.
+-- Import it as ServerStorage.Dev.Build first (python tools/Sync.py OUT.json src/Festive/Build.luau).
 local hall=Instance.new("Model")
 hall.Name="Standings"
 hall.ModelStreamingMode=Enum.ModelStreamingMode.Persistent
@@ -1754,6 +1724,7 @@ spawnPoint.CFrame=CF(0,.15,24)
 spawnPoint.Size=V(5,.25,5)
 local old=workspace:FindFirstChild("Expedition")
 require(R.Specimens).populate(world)
+require(game.ServerStorage.Dev.Build:Clone())(world)
 world.Parent=workspace
 if old and old~=world then old:Destroy() end
 local base=workspace:FindFirstChild("Baseplate")

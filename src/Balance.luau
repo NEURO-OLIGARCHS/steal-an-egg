@@ -314,7 +314,9 @@ C.Sounds={impact=9119319842,tap=9120917813,air=9113070119,wood=85627339784091,pl
     pop=9120917813,coin=85627339784091,
     -- Hatch casino layer (Pro Sound Effects / APM, Roblox licensed library).
     slotTick=9119220620,slotRun=9119222953,slotJackpot=9119220836,win=1846251193,riser=1837834264,
-    crack2=9113959332,coinRain=9119218533,swoosh=9119467870}
+    crack2=9113959332,coinRain=9119218533,swoosh=9119467870,
+    -- Events (Pro Sound Effects / APM).
+    boom=9120017068,rumble=9113221411,bells=9114826043,voidDrop=9048837163}
 C.Runes = {
     {"Bedrock","Power",2,"+30% damage • Echo every 4th hit",30,3},
     {"Overdrive","Energy",3,"+20% drill rate",22,3},

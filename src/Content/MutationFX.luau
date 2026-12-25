@@ -8,6 +8,7 @@ local FX={reduced=false}
 
 -- shade: body ramp from shadow through the main tone to the highlight. The original
 -- brightness picks the spot, so markings survive while the pet reads as one color.
+-- ramp: optional stops {brightness,color} for looks that need separate color blocks.
 local looks={
     [2]={shade={"8a3c00","ffa000","ffe56a"},neon="fff2a0",material="SmoothPlastic",reflect=.06,light="ffc83a"},
     [3]={shade={"0a5fa0","22cdf0","c8f8ff"},neon="b8fbff",material="Glass",transparency=.16,reflect=.08,light="54faff"},
@@ -17,17 +18,31 @@ local looks={
     [7]={shade={"220b09","a3210c","ffa42e"},neon="ffd34a",material="SmoothPlastic",light="ff7a22",flicker=true},
     [8]={shade={"07040f","2a1550","8a55ee"},neon="d59bff",material="SmoothPlastic",light="9a4dff"},
     [9]={shade={"3a34c4","9a92ff","ffedb0"},neon="fff3a0",material="SmoothPlastic",reflect=.06,light="fff0a0"},
+    -- Void: nearly black violet. Only the lightest parts catch the cyan rim.
+    [10]={shade={"030108","1b0a3c","7af2ff"},ramp={{0,"030108"},{.42,"12062a"},{.8,"2b1062"},{.92,"4c2ab4"},{1,"7af2ff"}},
+        neon="7af2ff",material="SmoothPlastic",reflect=.1,light="6f4dff"},
+    -- Christmas: evergreen shadows, red coat, snow on top. Narrow steps keep green and red from mixing into brown.
+    [11]={shade={"0a4a2b","e02634","ffffff"},ramp={{0,"062f1d"},{.36,"0f6b3a"},{.48,"168a47"},{.55,"b01526"},{.85,"ee2c3d"},{.92,"fff0ec"},{1,"ffffff"}},
+        neon="ffe08a",material="SmoothPlastic",reflect=.04,light="ffbe66"},
 }
 FX.looks=looks
 for _,look in looks do
     for i,c in look.shade do look.shade[i]=hex(c) end
+    for _,stop in look.ramp or {} do stop[2]=hex(stop[2]) end
     look.neon=hex(look.neon)
     look.light=hex(look.light)
     look.material=Enum.Material[look.material]
 end
 function FX.color(c,variant)
-    local s=looks[variant].shade
+    local s,ramp=looks[variant].shade,looks[variant].ramp
     local t=(c.R*.3+c.G*.59+c.B*.11)^.7
+    if ramp then
+        for i=2,#ramp do
+            local a,b=ramp[i-1],ramp[i]
+            if t<=b[1] then return a[2]:Lerp(b[2],math.clamp((t-a[1])/(b[1]-a[1]),0,1)) end
+        end
+        return ramp[#ramp][2]
+    end
     -- Most fur is light. Hold the main tone long and keep the highlight for near-white parts.
     return t<.55 and s[1]:Lerp(s[2],t/.55) or s[2]:Lerp(s[3],((t-.55)/.45)^1.8)
 end
@@ -46,10 +61,14 @@ local art={
     BlossomPink=136993110243124,GemAqua=122163857247320,Star=132517113169526,StarSun=138581695385337,
     CoinGold=128270030939665,MoonDusk=99538742093987,Puff=72386418035129,Ring=115026245303253,
     Sigil=133170132143617,FlameFire=119263203549929,FlameVoid=118476138626509,
+    -- Built-in soft disc for light behind the body.
+    Glow="rbxasset://textures/particles/explosion01_implosion_main.dds",
 }
 
 ------------------------------------------------------------------ layers
--- on: field (body box), foot (ground), ring (flat, locked) or top.
+-- on: field (body box), foot (ground), ring (flat, locked), top, halo (flat, over the head),
+-- core (body center) or well (sphere around the body, for inward rows).
+-- still keeps one camera-facing sprite in place.
 -- size, speed and accel are fractions of the pet's average width; rate is per second.
 local white="ffffff"
 local layers={
@@ -102,13 +121,30 @@ local layers={
         {on="ring",art="Sigil",size=1.05,color="ffd65c",spin=-20,fade=.05},
         {on="halo",art="Ring",size=.42,color="ffc928",spin=0,fade=0},
     },
+    [10]={
+        {on="core",art="Glow",still=true,size=1.3,color="1fc4ff",glow=1,fade=.42,behind=.8,spin=0},
+        {on="well",art="Glint",rate=13,life={.75,1.05},size=.075,inward=true,speed={.8,.95},color="86f4ff",glow=1},
+        {on="well",art="Glint",rate=8,life={.8,1.1},size=.1,inward=true,speed={.75,.9},color="a56bff",glow=1},
+        {on="field",art="FlameVoid",rate=11,life={.65,1},size=.34,speed={.35,.7},behind=.55,glow=.1,lean=9},
+        {on="foot",art="Puff",color="150830",rate=5,life={1.2,1.9},size=.27,speed={.05,.16},spread=60,fade=.35,spin=35},
+        {on="ring",art="Ring",size=1.04,color="5ff0ff",spin=30,fade=.05},
+        {on="ring",art="Ring",size=.84,color="7d3cff",spin=-45,fade=.3},
+    },
+    [11]={
+        {on="top",art="FlakeIce",rate=7,life={1.8,2.6},size=.11,speed={.1,.3},spread=80,gravity=-.26,wind=.08,spin=90},
+        {on="field",art="SnowIce",rate=3,life={1.2,2},size=.17,pulse=true,speed={.05,.2},spread=70,gravity=-.12,spin=55,front=.5},
+        {on="field",art="Glint",rate=5,life={.4,.8},size=.2,pulse=true,front=.5,color="ffe9a8",glow=1,spin=40},
+        {on="foot",art="Puff",rate=4,life={1.4,2.2},size=.24,speed={.05,.15},spread=60,color="ffffff",fade=.6,behind=.2},
+        {on="halo",art="StarSun",still=true,size=.19,spin=0},
+    },
 }
 local key,curve,colorKey=NumberSequenceKeypoint.new,NumberSequence.new,ColorSequenceKeypoint.new
 local function emitter(host,row,s,depth)
-    local flat=row.on=="ring" or row.on=="halo"
+    local flat=row.still or row.on=="ring" or row.on=="halo"
     local e=Instance.new("ParticleEmitter")
     e.Name=row.art
-    e.Texture="rbxassetid://"..art[row.art]
+    local source=art[row.art]
+    e.Texture=type(source)=="number" and "rbxassetid://"..source or source
     e.Color=ColorSequence.new(hex(row.color or white))
     e.LightInfluence=0
     e.LightEmission=row.glow or 0
@@ -119,7 +155,11 @@ local function emitter(host,row,s,depth)
         -- Overlapping long lives keep one seal steadily visible while it turns.
         e.Shape=Enum.ParticleEmitterShape.Box
         e.EmissionDirection=Enum.NormalId.Top
-        e.Orientation=Enum.ParticleOrientation.VelocityPerpendicular
+        if row.still then
+            e.ZOffset=(row.front or -(row.behind or 0))*depth
+        else
+            e.Orientation=Enum.ParticleOrientation.VelocityPerpendicular
+        end
         e.LockedToPart=true
         e.Speed=NumberRange.new(.01)
         e.Lifetime=NumberRange.new(3)
@@ -139,6 +179,18 @@ local function emitter(host,row,s,depth)
     e.EmissionDirection=Enum.NormalId.Top
     e.Acceleration=V((row.wind or 0)*s,(row.gravity or 0)*s,(row.wind or 0)*s*.4)
     e.ZOffset=(row.front or -(row.behind or 0))*depth
+    if row.inward then
+        -- Motes start on the sphere and fall into the body, growing as they come closer.
+        e.Shape=Enum.ParticleEmitterShape.Sphere
+        e.ShapeStyle=Enum.ParticleEmitterShapeStyle.Surface
+        e.ShapeInOut=Enum.ParticleEmitterShapeInOut.Inward
+        e.SpreadAngle=Vector2.new(4,4)
+        e.Size=curve({key(0,0),key(.7,size,size*.25),key(1,size*.3)})
+        e.Transparency=curve({key(0,1),key(.3,fade),key(1,fade)})
+        e.Rotation=NumberRange.new(-12,12)
+        e.Parent=host
+        return e
+    end
     if row.lean then
         e.FlipbookLayout=Enum.ParticleFlipbookLayout.Grid4x4
         e.FlipbookMode=Enum.ParticleFlipbookMode.OneShot
@@ -268,7 +320,9 @@ function FX.dress(m)
         if name=="foot" then sz,at=V(size.X*1.15,.1,size.Z*1.15),center-V(0,size.Y*.34,0)
         elseif name=="ring" then sz,at=V(.05,.05,.05),center-V(0,size.Y*.5-.12,0)
         elseif name=="halo" then sz,at=V(.05,.05,.05),center+V(0,size.Y*.5+s*.14,0)
-        elseif name=="top" then sz,at=V(size.X*1.1,.1,size.Z*1.1),center+V(0,size.Y*.5,0) end
+        elseif name=="top" then sz,at=V(size.X*1.1,.1,size.Z*1.1),center+V(0,size.Y*.5,0)
+        elseif name=="core" then sz=V(.05,.05,.05)
+        elseif name=="well" then sz=V(1,1,1)*s*1.9 end
         local p=orb(root,name,sz)
         p.CFrame=frame*CF(at)
         hosts[name]=p
@@ -278,7 +332,7 @@ function FX.dress(m)
         base=m:GetScale(),center=center,size=size,s=s}
     -- Seals follow the larger footprint so the ring always clears the paws.
     local reach=math.min(math.max(size.X,size.Z)*.72,s*.95)
-    for _,row in layers[variant] do
+    for _,row in layers[variant] or {} do
         local e=emitter(host(row.on),row,row.on=="ring" and reach or s,math.min(size.X,size.Z))
         table.insert(entry.emitters,{e=e,rate=e.Rate,flat=e:GetAttribute("Flat")})
     end
@@ -315,23 +369,52 @@ function FX.dress(m)
             table.insert(entry.orbits,{p=p,trail=trail,a=i*math.pi*2/(variant==5 and 2 or 3)})
         end
     end
+    if variant==11 then
+        -- Warm bulbs on a dark wire wind around the body from the paws to the head.
+        local warm={hex("ffd257"),hex("ff7038"),hex("ffeab4"),hex("ff4a43")}
+        local last
+        for i=1,7 do
+            local p=orb(root,"Bulb",V(1,1,1)*s*.105)
+            p.Shape=Enum.PartType.Ball
+            p.Material=Enum.Material.Neon
+            p.Color=warm[i%4+1]
+            p.Transparency=0
+            local knot=Instance.new("Attachment",p)
+            if last then
+                local wire=Instance.new("Beam")
+                wire.Attachment0=last
+                wire.Attachment1=knot
+                wire.Width0=s*.028
+                wire.Width1=s*.028
+                wire.Segments=1
+                wire.FaceCamera=true
+                wire.Color=ColorSequence.new(hex("0c4a2a"))
+                wire.LightInfluence=1
+                wire.Parent=p
+            end
+            last=knot
+            table.insert(entry.orbits,{p=p,a=(i-1)/6,bulb=i,color=p.Color})
+        end
+    end
     root.Parent=m
     active[m]=entry
-    if variant==3 then
+    if variant==3 or variant==10 then
         task.spawn(function()
             local source=gem()
             if not source or active[m]~=entry or not root.Parent then return end
-            for i=1,5 do
+            local void=variant==10
+            local count=void and 4 or 5
+            for i=1,count do
                 local p=source:Clone()
                 p.Name="Shard"
                 p.Anchored=true
                 p.CastShadow=false
                 p.Material=Enum.Material.Neon
-                p.Color=hex(i%2==0 and "7fefff" or "d4fbff")
+                p.Color=hex(void and (i%2==0 and "62ecff" or "6a2cff") or i%2==0 and "7fefff" or "d4fbff")
                 p.Transparency=.12
                 p.Size*=s*(i%2==0 and .13 or .19)*m:GetScale()/entry.base
                 p.Parent=root
-                table.insert(entry.orbits,{p=p,a=i*math.pi*2/5,shard=true})
+                table.insert(entry.orbits,{p=p,a=i*math.pi*2/count,shard=true})
             end
         end)
     end
@@ -375,6 +458,15 @@ run.RenderStepped:Connect(function()
             if row.shard then
                 local a=row.a+t*.8
                 row.p.CFrame=center*CF(math.cos(a)*r.X,math.sin(a*2+row.a)*r.Y*.3,math.sin(a)*r.Z)*A(.25,t*1.4+row.a,.3)
+            elseif row.bulb then
+                local a=row.a*8.4+t*.45
+                row.p.CFrame=center*CF(math.cos(a)*r.X*.98,(row.a-.5)*r.Y*1.55,math.sin(a)*r.Z*.98)
+                -- Each bulb blinks on its own beat. Write the color only when it flips.
+                local lit=math.floor(t*1.7+row.bulb*1.31)%3~=0
+                if lit~=row.lit then
+                    row.lit=lit
+                    row.p.Color=lit and row.color or row.color:Lerp(Color3.new(.22,.05,.03),.62)
+                end
             elseif entry.variant==5 then
                 -- Two ribbons wind up and down around the body in a double helix.
                 local a=row.a+t*2.7

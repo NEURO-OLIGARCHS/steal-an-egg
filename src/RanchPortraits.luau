@@ -95,7 +95,8 @@ function Portraits:destroy()
     table.clear(self.images)
 end
 function Portraits:attach(parent,key,variant,fallback)
-    if R.Library.RanchPets:FindFirstChild(key) or not (art.has(key) or R.Content.PetMeshes:FindFirstChild(key)) then
+    local mesh=R.Content.PetMeshes:FindFirstChild(key)
+    if not mesh and (R.Library.RanchPets:FindFirstChild(key) or not art.has(key)) then
         return fallback()
     end
     local label=Instance.new("ImageLabel")
@@ -110,7 +111,7 @@ function Portraits:attach(parent,key,variant,fallback)
         if not label.Parent then return end
         local img=self.images[id]
         if not img then
-            local data=art.has(key) and art.build(key) or require(R.Content.PetMeshes[key])
+            local data=mesh and require(mesh) or art.build(key)
             img=draw(data,variant)
             if self.closed then
                 if img then img:Destroy() end

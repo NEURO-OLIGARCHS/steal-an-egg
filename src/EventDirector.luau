@@ -57,7 +57,16 @@ return function(world,signal,changed)
         end
         table.clear(zones)
     end
+    -- Seasonal decor leaves the world when its season is off. Players keep everything they earned.
+    local hub=world:FindFirstChild("Hub")
+    local decor=hub and hub:FindFirstChild("Christmas")
+    local function season(now)
+        if not decor then return end
+        local parent=Clock.season("christmas",now) and hub or game.ServerStorage
+        if decor.Parent~=parent then decor.Parent=parent end
+    end
     function D.step(now)
+        season(now)
         local event=Clock.active(now)
         local key=event and event.id..event.starts
         if key~=(current and current.id..current.starts) then

@@ -92,7 +92,7 @@ local function check(C,Egg)
         row.large=large
         row.minGap=gap
     end
-    for id in Egg.designs do assert(checked[id],"Inactive design "..id) end
+    for id in Egg.designs do assert(type(id)=="string" or checked[id],"Inactive design "..id) end
     return game.HttpService:JSONEncode(report)
 end
 if running then return check(require(R.Balance),require(R.Content.EggVisuals)) end
