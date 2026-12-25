@@ -22,10 +22,10 @@ def build(b):
     k = Sculpt(b)
     gown(k)
     bodice(k)
-    arms(k)
+    k.section("Crest", arms)
     head(k)
-    collar(k)
-    staff(k)
+    k.section("Crest", collar)
+    k.section("Crest", staff)
 
 
 def gown(k):

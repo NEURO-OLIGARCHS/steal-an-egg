@@ -21,8 +21,8 @@ PALETTE = {
     "glow_eye": "ffc93c", "glow_ember": "ff6a21", "glow_core": "ffd27a",
 }
 
-SKULL = (0, -.12, 8.62)
-PIVOTS = {"Wing_L": P(.35, -.12, 8.75), "Wing_R": P(-.35, -.12, 8.75)}
+DROP = -.16
+PIVOTS = {"Wing_L": P(.35, -.12, 8.75 + DROP), "Wing_R": P(-.35, -.12, 8.75 + DROP)}
 
 FACE = Face((0, .02, 8.12), .84, .80, .82, 1.06, nose=.17, socket=.09, cheek=.045, eye=(.44, .05), nose_y=(.16, -.3), nose_w=.105,
             muzzle=.06, chin=.07, brow=.045,
@@ -41,8 +41,8 @@ def tail_path():
         t = i / 10
         a = (128 + 345 * t) * pi / 180
         r = mix(2.05, 2.72, min(1, t * 3)) + .42 * max(0, t - .7) / .3
-        pts.append((r * cos(a), r * sin(a) * .95, mix(.95, .40, min(1, t * 1.6)), mix(.82, .38, t)))
-    pts += [(-2.35, 2.62, .34, .31), (-3.0, 2.35, .42, .25), (-3.38, 2.35, .85, .19), (-3.42, 2.55, 1.4, .13), (-3.2, 2.7, 1.85, .09)]
+        pts.append((r * cos(a), r * sin(a) * .95, mix(1.0, .50, min(1, t * 1.6)), mix(.82, .38, t)))
+    pts += [(-2.35, 2.62, .42, .31), (-3.0, 2.35, .46, .25), (-3.38, 2.35, .85, .19), (-3.42, 2.55, 1.4, .13), (-3.2, 2.7, 1.85, .09)]
     return pts
 
 
@@ -52,8 +52,12 @@ def build(b):
     dress(k)
     torso(k)
     arms(k)
+    # Head and locks are authored on a longer neck and settle down together.
+    start = k.mark()
     head(k)
     hair(k)
+    for bone, first in (("Body", start), ("Wing_L", 0), ("Wing_R", 0)):
+        k.shift(first, (0, 0, DROP), bone)
     ruins(k)
 
 
@@ -269,6 +273,6 @@ def ruins(k):
     k.horn("Body", (2.9, 2.2, 1.1), (2.98, 2.24, 1.42), .5, "stone", .2, 5)
     n = V((-.25, .75, .62))
     c = V((-.95, 3.45, .50))
-    k.lathe("Body", c, ((-.05, .62), (.05, .62, "stone_dark"), (.09, .52, "stone_lit"), (.07, .42, "stone_dark"), (.16, .30, "stone_lit"), (.24, .08, "stone")), "stone", 12, axis=n)
+    k.lathe("Body", c, ((-.05, .62), (.05, .62, "stone_dark"), (.09, .52, "stone_lit"), (.07, .42, "stone_dark"), (.16, .30, "stone_lit"), (.24, .08, "stone")), "stone", 10, axis=n)
     for x, f, z, s in ((3.35, 1.25, .14, .26), (-.1, 3.62, .08, .16), (1.95, 3.0, .12, .22)):
         k.ball("Body", (x, f, z), (s, s * .8, s * .7), "stone_dark" if s < .2 else "stone", n=5, k=3)

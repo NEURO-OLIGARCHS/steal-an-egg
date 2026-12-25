@@ -80,6 +80,19 @@ def place(origin, axis, up=UP, scale=1.0):
 
 class Sculpt(Shapes):
     # ---------- low level ----------
+    def section(self, name, part):
+        """Run part(self) with its Body geometry in a second static section. It keeps one mesh module under the size
+        limit; a section without a pivot never moves, exactly like Body."""
+        plain = self.b._bmesh
+        self.b._bmesh = lambda bone: plain(name if bone == "Body" else bone)
+        self.alias = name
+        part(self)
+        self.b._bmesh = plain
+        self.alias = None
+
+    def mesh(self, bone, *rest, **options):
+        super().mesh(getattr(self, "alias", None) or bone if bone == "Body" else bone, *rest, **options)
+
     def shell(self, bone, verts, faces, slots, out, pair=False, jitter=.03):
         """Open or closed mesh. out is a point the faces turn away from, or a function centre -> direction."""
         pts = [V(v) for v in verts]
@@ -104,6 +117,15 @@ class Sculpt(Shapes):
                 f = bm.faces.new([made[i] for i in (face if sx > 0 else reversed(face))])
                 f.material_index = b.slots.index(slot)
                 f[layer] = jit
+
+    def mark(self, bone="Body"):
+        return len(self.b._bmesh(bone).verts)
+
+    def shift(self, start, move, bone="Body"):
+        """Translate everything added to a bone since mark()."""
+        d = P(*move)
+        for v in list(self.b._bmesh(bone).verts)[start:]:
+            v.co += d
 
     # ---------- wrappers in the authoring frame ----------
     def box(self, bone, c, s, slot, bevel=.06, rot=(0, 0, 0), pair=False, jitter=.03):
@@ -582,7 +604,7 @@ class Sculpt(Shapes):
         x, f, z = base
         for k, (slot, q) in enumerate(zip(slots, (1, .62, .36))):
             o = .16 * width * k
-            pts = [(x, f + o, z, .16 * width * q), (x, f + o, z + height * .22 * q, .5 * width * q),
+            pts = [(x, f + o, z, .34 * width * q), (x - lean[0] * .15 * q, f + o, z + height * .2 * q, .5 * width * q),
                    (x + lean[0] * .3 * q, f + o + lean[1] * .3, z + height * .5 * q, .34 * width * q),
                    (x + lean[0] * .5 * q, f + o + lean[1] * .7, z + height * .78 * q, .15 * width * q),
                    (x + lean[0] * q, f + o + lean[1], z + height * q, .01)]

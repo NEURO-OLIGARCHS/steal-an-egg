@@ -22,7 +22,7 @@ def build(b):
     cloak(k)
     chest(k)
     skull(k)
-    hood(k)
+    k.section("Crest", hood)
     arms(k)
     scythe(k)
     lantern(k)
@@ -187,6 +187,6 @@ def lantern(k):
 
 def souls(k):
     """Cold fire burns where feet should be."""
-    for a, r, h, w in ((92, .9, 2.0, .95), (42, 1.45, 1.55, .74), (140, 1.40, 1.7, .78), (-5, 1.75, 1.35, .66), (188, 1.7, 1.3, .66), (-90, 1.3, 1.8, .85), (-45, 1.65, 1.4, .64), (232, 1.6, 1.5, .66)):
+    for a, r, h, w in ((92, .9, 2.0, .62), (58, 1.45, 1.35, .46), (124, 1.45, 1.55, .50), (26, 1.65, 1.15, .42), (156, 1.62, 1.3, .44), (-8, 1.8, 1.5, .46), (190, 1.75, 1.2, .44), (-90, 1.3, 1.8, .60), (-45, 1.65, 1.4, .46), (232, 1.6, 1.5, .48)):
         c = around((0, -.05), r, r * .95, a, 0)
-        k.flame("Body", c, h, w, ("glow_deep", "glow_soul") if a in (90, 142, 38, -90) else ("glow_soul",), (.45 * cos(a * pi / 180 + 1.2), .28 * sin(a * pi / 180)), 6)
+        k.flame("Body", c, h, w, ("glow_deep", "glow_soul") if a in (92, -90) else ("glow_deep",) if a % 4 else ("glow_soul",), (.75 * cos(a * pi / 180 + 1.0), .35 * sin(a * pi / 180)), 5)

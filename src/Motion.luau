@@ -2732,7 +2732,8 @@ function F.step(dt)
             hop-=.12*lean
         end
         m:PivotTo(center*CF(0,.1+math.sin(3*t)*.1+hop,0)*A(nod,turn,roll))
-        Models.posePet(m,flying and math.sin(flap)*(petting and .10 or happy and .45 or .30) or 0,step)
+        -- "sway" only moves the side sections slowly, such as Medusa's snakes. The body stays on the ground.
+        Models.posePet(m,profile=="sway" and math.sin(t*2.2)*.13 or flying and math.sin(flap)*(petting and .10 or happy and .45 or .30) or 0,step)
     end
     -- At high speed start the next bake ahead of the camera, keeping the
     -- release margin behind it. Never move gameplay bounds for prefetch.

@@ -53,7 +53,7 @@ def trunk(k):
         k.rope("Body", pts, "glow_seam", 4, 1, pair=True, jitter=0)
     # Tail: a slow curl with a leaf blade.
     tail = [(0, -2.1, 2.75, .62), (.1, -2.95, 2.3, .52), (.5, -3.7, 1.7, .42), (1.3, -4.0, 1.35, .33), (2.05, -3.6, 1.6, .25), (2.2, -3.1, 2.3, .18), (1.9, -2.95, 2.95, .12)]
-    k.rope("Body", tail, lambda j, i, n: ("marble", "marble_lit", "marble_shade")[(j // 2) % 3], 9, 2)
+    k.rope("Body", tail, lambda j, i, n: ("marble", "marble_lit", "marble_shade")[(j // 2) % 3], 8, 2)
     k.crack("Body", tail, None, [(.05, 60), (.12, 95), (.2, 70), (.3, 110), (.42, 80)], .05, "glow_seam", 2)
     t = V(tail[-1][:3])
     k.ring("Body", t + V((.06, -.03, -.12)), (-.4, .2, .9), .2, .07, "gold_lit", 9, 4)
@@ -113,7 +113,7 @@ def necks(k):
         a = (90 + (i - 3) * 25) * pi / 180
         p = V((1.2 * cos(a), 1.42 + .55 * sin(a) - .25, 3.05 - .02 * abs(i - 3)))
         k.leaf("Body", p, p + V((.35 * cos(a), .28, -.95)), .26, (cos(a) * .6, 1, .3), ("gold_lit", "gold", "gold_dark"), .1, belly=.5)
-    k.jewel("Body", (0, 2.16, 2.98), (0, 1, .1), .32, "porphyry_lit", "gold_lit", n=8, tall=1.2)
+    k.jewel("Body", (0, 2.16, 2.98), (0, 1, .1), .32, "porphyry_lit", "gold_lit", n=6, tall=1.2)
 
 
 def dragon(k, o, axis, z, jaw, iris, crown):

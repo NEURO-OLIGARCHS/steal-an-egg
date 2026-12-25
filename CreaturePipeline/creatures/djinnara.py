@@ -16,24 +16,28 @@ PALETTE = {
 PIVOTS = {}
 FACE = Face((0, .06, 7.55), .78, .78, .78, .98, nose=.17, socket=.08, cheek=.05, eye=(.44, .05), nose_y=(.14, -.30), nose_w=.11, muzzle=.055, chin=.07,
             wide=((-1, .18), (-.93, .30), (-.8, .48), (-.6, .70), (-.3, .89), (0, .97), (.3, 1), (.6, .93), (.84, .66), (.96, .34), (1, .1)))
-TRAIL = [(.0, .0, 2.15, .34), (.42, .08, 2.55, .46), (.62, .0, 3.05, .60), (.15, -.12, 3.6, .74), (-.28, -.05, 4.15, .82), (-.05, .0, 4.7, .78), (0, 0, 5.05, .70)]
+TRAIL = [(.0, .0, 2.15, .34), (.42, .08, 2.55, .46), (.66, .0, 3.05, .58), (.22, -.12, 3.65, .70), (-.42, -.05, 4.25, .80), (-.16, .0, 5.0, .82), (0, 0, 5.65, .72)]
 
 
 def build(b):
     k = Sculpt(b)
     lamp(k)
     smoke(k)
+    # The figure is authored on its own and then lifted onto the smoke.
+    start = k.mark()
     torso(k)
     arms(k)
     head(k)
-    turban(k)
+    k.section("Crest", turban)
+    k.shift(start, (0, 0, .62))
+    k.shift(0, (0, 0, .62), "Crest")
 
 
 def lamp(k):
     # Foot, boat shaped bowl, lid thrown open, curling spout and handle.
-    k.lathe("Body", (0, 0, 0), ((0, 1.02), (.14, 1.02, "gold_dark"), (.22, .84, "gold_lit"), (.40, .46, "gold"), (.58, .40, "gold_dark"), (.66, .52, "gold_lit")), "gold", 14)
+    k.lathe("Body", (0, 0, 0), ((0, 1.02), (.14, 1.02, "gold_dark"), (.22, .84, "gold_lit"), (.40, .46, "gold"), (.58, .40, "gold_dark"), (.66, .52, "gold_lit")), "gold", 12)
     rings = [(0, .50, .46, "gold_dark"), (.18, 1.12, .92, "gold"), (.46, 1.62, 1.22, "gold_lit"), (.74, 1.70, 1.28, "gold"), (.98, 1.42, 1.08, "gold_lit"), (1.16, .92, .78, "gold"), (1.24, .62, .58, "gold_dark"), (1.44, .60, .56, "gold_lit"), (1.52, .72, .66, "gold")]
-    k.loft("Body", (0, 0, .62), rings, n=18)
+    k.loft("Body", (0, 0, .62), rings, n=16)
     k.shell_cap("Body", (0, 0, 1.60), .56, (0, 0, 1), 88, "glow_mist", n=12, k=2)
     k.ring("Body", (0, 0, 1.32), (0, 0, 1), 1.73, .075, "gold_dark", 20, 4, squash=.755)
     k.rope("Body", [(1.35, 0, 1.28, .46), (2.05, .02, 1.22, .36), (2.60, .04, 1.55, .25), (2.92, .05, 2.05, .19), (3.28, .06, 2.36, .24)], ["gold", "gold_lit"], 9, 2)
@@ -42,13 +46,14 @@ def lamp(k):
     k.rope("Body", [(-1.42, 0, 1.55, .15), (-2.05, 0, 2.05, .16), (-2.62, 0, 1.75, .15), (-2.50, 0, 1.12, .13), (-1.95, 0, .98, .11), (-1.45, 0, 1.18, .10)], ["gold", "gold_lit", "gold_dark"], 7, 2)
     k.leaf("Body", (-2.10, 0, 2.12), (-2.75, 0, 2.72), .18, (0, 1, 0), ("gold_lit", "gold", "gold_dark"), .14)
     # Jewelled frieze around the bowl and petals on the shoulder.
-    for i in range(12):
-        a = i * 30 + 15
-        if a in (15, 345):
-            continue
+    for i in range(10):
+        a = i * 32 + 36
         c = around((0, 0), 1.70, 1.28, a, 1.34)
         n = V((c.x / 2.6, c.y / 1.5, .1))
-        k.jewel("Body", c + n.normalized() * .02, n, .17, ("ruby", "teal_lit")[i % 2], "gold_lit", n=6, tall=1.15)
+        if i % 2:
+            k.drop("Body", c + n.normalized() * .06, (.20, .20, .30), "teal_lit")
+        else:
+            k.jewel("Body", c + n.normalized() * .02, n, .19, "ruby", "gold_lit", n=6, tall=1.15)
     for i in range(12):
         a = i * 30
         p, q = around((0, 0), 1.02, .84, a, 1.80), around((0, 0), 1.50, 1.15, a, 1.58)
@@ -59,17 +64,17 @@ def lamp(k):
 
 def smoke(k):
     tones = ("smoke_a", "smoke_b", "smoke_b", "smoke_c", "smoke_c", "smoke_d", "smoke_d", "smoke_e", "smoke_e")
-    k.rope("Body", TRAIL, lambda j, i, n: tones[min(8, int(j / n * 9 + (.9 if (i + j) % 5 == 0 else 0)))], 12, 3)
+    k.rope("Body", TRAIL, lambda j, i, n: tones[min(8, int(j / n * 9 + (.9 if (i + j) % 5 == 0 else 0)))], 11, 2)
     # Two ribbons of mist wind around the tail and curl off.
     fine = spline(TRAIL, 6)
     for start, slot, off in ((0, ("smoke_a", "glow_mist", "smoke_b", "smoke_c"), 0), (180, ("smoke_b", "smoke_c", "smoke_d", "smoke_e"), 3)):
         pts = []
         for i in range(0, 13):
             x, f, z, r = fine[min(len(fine) - 1, off + int(i * 2.4))]
-            a = (start + i * 48) * pi / 180
+            a = (start + i * 40) * pi / 180
             pts.append((x + (r + .10) * cos(a), f + (r + .10) * sin(a), z, .05 + .17 * sin(pi * min(1, (i + .6) / 12.5))))
-        k.rope("Body", pts, lambda j, i, n, s=slot: s[min(3, j * 4 // n)], 6, 2)
-    for x, f, z, r, sg, slot in ((1.35, .30, 2.72, .42, 1, "smoke_b"), (-.95, .42, 2.62, .36, -1, "smoke_a"), (-1.25, .10, 3.9, .34, -1, "smoke_d"), (1.15, -.35, 4.0, .32, 1, "smoke_c")):
+        k.rope("Body", pts, lambda j, i, n, s=slot: s[min(3, j * 4 // n)], 6, 1)
+    for x, f, z, r, sg, slot in ((-1.0, .40, 2.75, .40, -1, "smoke_a"), (1.20, -.10, 4.25, .38, 1, "smoke_c")):
         pts = [(x - sg * .85, f - .2, z - .32, .13)]
         for i in range(9):
             a = (-90 + i * 48) * pi / 180
@@ -113,8 +118,8 @@ def arms(k):
         k.rope("Body", [(*e, .25), (*[mix(a, c, .4) for a, c in zip(e, w)], .24), (*w, .15)], ["skin", "skin_lit", "skin", "skin_lit"], 8, 2)
         d = V(w) - V(e)
         k.rope("Body", [(*(V(e) + d * .52), .27), (*(V(e) + d * .84), .22)], ["gold"], 9, 1)
-        for t, r in ((.50, .27), (.68, .245), (.86, .215)):
-            k.ring("Body", V(e) + d * t, d, r, .055, "gold_lit", 9, 4)
+        for t, r in ((.50, .27), (.86, .215)):
+            k.ring("Body", V(e) + d * t, d, r, .06, "gold_lit", 9, 3)
         k.jewel("Body", V(e) + d * .68 + V((0, .24, .05)), (0, 1, .1), .13, "ruby" if sg > 0 else "teal_lit", "gold_lit", n=6)
         k.hand("Body", w, d + V((0, -.25, .15)), (0, -1, -.1), .74, "skin_lit", curl=(.35, .35, .4, .5), thumb=-1 if sg > 0 else 1, nail="gold_lit", spread=.18)
 
@@ -145,7 +150,7 @@ def head(k):
         k.decal("Body", p([(x - .035, y), (x, y - .04), (x + .035, y), (x, y + .04)]), s, .03, "gold_lit", True, .08, .02)
     for sg in (1, -1):
         k.leaf("Body", (sg * .72, -.02, 7.52), (sg * 1.32, -.22, 7.98), .17, (sg * .3, 1, 0), ("skin_lit", "skin", "skin_shade"), .1, belly=.35)
-        k.ring("Body", (sg * .92, .02, 7.02), (0, 1, .1), .22, .05, "gold_lit", 10, 4)
+        k.ring("Body", (sg * .92, .02, 7.02), (0, 1, .1), .22, .05, "gold_lit", 9, 3)
         k.drop("Body", (sg * .92, .04, 6.72), (.12, .1, .2), "teal_lit")
 
 
@@ -153,7 +158,7 @@ def turban(k):
     # Crossed wraps of cloth, each one a fat rope around the brow.
     k.ball("Body", (0, -.10, 8.55), (.98, .96, .80), "cream_shade", n=12, k=7)
     for tilt, z, rx, r, slot in ((.0, 8.18, .90, .25, "teal"), (.26, 8.42, .94, .25, "cream"), (-.26, 8.44, .93, .24, "teal_lit"), (.20, 8.78, .78, .24, "teal"), (-.18, 8.90, .70, .23, "cream"), (0, 9.14, .46, .22, "teal_lit")):
-        k.ring("Body", (0, -.08, z), (tilt, .10, 1), rx, r, slot, 14, 5)
+        k.ring("Body", (0, -.08, z), (tilt, .10, 1), rx, r, slot, 12, 4)
     k.lathe("Body", (0, -.12, 9.22), ((0, .34), (.14, .30, "gold"), (.24, .16, "gold_lit"), (.36, .20, "gold_lit"), (.62, .02, "gold_lit")), "gold", 8)
     # Brooch with a great ruby and a peacock spray.
     k.jewel("Body", (0, 1.04, 8.46), (0, 1, .15), .30, "ruby", "gold_lit", n=8, tall=1.25)
