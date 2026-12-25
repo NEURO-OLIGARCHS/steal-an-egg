@@ -83,7 +83,7 @@ Biomes are data modules in `ReplicatedStorage.Content.Biomes`, sorted by `order`
 | 9 | Marble Sanctum (marble) | 1.6T | 89.21 | Regent (Regent) | 84.96 | 7.20 | 1.96 s | Aureon, Laurelpup, Atrium Colt, Laurelfawn, Alabaster Ox, Marblehorn, Atrium Warden, Lumane |
 | 10 | Neon Circuit (neon) | 43T | 93.50 | Overcharge (Overcharge) | 89.05 | 7.45 | 1.82 s | Bytebit, Glitchpup, Voltbreaker, Hexshell, Pulse Relay, Pixelynx, Spline Drake, Voltail |
 | 11 | Gilded Vault (vault) | 1.6Qa | 98.21 | Jade Colossus (Jadecolossus) | 93.53 | 7.70 | 1.70 s | Coinpurr, Coincub, Topaz Prince, Gilt Antler, Gemhorn, Obsidian Rex, Crownstripe, Mintcrest |
-| 12 | Volcanic Ascent (volcano) | 40Qa | 102.40 | Caldera Warden (Pyrotusk) | 97.53 | 7.70 | 1.70 s | Shared Gilded Vault collection |
+| 12 | Volcanic Ascent (volcano) | 6Qa | 99.90 | Caldera Warden (Pyrotusk) | 95.14 | 7.70 | 1.70 s | Own roster 140-147 |
 
 Guardian base speed equals the recommended walk speed divided by the chase margin (1.05). Crownfang uses starting speed divided by the same margin so an untrained player can escape. Acceleration scales with top speed.
 
@@ -312,7 +312,7 @@ When a deposit spawns, it rolls a physical egg size that also skews the hatched 
 | Normal | 60% | 1 | ×1 |
 | Large | 15% | 1.5 | ×2.5 |
 
-Size income scales from Normal ×1 through Big ×1.53, Large ×1.97 and Huge ×2.70 to ×4.14 for Giant, Titanic and Extra Giant. Legacy Small remains ×0.9.
+Size income scales from Normal ×1 through Big ×1.53, Large ×1.97 and Huge ×2.70 to ×4.14 for Giant, Titanic and Extra Giant. Legacy Small remains ×0.9. Model scales are 1.6, 2, 2.4, 2.8, 3.2 and 3.7 from Big to Extra Giant.
 
 ---
 
@@ -502,7 +502,25 @@ Dismissed offers can be reopened with empty hands.
 
 ## 13. Events
 
-Each server starts a 30-minute countdown on the plaza wall beside the entrance. At each deadline a random eligible biome receives one extra egg from its last ordinary deposit pool. The event draws ×50 twice as often as ×100. All eleven biomes participate. Players receive the location and multiplier, and the entrance sign shows them while the egg remains available. If every site is occupied, the server retries each second and keeps the original schedule. A broken event egg does not refill. An unopened one expires when the next appears.
+Content/EventClock.luau derives one timetable from UTC, so every server, HUD and the plaza board agree without replication. Main events run every 10 minutes for 2 minutes in a shuffled round of five. Void Eclipse runs at minutes 6 and 36 for 3 minutes, Christmas Rush at 13, 33 and 53 for 2 minutes. Nothing overlaps.
+
+| Event | Effect |
+| --- | --- |
+| Golden Rush | Income ×2. Up to 6 Golden stones per biome with 60% mutation chance, tilted to rarer ones |
+| Titan Invasion | Titan stones: 42% chance of Giant, Titanic or Extra Giant |
+| Mutation Storm | Mutation odds ×7, relative rarity unchanged |
+| Meteor Shower | Meteors turn stones into Meteor stones that hatch two independent animals |
+| Guardian Hunt | Every egg has a 5% chance of the biome's collectible guardian |
+| Void Eclipse | Void stones: 30% exclusive Void animal, 34% Void mutation |
+| Christmas Rush | Gift stones: 65% Christmas animal, 30% Christmas mutation |
+
+EventDirector marks ordinary deposits with the Special attribute, so sites and refills continue. Anomaly stones replace 0.4% of refills and hold the biome's Secret animal in 35% of cases, Medusa in 15%. Every 20 cracked eggs of the player's level (Speed and drill) grant a personal Power Egg with ×10 to ×50 luck, exactly ×50 in 8% of cases. The owed luck is saved. Event and Void income uses the biome's anchor between its average and best animal. Guardians earn 120% and Secrets 300% of the best ordinary animal, Medusa 450%. Bonus species never count towards the biome index.
+
+Seasons: Clock.seasons in EventClock switches Christmas Rush and the plaza decor off. Players keep animals, mutations and titles.
+
+### ×50 / ×100 egg
+
+The countdown is anchored to minutes 26 and 56. Each server starts a 30-minute countdown on the plaza wall beside the entrance. At each deadline a random eligible biome receives one extra egg from its last ordinary deposit pool. The event draws ×50 twice as often as ×100. All eleven biomes participate. Players receive the location and multiplier, and the entrance sign shows them while the egg remains available. If every site is occupied, the server retries each second and keeps the original schedule. A broken event egg does not refill. An unopened one expires when the next appears.
 
 The luck event reuses regular species and their Index claims. Starfall remains inactive. Fossil 13 and species 27 stay reserved. Existing event-tagged animals keep their provenance and bulk-sale protection.
 

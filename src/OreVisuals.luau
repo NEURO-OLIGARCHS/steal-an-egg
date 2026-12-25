@@ -37,6 +37,12 @@ function Ore.skin(special,zone)
     local key=special=="anomaly" and special..zone or special
     return designs[key] and key or nil
 end
+-- Main and accent colour of a design, for its distant silhouette.
+function Ore.tint(key,kind)
+    local design=designs[key]
+    local base=H(C.Rocks[kind][6])
+    return design and H(design.hue) or base,design and H(design.gleam) or base:Lerp(Color3.new(1,1,1),.5)
+end
 function Ore.key(m)
     local special=m:GetAttribute("Special")
     return special and Ore.skin(special,m:GetAttribute("Zone")) or m:GetAttribute("Kind")

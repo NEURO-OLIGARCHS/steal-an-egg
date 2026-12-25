@@ -1438,7 +1438,8 @@ local function frame(dt)
     U.verb.Text=(Input.PreferredInput==Enum.PreferredInput.Touch and "" or "[E]  ")..(active=="Mine" and "Hold to drill" or active=="Pick" and "Pick up" or active=="Pet" and "Pet animal" or "Place animal")
     local target=active=="Mine" and subject or nil
     if target~=targeted then showHP(targeted,false) showHP(target,true) targeted=target end
-    highlight.Adornee=typeof(subject)=="Instance" and F.outline(subject) or nil
+    local target=typeof(subject)=="Instance" and F.outline(subject) or nil
+    if highlight.Adornee~=target then highlight.Adornee=target end
     highlight.Enabled=highlight.Adornee~=nil and not U.menu
     if U.menu or active~="Mine" then held=false end
     if (held or U.auto and active=="Mine" and not U.menu) and os.clock()-lastShot>=.082 then

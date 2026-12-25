@@ -114,7 +114,7 @@ local ru={
     ["Little Sunshell"]="Малыш Солнцепанцирь",["Little Frostmaw"]="Малыш Морозопасть",["Little Regent"]="Малыш Регент",
     ["Little Overcharge"]="Малыш Перегруз",["Little Jade Colossus"]="Малыш Нефритовый колосс",["Little Pyrotusk"]="Малыш Огнебивень",
     Quetzara="Кетцара",Djinnara="Джиннара",Marionyx="Марионикс",Gravelord="Владыка могил",Omnigear="Омнигир",Astraphim="Астрафим",
-    Totemaw="Тотемная пасть",Glacielle="Гласиэль",Hydralis="Гидралис",Neonshogun="Неоновый сёгун",Aurumlong="Золотой лун",Medusa="Медуза Горгона",
+    Totemaw="Тотемная пасть",Glacielle="Гласиэль",Hydralis="Гидралис",["Neon Shogun"]="Неоновый сёгун",Aurumlong="Золотой лун",Medusa="Медуза Горгона",
     -- Winter update: tiers, mutations and events.
     Astral="Астральный",Event="Событие",Guardian="Страж",Void="Пустотный",Christmas="Новогодний",
     ["Golden Rush"]="Золотая лихорадка",["Titan Invasion"]="Вторжение титанов",["Mutation Storm"]="Шторм мутаций",

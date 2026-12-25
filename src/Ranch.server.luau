@@ -175,7 +175,8 @@ local function animal(a,pos,height,loosePet)
         local glow=Instance.new("Highlight",m)
         glow.FillColor=hex(tint)
         glow.OutlineColor=hex(tint)
-        glow.FillTransparency=.9
+        -- Authored bonus animals keep their own colours under a plain outline.
+        glow.FillTransparency=spec[4]>=C.EventTier and 1 or .9
         glow.OutlineTransparency=.6
         glow.DepthMode=Enum.HighlightDepthMode.Occluded
         local core=m:FindFirstChildWhichIsA("BasePart")

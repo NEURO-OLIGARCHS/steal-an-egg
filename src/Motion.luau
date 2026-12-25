@@ -2356,6 +2356,7 @@ W.Fossils.ChildRemoved:Connect(function(m)
     local deposit=deposits[m]
     deposits[m]=nil
     if deposit and deposit.connection then deposit.connection:Disconnect() end
+    if deposit and deposit.special then deposit.special:Disconnect() end
     if deposit and deposit.ore then releaseOre(deposit) end
     if eggFx[m] then undress(m,eggFx[m]) end
     if deposit and m:GetAttribute("ShellPose") then deposit.egg:Destroy() end
@@ -2368,6 +2369,7 @@ local function liftLabel(m,deposit)
     info:SetAttribute("Lift",m:GetPivot().Y+deposit.ore.artTop+.7-m.Marker.Position.Y)
 end
 local outlines={}
+local updateHooks={}
 local white=hex("ffffff")
 local function updateEggs(now,travel)
     local cam=workspace.CurrentCamera.CFrame.Position
@@ -2379,13 +2381,19 @@ local function updateEggs(now,travel)
     for m,deposit in deposits do
         if deposit.concept then
             local distance=(deposit.center-cam).Magnitude
-            local key=Ore.key(m)
+            local key=deposit.look
             local near,far=Ore.range(key)
             if distance>far then
                 if deposit.ore then releaseOre(deposit) end
+                if deposit.painted~=key then updateHooks.paint(deposit,m,key) end
+                deposit.since=nil
                 continue
             end
             local ready=Ore.ready(key,m:GetAttribute("Maw"),(deposit.center-forecast).Magnitude>far)
+            if deposit.light and not deposit.ore and distance<near then
+                deposit.since=deposit.since or now
+                if now-deposit.since>12 then updateHooks.fallback(m,deposit) end
+            end
             -- The old look stays until the new mesh is baked, so a stone never blinks out.
             if deposit.ore and deposit.key~=key and ready and not created then
                 releaseOre(deposit)
@@ -2492,6 +2500,56 @@ function F.outline(m)
     return not (deposit and deposit.ore) and m or nil
 end
 local previews={}
+-- Far away a deposit is a tinted silhouette of four parts. The authored mesh takes over nearby.
+-- The detailed part preview only returns when meshes cannot be baked at all.
+local silhouette
+local function outline(m,key)
+    if not silhouette then
+        silhouette=Instance.new("Model")
+        silhouette.Name="Egg"
+        silhouette.WorldPivot=CFrame.identity
+        for _,row in {{"Shell",V(4.1,5.3,4.1),V(0,3.85,0),"Sphere"},{"Base",V(6,1.1,6),V(0,.55,0),"Cylinder"},{"Glow",V(4.6,.3,4.6),V(0,1.2,0),"Cylinder"}} do
+            local p=Instance.new("Part")
+            p.Name=row[1]
+            p.Anchored=true
+            p.CanCollide=false
+            p.CanQuery=false
+            p.CanTouch=false
+            p.CastShadow=row[1]=="Shell"
+            p.Material=row[1]=="Glow" and Enum.Material.Neon or Enum.Material.SmoothPlastic
+            local round=row[4]=="Cylinder"
+            p.Size=round and V(row[2].Y,row[2].X,row[2].Z) or row[2]
+            p.CFrame=CF(row[3])*(round and A(0,0,math.pi/2) or CF())
+            if round then p.Shape=Enum.PartType.Cylinder else Instance.new("SpecialMesh",p).MeshType=Enum.MeshType.Sphere end
+            p.Parent=silhouette
+        end
+    end
+    local egg=silhouette:Clone()
+    egg:ScaleTo(C.sizesFor(m:GetAttribute("Kind"))[m:GetAttribute("EggSize")][3])
+    egg:PivotTo(m:GetPivot())
+    egg.Parent=m
+    return egg
+end
+local function paint(deposit,m,key)
+    deposit.painted=key
+    if not deposit.light then return end
+    local hue,gleam=Ore.tint(key,m:GetAttribute("Kind"))
+    deposit.egg.Shell.Color=hue
+    deposit.egg.Base.Color=hue:Lerp(hex("4a4038"),.72)
+    deposit.egg.Glow.Color=gleam
+end
+-- Meshes are unavailable on this device: show the detailed parts instead of the silhouette.
+local function fallback(m,deposit)
+    local kind=m:GetAttribute("Kind")
+    if not previews[kind] then previews[kind]=EggArt.egg(kind) end
+    deposit.egg:Destroy()
+    deposit.light=nil
+    deposit.egg=previews[kind]:Clone()
+    deposit.egg:ScaleTo(m:GetAttribute("ShellScale"))
+    deposit.egg:PivotTo(m:GetPivot()*m:GetAttribute("ShellPose"))
+    deposit.egg.Parent=m
+end
+updateHooks.paint,updateHooks.fallback=paint,fallback
 local function fossil(m)
     local kind=m:GetAttribute("Kind")
     if not kind or not m.Parent or deposits[m] then return end
@@ -2500,7 +2558,10 @@ local function fossil(m)
     if not marker then return end
     local pose=m:GetAttribute("ShellPose")
     local egg=m:FindFirstChild("Egg")
-    if pose then
+    local light=pose and Ore.has(kind)
+    if light then
+        egg=outline(m)
+    elseif pose then
         if not previews[kind] then previews[kind]=EggArt.egg(kind) end
         egg=previews[kind]:Clone()
         egg:ScaleTo(m:GetAttribute("ShellScale"))
@@ -2508,8 +2569,14 @@ local function fossil(m)
         egg.Parent=m
     end
     if not egg then return end
-    local deposit={egg=egg,center=egg:GetPivot().Position,concept=Ore.has(m:GetAttribute("Kind"))}
+    local deposit={egg=egg,light=light,center=egg:GetPivot().Position+(light and V(0,3.4,0) or V()),concept=Ore.has(kind),look=Ore.key(m)}
     deposits[m]=deposit
+    paint(deposit,m,deposit.look)
+    deposit.special=m:GetAttributeChangedSignal("Special"):Connect(function()
+        if deposits[m]~=deposit then return end
+        deposit.look=Ore.key(m)
+        if not deposit.ore then paint(deposit,m,deposit.look) end
+    end)
     local function crack()
         local hp=m:GetAttribute("HP")
         maximum=m:GetAttribute("MaxHP") or maximum

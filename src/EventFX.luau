@@ -78,7 +78,8 @@ local moods={
         {art="glint",rate=6,life={1.5,3},size={.24,.08},color="ffb45a",gravity=1.2}}},
     storm={tint="f1ebff",sat=.09,contrast=.06,air={
         {art="glint",rate=14,life={2,4},size={.35,.1},color={"6ff0ff","b45cff"},gravity=.9},
-        {art="star",rate=8,life={2,3.6},size={.4,.15},color={"ff85d0","ffe27a"},gravity=.7,spin=120}}},
+        {art="star",rate=11,life={2,3.6},size={.5,.15},color={"ff85d0","ffe27a"},gravity=.7,spin=120},
+        {art="puff",rate=5,life={4,6},size={4,9},speed={.5,1.6},color={"b45cff","54e6ff"},glow=.35,fade=.8,gravity=.3}}},
     meteor={tint="ffe6d6",sat=.03,contrast=.07,air={
         {art="glint",rate=22,life={2,4},size={.22,.06},speed={1,3},color={"ffd98a","ff4a16"},gravity=-1.6,wind=1.8},
         {art="puff",rate=4,life={4,6},size={2,5},color="6b5a58",glow=0,lit=1,fade=.8,wind=1.6}}},
@@ -173,37 +174,48 @@ function EventFX.setEvent(id)
     nextBeat=0
 end
 -------------------------------------------------------------------- beats of the running event
--- Branching spark between two points of the sky, a few flickers long.
+-- Coloured strike from the clouds into the ground ahead, a few flickers long.
 local function lightning(now)
-    local side=rand:NextInteger(0,1)*2-1
-    local from=eye+V(side*rand:NextNumber(12,58),rand:NextNumber(34,52),-rand:NextNumber(40,120))
-    local to=from+V(rand:NextNumber(-34,34),rand:NextNumber(-30,-12),rand:NextNumber(-26,26))
+    local floorY=require(R.Balance).floorY
+    local at=V(math.clamp(eye.X+rand:NextNumber(-38,38),-64,64),0,eye.Z-rand:NextNumber(34,96))
+    if at.Z>-8 then return end
+    at+=V(0,floorY(at.Z)+.2,0)
+    local from=at+V(rand:NextNumber(-16,16),70,rand:NextNumber(-16,8))
     local color=({"54faff","ff85b4","ffcc24","c46bff","8affa8"})[rand:NextInteger(1,5)]
     local bolt=Instance.new("Model")
     bolt.Name="Bolt"
     bolt.Parent=root
-    local count=touch and 5 or 8
+    local count=touch and 7 or 11
     local last=from
     local segments={}
-    for i=1,count do
-        local point=from:Lerp(to,i/count)+(i<count and V(rand:NextNumber(-5,5),rand:NextNumber(-3,3),rand:NextNumber(-5,5)) or V())
-        local length=(point-last).Magnitude
-        local p=part("Arc",V(.34,.34,length+.2),CFrame.lookAt((last+point)/2,point),color)
+    local function arc(a,b,width)
+        local p=part("Arc",V(width,width,(b-a).Magnitude+.25),CFrame.lookAt((a+b)/2,b),color)
         p.Parent=bolt
         table.insert(segments,p)
+    end
+    for i=1,count do
+        local point=from:Lerp(at,i/count)+(i<count and V(rand:NextNumber(-4.5,4.5),rand:NextNumber(-1.5,1.5),rand:NextNumber(-3,3)) or V())
+        arc(last,point,.62)
+        if i%4==2 and not touch then arc(point,point+V(rand:NextNumber(-9,9),-rand:NextNumber(4,9),rand:NextNumber(-4,4)),.28) end
         last=point
     end
     local lamp=Instance.new("PointLight")
     lamp.Color=hex(color)
-    lamp.Range=46
-    lamp.Brightness=2.2
-    lamp.Parent=segments[math.ceil(count/2)]
-    task.delay(.07,function() for _,p in segments do p.Transparency=.75 end end)
-    task.delay(.12,function() for _,p in segments do p.Transparency=0 tween(p,.22,{Transparency=1,Size=p.Size*V(.2,.2,1)}) end end)
-    later(.4,bolt)
+    lamp.Range=48
+    lamp.Brightness=4
+    lamp.Parent=segments[#segments]
+    task.delay(.07,function() for _,p in segments do p.Transparency=.7 end end)
+    task.delay(.12,function() for _,p in segments do p.Transparency=0 tween(p,.3,{Transparency=1,Size=p.Size*V(.2,.2,1)}) end end)
+    later(.46,bolt)
+    FX.ring(at,13,hex(color),.7)
+    -- A bloom of glowing spores stays where it struck.
+    local host=part("Spores",V(6,.4,6),CF(at))
+    emitter(host,{art="star",life={.9,1.9},size={.95,.15},speed={5,15},spread=55,color={"ffffff",color},gravity=-7,spin=160}):Emit(touch and 8 or 20)
+    emitter(host,{art="puff",life={1.4,2.4},size={3,6.5},speed={1.5,4},spread=70,color=color,glow=.5,fade=.55,drag=1.5}):Emit(touch and 4 or 9)
+    later(2.6,host)
     if now>(EventFX.nextCrackle or 0) then
-        EventFX.nextCrackle=now+4
-        helpers.sound("crack",.05,rand:NextNumber(1.5,1.9))
+        EventFX.nextCrackle=now+2.6
+        helpers.sound("crack",.08,rand:NextNumber(1.5,1.9))
     end
 end
 -- Glowing paw prints of an unseen guardian cross the path ahead.
@@ -229,21 +241,59 @@ local function prints()
         later(2.5,p)
     end
 end
+-- An unseen titan walks beside the runner. Every step leaves a cracked footprint.
+local titan
+local debris={}
 local function stomp()
-    helpers.sound("rumble",.09,rand:NextNumber(.8,.95))
-    helpers.shake(.07,.45)
-    local at=V(math.clamp(eye.X+rand:NextNumber(-40,40),-60,60),0,eye.Z-rand:NextNumber(24,80))
-    if at.Z>-8 then return end
-    at+=V(0,require(R.Balance).floorY(at.Z)+.4,0)
-    local host=part("Dust",V(10,.4,10),CF(at))
-    local e=emitter(host,{art="puff",life={1.4,2.4},size={3,6.5},speed={3,8},spread=80,color="cfa878",glow=0,lit=1,fade=.45,drag=2})
-    e:Emit(touch and 7 or 16)
-    FX.ring(at,13,hex("ffb45a"),.8)
-    later(2.6,host)
+    if not titan or titan.left<=0 then
+        local side=rand:NextInteger(0,1)*2-1
+        titan={left=6,foot=1,at=V(side*rand:NextNumber(14,34),0,eye.Z-rand:NextNumber(88,112)),dir=V(-side*rand:NextNumber(.15,.6),0,.6).Unit}
+    end
+    titan.left-=1
+    titan.foot*=-1
+    titan.at+=titan.dir*15
+    if titan.at.Z>-14 then titan=nil return end
+    local ground=require(R.Balance).floorY(titan.at.Z)
+    local home=V(titan.at.X,ground+.13,titan.at.Z)
+    local cf=CFrame.lookAt(home,home+titan.dir)*CF(titan.foot*5,0,0)
+    local pos=cf.Position
+    local pieces={}
+    local function press(size,spot,color,glow)
+        local p=part("Step",size,cf*spot*(glow and CF() or A(0,0,pi/2)),color,not glow and Enum.Material.Slate or nil,not glow and Enum.PartType.Cylinder or nil)
+        p.Transparency=glow and 0 or .28
+        table.insert(pieces,p)
+    end
+    press(V(.14,11,8.4),CF(0,0,1.4),"4a3526")
+    for i=-1,1 do press(V(.14,3.7,3.4),CF(i*3.1,0,-5.4-(i==0 and .8 or 0)),"4a3526") end
+    for i=1,touch and 4 or 7 do
+        local length=rand:NextNumber(3.5,7.5)
+        press(V(.34,.1,length),CF(0,.08,0)*A(0,i*2*pi/7+rand:NextNumber(-.3,.3),0)*CF(0,0,-4.6-length/2),"ff9a34",true)
+    end
+    for _,p in pieces do
+        local glow=p.Material==Enum.Material.Neon
+        task.delay(glow and .5 or 2,function() tween(p,glow and 1.3 or 1.4,{Transparency=1}) end)
+        later(3.6,p)
+    end
+    local host=part("Dust",V(11,.4,11),CF(pos))
+    emitter(host,{art="puff",life={1.3,2.4},size={3.6,8},speed={5,13},spread=78,color="cfa878",glow=0,lit=1,fade=.35,drag=2.4}):Emit(touch and 8 or 22)
+    later(2.7,host)
+    FX.ring(pos+V(0,.4,0),19,hex("ffb45a"),.75)
+    if not reduced then
+        for _=1,touch and 3 or 8 do
+            local size=rand:NextNumber(.5,1.5)
+            local a=rand:NextNumber(0,2*pi)
+            local start=pos+V(cos(a)*5,.8,sin(a)*5)
+            local p=part("Shard",V(size,size*.8,size),CF(start),"7a5c42",Enum.Material.Slate)
+            table.insert(debris,{part=p,at=start,velocity=V(cos(a)*7,rand:NextNumber(13,25),sin(a)*7),
+                spin=V(rand:NextNumber(-6,6),rand:NextNumber(-6,6),0),floor=ground+size*.4,age=0,life=rand:NextNumber(1.3,2)})
+        end
+    end
+    local power=math.clamp(1-(pos-eye).Magnitude/130,0,1)
+    helpers.shake(.2*power,.26)
+    if power>0 then helpers.sound("boom",.03+.12*power,.72) end
 end
 -------------------------------------------------------------------- meteors
 local falling={}
-local debris={}
 local LIVE=touch and 3 or 6
 local function boulder(k)
     local m=Instance.new("Model")
@@ -552,13 +602,13 @@ function EventFX.step(now,dt,camera,zone,low)
     end
     if zone==0 or reduced or now<nextBeat then return end
     if current=="storm" then
-        nextBeat=now+rand:NextNumber(.7,1.7)*(touch and 2 or 1)
+        nextBeat=now+rand:NextNumber(.6,1.5)*(touch and 1.8 or 1)
         lightning(now)
     elseif current=="hunt" then
         nextBeat=now+.3
         prints()
     elseif current=="titan" then
-        nextBeat=now+rand:NextNumber(5,8)
+        nextBeat=now+(titan and titan.left<=1 and rand:NextNumber(3,5) or .95)
         stomp()
     elseif current=="christmas" then
         nextBeat=now+rand:NextNumber(11,17)

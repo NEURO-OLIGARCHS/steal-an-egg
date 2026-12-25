@@ -1,5 +1,19 @@
 # Progress
 
+## Winter update — implemented and tested in local Studio, approval pending
+
+- Events, special stones, anomaly stones with 12 Secrets including Medusa, Power Egg, collectible guardians, Void and Christmas mutations. Rules and odds in DOCUMENTATION.md section 13.
+- 78 authored species: 8 Christmas, 4 Void, 12 guardians, 12 Secret, a Volcanic roster of 8 and 34 replacements for duplicates and weak models. IDs, asset keys, tiers and odds of existing species are unchanged. Tier 9 is now displayed as Astral, because Secret names the new class. Replaced ready-made templates moved to ServerStorage.Archive.RanchPets.
+- Pursuit: runners below the recommended Speed are run down, a small gap leaves a chance. A dropped animal stays where it fell and the guardian circles it for 11 s. A second pickup has 1 s of protection. Manual drop after 3 s.
+- Winter plaza with shops at the sides, schedule board and an exhibit beside every ranch. New nine-step guide without a starting treadmill, 26 achievements with titles, bonus index pages, static navigation icons.
+- Balance: Giant to Extra Giant scales 2.8 to 3.7 (were 9.5 to 15), Large and Huge follow. Volcanic Ascent recommends 6Qa instead of 40Qa. BalanceCheck passes completely, including the future zones. Modeled time to the second biome 126 s.
+- Performance: pet and guardian geometry ships packed, distant deposits are tinted silhouettes instead of hidden 75-part copies (6,273 of 9,786 client parts before).
+- Measured in Studio on the development PC (RTX 3050, 60 FPS cap): spawn 60 FPS, p95 18.2 ms. One pass through all biomes at each recommended speed 59 FPS, p95 19.8 to 21.4 ms (55 FPS and 26 ms before the silhouettes). Dash at 125 studs/s 58 FPS, p95 22.2 ms. Ranch with 12 residents including giants and event mutations 60 FPS, p95 18.0 ms. Single spikes up to 144 ms remain while new biomes load.
+- Studio Play covered the whole guide by a bot (73 s), all seven events, meteor twins, a Power Egg, a protected foreign egg, chases at several speeds, drop rules, title validation, purchases, a full ranch and the HUD on a simulated iPhone 17 Pro in both orientations.
+- Not tested: a physical phone, more than one real client, live DataStores, season end on a live server, Russian text in the new windows. An anomaly was cracked in Play, but the Secret drop itself was only verified by 8,000 simulated rolls per biome.
+- Console notes "No asset content representation found" concern earlier uploaded sprites. They still render. Check them after publishing.
+- Reviews: reviews/WinterHub.jpg, reviews/SpecialStones.jpg and CreaturePipeline/exports/sheets. Saved locally, no publication.
+
 ## Pre-release audit — fixes verified in Studio, release checklist open
 
 - Server: per-player token bucket (C.Requests) replaces the shared 0.052 s gate, which dropped 32 of 40 ordinary actions while drilling. The finder keeps a hatchling for 1.15 s after it unlocks (C.FinderReserve). The old reservation ended before the unlock. A pickup ends the launch speed allowance. One failing player update no longer stalls the server tick. Crowded saved ranches overlap instead of failing to load. Pending Rune offers are saved (d.Offer), so reconnecting cannot reroll them.
