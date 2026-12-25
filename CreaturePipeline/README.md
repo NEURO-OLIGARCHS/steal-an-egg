@@ -110,3 +110,7 @@ python CreaturePipeline/tools/fetch_pet_sources.py $sources
 A species with its own `creatures/<key>.py` needs no registry entry. The build writes text geometry and the combined preview. Afterwards run `python tools/PackMeshes.py <Key>` to pack it and `python tools/Footprints.py` to copy footprints into the registry. `CP_BLEND=1` also saves an editable scene. Collectible guardians come from `tools/build_guardian_pets.py`.
 
 Set `$blender` to the installed Blender executable. Wickwing uses local geometry and can build without downloading the draft asset sources. Build outputs are in `src/Content/PetMeshes`. Species replaced by ready-made or voxel pets live in `src/Archive/PetMeshes`. The optional front and back stills go to `steal-egg-pet-previews` in the system temp folder. Keep a single combined `exports/pets/<Key>/preview.png` per species. When geometry changes, copy its normalized `footprint` to the species registry and mirror the affected runtime modules in Studio Edit.
+
+## Textured sculpts
+
+`blender -b --factory-startup --python tools/build_sculpt.py -- Key[,Key] [fast]` builds smooth pets from `sculpts/<key>.py`: geometry, painted atlas, `src/Content/PetMeshes/<Key>` and one front/back preview. A section may hold at most 19,000 triangles. Copy the printed footprint to `Content.Creatures`. Files with a leading underscore are shared helpers.

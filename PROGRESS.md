@@ -1,5 +1,14 @@
 # Progress
 
+## Textured sculpts: Volcanic roster and Medusa — implemented, approval pending
+
+- Nine smooth models with one painted texture each: Lava Lizard, Lava Snake, Fire Monkey, Lava Golem, Lava Wolf, Fire Horse, Phoenix, Fire Dragon and Medusa. Lizard, golem, wolf, horse, dragon and Medusa follow the developer references. Snake, monkey and Phoenix are original designs without a reference.
+- 12.5k to 19.2k triangles with 640 px textures, Medusa 25.4k and 1024 px. Specs in CreaturePipeline/sculpts, built by tools/build_sculpt.py, decoded by Content/SculptPack. Footprints in Content.Creatures match the exports. The previous voxel Medusa was replaced under the same key.
+- Same save also carries the earlier balance pass: fewer repeats, no Small eggs, Secrets at double size and simple names. Eight replaced Volcanic meshes moved to ServerStorage.Archive.
+- Studio Play spawned all nine, plus four with mutations (recolor works). About 60 FPS with eight on screen on the development PC. BalanceCheck passes. All 321 mirrors matched, saved locally, no publication.
+- Not tested: natural Volcanic hatches with the new models, carrying and ranch cards for them, memory on phones, multiplayer.
+- Review: CreaturePipeline/exports/sheets/volcano.png.
+
 ## Winter update — implemented and tested in local Studio, approval pending
 
 - Events, special stones, anomaly stones with 12 Secrets including Medusa, Power Egg, collectible guardians, Void and Christmas mutations. Rules and odds in DOCUMENTATION.md section 13.

@@ -22,7 +22,8 @@ def rgb(code):
 
 def mix(a, b, t):
     t = np.asarray(t)
-    if t.ndim == 1 and np.ndim(a) + np.ndim(b) > 0:
+    # Colours need a trailing axis. Two plain per-texel arrays do not.
+    if t.ndim == 1 and any(np.ndim(q) == 2 or np.shape(q) == (3,) for q in (a, b)):
         t = t[:, None]
     return a + (b - a) * t
 

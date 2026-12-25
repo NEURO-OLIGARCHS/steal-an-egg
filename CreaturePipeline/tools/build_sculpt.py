@@ -314,7 +314,11 @@ def export(key, spec, P, N, tris, uv, own, pal, idx, size, height):
                     look[tag] = len(verts)
                     verts.append((v, u))
                 index.append(look[tag])
-        assert len(verts) < 65535 and len(faces) <= 19000, (key, name, len(faces))
+        if len(verts) >= 60000 or len(faces) > 19000:
+            count = {}
+            for k in faces:
+                count[own[k][1].split(":")[0]] = count.get(own[k][1].split(":")[0], 0) + 1
+            raise SystemExit(f"{key} {name}: {len(faces)} triangles, limit 19000. {count}")
         pts = np.array([P[v] for v, _ in verts])
         c = (pts.min(0) + pts.max(0)) / 2
         q = (pts - c) * 16000
