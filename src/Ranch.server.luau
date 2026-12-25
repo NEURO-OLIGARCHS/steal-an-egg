@@ -570,7 +570,8 @@ local function pick(p,s,root,m)
         return secure(p,s)
     end
     s.zone=info.zone
-    s.deadline=clock()+(info.regrab and C.Regrace or C.Grace)
+    local novice=s.profile.data.Rescues==0 and s.profile.data.Tutorial<=steps
+    s.deadline=clock()+(novice and C.Tutorial.grace or info.regrab and C.Regrace or C.Grace)
     p:SetAttribute("CarryAt",s.carryAt)
     p:SetAttribute("CarrySize",info.animal[3])
     p:SetAttribute("Variant",info.animal[2])

@@ -19,6 +19,8 @@ task.spawn(function()
 end)
 local U=require(R:WaitForChild("Interface"))
 local F=require(R:WaitForChild("Motion"))
+local Festive=require(R:WaitForChild("FestiveClient"))
+local Board=require(R:WaitForChild("ScheduleBoard"))
 local HUD=require(R.HudStyle)
 local V,hex=Vector3.new,Color3.fromHex
 local held,active,subject,wasNear=false,nil,nil,false
@@ -233,40 +235,41 @@ local function flow(first,total)
         local j=math.floor(s/1.35)+1
         local light=lights[slot]
         if not light then
-            local bead=Instance.new("Part")
-            bead.Name="Flow"
-            bead.Shape=Enum.PartType.Ball
-            bead.Size=V(.51,.21,.51)
-            bead.Material=Enum.Material.Neon
-            bead.Color=hex("fff8ae")
-            bead.CanQuery=false
-            bead.CanCollide=false
-            bead.CanTouch=false
-            bead.CastShadow=false
-            bead.Anchored=true
-            bead.Transparency=1
-            local glow=bead:Clone()
-            glow.Name="Halo"
-            glow.Size=V(.91,.17,.91)
-            glow.Color=hex("ffb01c")
-            glow.Parent=bead
-            bead.Parent=route
-            light={bead=bead,glow=glow}
+            -- Two short bars form an arrowhead that slides along the ribbon.
+            local left=Instance.new("Part")
+            left.Name="Flow"
+            left.Size=V(.34,.16,1.25)
+            left.Material=Enum.Material.Neon
+            left.Color=hex("fff3a0")
+            left.CanQuery=false
+            left.CanCollide=false
+            left.CanTouch=false
+            left.CastShadow=false
+            left.Anchored=true
+            left.Transparency=1
+            local right=left:Clone()
+            right.Parent=left
+            left.Parent=route
+            light={left=left,right=right}
             lights[slot]=light
         end
         if nodes then
             light.fade=0
             if j>=first and j<first+total and (nodes[j+1]-nodes[j]).Magnitude<2.6 then
-                local point=nodes[j]:Lerp(nodes[j+1],s/1.35-j+1)
-                light.bead.Position=point+V(0,.065,0)
-                light.glow.Position=point+V(0,.027,0)
+                local t=s/1.35-j+1
+                local point=nodes[j]:Lerp(nodes[j+1],t)+V(0,.07,0)
+                -- Blend the heading into the next segment so the arrow turns smoothly.
+                local heading=(nodes[j+1]-nodes[j]):Lerp((nodes[j+2] or nodes[j+1]*2-nodes[j])-nodes[j+1],t)
+                local cf=CFrame.lookAlong(point,heading.Magnitude>.01 and heading or V(0,0,-1))
+                light.left.CFrame=cf*CFrame.new(-.36,0,.2)*CFrame.Angles(0,-.72,0)
+                light.right.CFrame=cf*CFrame.new(.36,0,.2)*CFrame.Angles(0,.72,0)
                 light.fade=math.clamp((s-progress-2)/3,0,1)*math.clamp((56-s+progress)/12,0,1)
                     *math.clamp((#nodes-j-1)/2,0,1)
             end
         end
         local alpha=(light.fade or 0)*opacity
-        light.bead.Transparency=1-alpha
-        light.glow.Transparency=1-alpha*.51
+        light.left.Transparency=1-alpha
+        light.right.Transparency=1-alpha
     end
 end
 local function updateRoute(pos,target,dt)
@@ -336,7 +339,10 @@ local function updateRoute(pos,target,dt)
     end
     route.Parent=opacity>0 and workspace or nil
 end
-local function guide(root,goal)
+-- routed keeps the ground ribbon independent of the screen arrow. The first-session guide marks its
+-- goal in the world, so its screen arrow only helps while that goal is out of view.
+local routed=false
+local function guide(root,goal,marked)
     routeGoal=goal
     direction.Visible=not arrow.IsLoaded
     local cam=workspace.CurrentCamera
@@ -346,13 +352,17 @@ local function guide(root,goal)
     local angle=math.atan2(x,z)
     arrow.Rotation=math.deg(angle)
     arrow.Position=UDim2.fromScale(.5+math.sin(angle)*.15,.46-math.cos(angle)*.19)
-    arrow.Visible=rel.Magnitude>10 and not U.menu
+    routed=rel.Magnitude>10 and not U.menu
+    local _,seen=cam:WorldToViewportPoint(goal)
+    arrow.Visible=routed and not (marked and seen)
 end
 local function nearest(folder,pos,limit)
     local result
     for _,m in folder:GetChildren() do
         if m:GetAttribute("Reserved") and m:GetAttribute("Reserved")~=p.UserId and m:GetAttribute("Release")>workspace:GetServerTimeNow() then continue end
         if (m:GetAttribute("Locked") or 0)>workspace:GetServerTimeNow() then continue end
+        -- A personal egg can only be drilled by its owner.
+        if (m:GetAttribute("OwnerId") or p.UserId)~=p.UserId then continue end
         -- Hatchlings measure on the ground and subtract their size reach (big pets pivot high up).
         local d=(m:GetPivot().Position-pos).Magnitude
         if folder==W.Hatchlings then d=((m:GetPivot().Position-pos)*V(1,0,1)).Magnitude-C.reach(m:GetAttribute("SizeId")) end
@@ -403,6 +413,7 @@ signal.OnClientEvent:Connect(function(event,a,b,...)
         local _,hp,_,_,_,duration=...
         if a==p and hp=="0" then revealing=os.clock()+duration+.25 end
         F.hit(a,b,...)
+    elseif event=="Meteor" then F.meteors(a)
     elseif event=="Message" then
         U.message(a)
         if b=="secured" or b=="upgrade" then F.chime(b) else F.sound(b) end
@@ -453,6 +464,9 @@ signal.OnClientEvent:Connect(function(event,a,b,...)
     end
 end)
 local function attr(k) return p:GetAttribute(k) end
+Festive.init(W)
+Board.init(W)
+function U.eventWarning() F.sound("slotRun",.12,1.1) end
 -- Run cycle rate follows the server walk speed, so every speed gain reads as a faster stride.
 local function cadence(walk)
     return math.clamp(1.12+(walk-C.StartSpeed)*.031,1.12,3.2)
@@ -1266,6 +1280,9 @@ local function frame(dt)
     motes.CFrame=workspace.CurrentCamera.CFrame*CFrame.new(0,3,-23)
     F.reduced=U.reduced
     F.step(dt)
+    local view=workspace.CurrentCamera.CFrame.Position
+    Festive.step(os.clock(),dt,view,U.reduced)
+    Board.step(os.clock())
     layoutLabels()
     local char=p.Character
     local root=char and char:FindFirstChild("HumanoidRootPart")
@@ -1288,12 +1305,16 @@ local function frame(dt)
     movement(root,h,onBelt,dt)
     local sign=home and home:FindFirstChild("Training")
     if sign and sign:FindFirstChild("Sign") then sign.Sign.Enabled=not onBelt end
-    routeGoal=nil
+    routeGoal,routed=nil,false
     for v,data in stripes do
         local base,z=data[1],data[2]
         if v.Parent and (base-pos).Magnitude<65 and (v.Parent.Parent==home and onBelt or v.Parent.Parent:GetAttribute("Running")) then v.Position=V(base.X,base.Y,z+(base.Z-z+os.clock()*9+5)%10-5) end
     end
-    local near=(pos-V(-39,2,17)).Magnitude<6.7 and "Shop" or (pos-V(39,2,17)).Magnitude<6.7 and "Trails"
+    local near
+    for key,name in {Shop="ShopPad",Trails="TrailPad"} do
+        local pad=W:FindFirstChild(name)
+        if pad and ((pos-pad.Position)*V(1,0,1)).Magnitude<6.7 then near=key end
+    end
     if near and not wasNear and not carry and not U.menu then U.open(near,nil,near) end
     if U.stall and near~=U.stall then U.close() end
     wasNear=near
@@ -1301,9 +1322,8 @@ local function frame(dt)
     nearPet=nil
     active=nil
     subject=nil
-    -- While the first-session guide runs its step card carries the objective, so the default line stays quiet.
     local guided=(attr("Tutorial") or 99)<=#C.Tutorial.steps
-    local hint=guided and "" or "Cross the red line • Find an egg!"
+    local hint="Cross the red line • Find an egg!"
     U.hint.TextColor3=hex("ffffff")
     if carry then
         if attr("Danger") then
@@ -1317,7 +1337,7 @@ local function frame(dt)
             if gate then
                 guide(root,gate.Position)
                 if pen:FindFirstChild("Lawn") and (pos-pen.Lawn.Position).Magnitude<42 then
-                    arrow.Visible=false
+                    arrow.Visible,routed=false,false
                     local animal={carry,1,attr("CarrySize") or 2}
                     local list=game.HttpService:JSONDecode(attr("Owned") or "[]")
                     local mode=Input.PreferredInput
@@ -1374,24 +1394,19 @@ local function frame(dt)
             hint=""
         end
     else
-        -- First-session guide (playtest stage 5): route to the goal of the current step.
-        local step=attr("Tutorial") or 99
-        local pen=W.Pens:FindFirstChild(tostring(attr("Pen")))
-        if step==6 and pen and pen:FindFirstChild("Mill") then
-            hint=""
-            guide(root,pen.Mill.Belt.Position)
-        elseif step==7 and wasNear~="Shop" then
-            hint=""
-            guide(root,V(-39,2,17))
-        elseif step==8 and wasNear~="Trails" then
-            hint=""
-            guide(root,V(39,2,17))
-        elseif attr("Income")~="0" then
+        if attr("Income")~="0" then
             local nextTier=C.Drills[attr("Drill")+1]
             hint=nextTier and (nextTier[1].." drill  •  $"..N.fmt(nextTier[3]).."  |  Train for speed") or "Check the ×50 / ×100 egg timer!"
         else
             guide(root,V(1,2,-10))
         end
+    end
+    -- First-session guide: Tutorial finds the live goal of the step, this draws its caption and the way there.
+    if guided then
+        local aim=U.goal
+        hint=aim and aim.caption or ""
+        arrow.Visible,routed=false,false
+        if aim and aim.pos then guide(root,aim.pos,true) end
     end
     if Run:IsStudio() and pos.Z>=0 and not carry and not onBelt then
         local loose=nearest(W.Hatchlings,pos,9.7)
@@ -1399,7 +1414,7 @@ local function frame(dt)
             active="Pick" subject=loose
         end
     end
-    updateRoute(pos,arrow.Visible and routeGoal or nil,dt)
+    updateRoute(pos,routed and routeGoal or nil,dt)
     if not active and not carry and not onBelt and pos.Z>25 then
         local pet=nearest(W.Residents,pos,8)
         if pet and pet:GetAttribute("Owner")=="User_"..p.UserId then

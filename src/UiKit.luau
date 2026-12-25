@@ -149,11 +149,15 @@ local highlights={
     [13]={{.12,"4aceff"},{.34,"a493ff"},{.5,"ffffff"},{.71,"6effee"}},
     [14]={{.18,"fffdeb"},{.36,"ffb649"},{.5,"ffffff"},{.75,"ffb637"}},
     [15]={{.17,"9f80ff"},{.36,"ff61b2"},{.5,"ffffff"},{.69,"fff066"}},
+    -- Bonus classes: Event, Guardian, Secret.
+    [16]={{.2,"ff9a62"},{.38,"ffe27a"},{.5,"ffffff"},{.7,"7dffb4"}},
+    [17]={{.2,"9dff7a"},{.4,"ffe36a"},{.5,"fffbe6"},{.68,"37ffc4"}},
+    [18]={{.16,"ff3f6a"},{.36,"ff9bf0"},{.5,"ffffff"},{.68,"a34dff"}},
 }
 local ramps,rims={},{}
 local flairs={}
 -- Optional flair for egg captions and drill cards grows with rank: a coloured rim from
--- Secret, a slow breath from Singularity and twinkles from Ethereal, four of them on top.
+-- Astral, a slow breath from Singularity and twinkles from Ethereal, four of them on top.
 local function flair(label,rank,host)
     local f={label=label,rank=rank,host=host,stars={},phase=rank*.61,born=os.clock()}
     if rank>=9 then

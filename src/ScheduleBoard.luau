@@ -40,6 +40,7 @@ function Board.init(world)
             local part=model:WaitForChild("Face")
             local list=part:WaitForChild("SurfaceGui"):WaitForChild("List")
             table.clear(rows)
+            list.Parent.RootLocalizationTable=require(R.HudLocale)
             list:ClearAllChildren()
             build(list)
             face=part

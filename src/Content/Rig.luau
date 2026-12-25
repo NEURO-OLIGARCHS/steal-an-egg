@@ -132,7 +132,7 @@ function Rig.warm(key)
         for _,item in data.parts do
             local mod=modules[item.module]
             if not mod then
-                mod=require(folder["Mesh"..item.module])
+                mod=require(script.Parent.MeshPack)(folder["Mesh"..item.module])
                 modules[item.module]=mod
             end
             local group

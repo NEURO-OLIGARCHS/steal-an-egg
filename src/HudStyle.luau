@@ -18,6 +18,17 @@ H.icons={
     Coin=Icons.Get("Currency/Coin/Golden Coin 1st Outline"),
     Lock=Icons.Get("Item/Lock/Lock 1st Outline"),
     Star=Icons.Get("Main/Star/Golden Star 1st Outline"),
+    Trophy=Icons.Get("Item/Trophy/Golden Trophy 1st Outline"),
+    Egg=Icons.Get("Item/Cracked Egg/Golden Cracked Egg 1st Outline"),
+}
+local eventIcons={
+    golden=H.icons.Coin,
+    titan=Icons.Get("Player/Arm/Arm 1st Outline"),
+    storm=Icons.Get("Main/Lighting/Purple Lighting 1st Outline"),
+    meteor=Icons.Get("Main/Fire/Fire 1st Outline"),
+    hunt=Icons.Get("Item/Shield/Shield 1st Outline"),
+    void=Icons.Get("Main/Fire/Purple Fire 1st Outline"),
+    christmas=H.icons.Gift,
 }
 local colors={
     Gift={"ff9dfe","ff43ac","dd1176","840348","490c34"},
@@ -91,7 +102,7 @@ function H.action(parent,name,text,theme,center,w,h,max,callback)
     return b
 end
 function H.navigation(canvas,U)
-    local controls,animations={},{}
+    local controls={}
     local names={"Index","Shop","Ranch"}
     if require(R.Balance).GiftEnabled then table.insert(names,1,"Gift") end
     for i,name in names do
@@ -104,30 +115,13 @@ function H.navigation(canvas,U)
         studs.Parent=b.Face
         studs.TileSize=px(26,26)
         studs.ImageTransparency=.25
-        local medal=H.image(b,H.icons[name],px(28,27),74,-11,11)
-        local sparkle=H.image(b,"rbxassetid://14960943986",px(53,5),23,9,13)
-        local shine=TS:Create(sparkle,TweenInfo.new(1.05+i*.13,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),
-            {ImageTransparency=.87,Rotation=92})
-        shine:Play()
-        local bob=TS:Create(medal,TweenInfo.new(1.36+i*.1,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),
-            {Rotation=-4,Position=px(28,23)})
-        bob:Play()
+        H.image(b,H.icons[name],px(28,27),74,-11,11)
         UI.ShadowText(b,name,{Position=px(119,31),Size=px(111,44),Max=30,Stroke=themes[name].texte,Thickness=3.1,ZIndex=12})
-        table.insert(animations,bob)
-        table.insert(animations,shine)
     end
     local wide=game:GetService("UserInputService").TouchEnabled and 72 or 61
     U.gear=wide
     local gear=H.action(canvas,"Settings",nil,"Settings",UDim2.new(1,-9-wide/2,0,8+wide/2),wide,wide,26,function() U.open("Settings") end)
-    local cog=H.image(gear,H.icons.Settings,px(wide*.49,wide*.44),math.floor(wide*.79),-9,11)
-    gear.MouseEnter:Connect(function()
-        if not U.reduced then TS:Create(cog,TweenInfo.new(.3),{Rotation=cog.Rotation+90}):Play() end
-    end)
-    function U.hudMotion()
-        for _,anim in animations do
-            if U.reduced then anim:Pause() else anim:Play() end
-        end
-    end
+    H.image(gear,H.icons.Settings,px(wide*.49,wide*.44),math.floor(wide*.79),-9,11)
     return function(w,h,vertical)
         for i,b in controls do
             local right=i==#controls
@@ -161,6 +155,95 @@ function H.wallet(canvas)
     rate.AutoLocalize=false
     local speed,title=row("Speed",70,hex("56e5ff"))
     return wallet,cash,rate,pill,speed,title
+end
+
+-- Event pill, left of the settings gear. "next" stays small and quiet, "soon" counts the last seconds
+-- in large digits and "active" drains a bar. Rows: x, y, width, height, largest text size.
+local phases={
+    next={size=V(236,46),disc=42,rim=.5,caption={44,4,122,15,13},name={44,17,122,25,18},timer={168,6,60,34,20}},
+    soon={size=V(258,92),disc=72,rim=0,caption={68,7,120,19,16},name={68,25,122,33,24},timer={192,8,60,52,46},detail={68,63,182,20,15}},
+    active={size=V(258,68),disc=58,rim=0,name={58,5,130,27,21},timer={190,5,62,28,22},detail={58,31,192,17,14},bar=true},
+}
+function H.event(canvas,U)
+    local outer=H.box(canvas,"Event",UDim2.new(1,-16-U.gear,0,11),px(236,46))
+    outer.AnchorPoint=V(1,0)
+    outer.Visible=false
+    local fit=UI.new("UIScale",{Name="Fit"},outer)
+    local plate=H.box(outer,"Plate",px(0,0),scale(1,1),H.navy,18)
+    UI.Stroke(plate,ink,3)
+    UI.Gradient(plate,UI.seq(white,hex("bfc9ea")),90)
+    local line=UI.Stroke(H.box(plate,"Inlay",px(3,3),UDim2.new(1,-6,1,-6),nil,15),white,2)
+    local rim=UI.Gradient(line,ColorSequence.new(white),16)
+    local disc=H.box(plate,"Badge",px(0,0),px(42,42),white,99,3)
+    disc.AnchorPoint=V(.5,.5)
+    UI.Stroke(disc,ink,3)
+    local glaze=UI.Gradient(disc,ColorSequence.new(white),75)
+    local picture=H.image(disc,"",scale(.5,.48),0,-10,5)
+    picture.Size=scale(.94,.94)
+    local rows={}
+    for _,key in {"caption","name","detail","timer"} do
+        local t=H.text(plate,key,"",px(0,0),px(9,9),20,white,key~="timer" and Enum.TextXAlignment.Left or nil)
+        rows[key]=t
+    end
+    rows.timer.AutoLocalize=false
+    rows.timer.AnchorPoint=V(.5,.5)
+    local beat=UI.new("UIScale",{Name="Beat"},rows.timer)
+    local track=H.box(plate,"Track",px(58,51),px(190,8),ink,4)
+    local fill=H.box(track,"Fill",px(0,0),scale(1,1),white,4)
+    local id,phase,shown
+    return function(e,now,left)
+        outer.Visible=e~=nil and not U.menu
+        if not e then return end
+        local tint=hex(e.color)
+        local look=phases[now]
+        if e.id~=id then
+            id=e.id
+            picture.Image=eventIcons[id] or H.icons.Star
+            rim.Color=UI.seq(white,tint,tint:Lerp(ink,.55))
+            glaze.Color=UI.seq(white,tint,tint:Lerp(ink,.43))
+            rows.name.Text=e.name
+            rows.detail.Text=e.detail
+            rows.caption.TextColor3=tint:Lerp(white,.35)
+            fill.BackgroundColor3=tint
+        end
+        if now~=phase then
+            local first=phase==nil
+            phase,shown=now,nil
+            for key,t in rows do
+                local row=look[key]
+                t.Visible=row~=nil
+                if row then
+                    t.Size=px(row[3],row[4])
+                    t.Position=px(row[1]+row[3]*t.AnchorPoint.X,row[2]+row[4]*t.AnchorPoint.Y)
+                    t.UITextSizeConstraint.MaxTextSize=row[5]
+                    t.UIStroke.Thickness=math.clamp(row[5]*.096,1.8,4)
+                end
+            end
+            rows.caption.Text=now=="soon" and "Get ready!" or "Next event"
+            rows.timer.TextColor3=now=="soon" and hex("ffe35b") or white
+            disc.Size=px(look.disc,look.disc)
+            disc.Position=px(look.disc*.36,look.size.Y*.5)
+            line.Transparency=look.rim
+            plate.BackgroundTransparency=now=="next" and .14 or 0
+            track.Visible=look.bar==true
+            local size=px(look.size.X,look.size.Y)
+            if first or U.reduced then outer.Size=size
+            else TS:Create(outer,TweenInfo.new(.3,Enum.EasingStyle.Back),{Size=size}):Play() end
+        end
+        -- Short phone screens shrink the whole HUD, so the pill takes the free space beside the gear.
+        fit.Scale=U.stackBelow and 1.18 or 1
+        local seconds=math.max(0,math.ceil(left))
+        if look.bar then fill.Size=scale(math.clamp(left/(e.length or 120),0,1),1) end
+        if seconds==shown then return end
+        shown=seconds
+        rows.timer.Text=now=="soon" and tostring(seconds) or string.format("%d:%02d",seconds//60,seconds%60)
+        if now=="soon" and not U.reduced then
+            beat.Scale=1.32
+            TS:Create(beat,TweenInfo.new(.42,Enum.EasingStyle.Back),{Scale=1}):Play()
+            line.Thickness=5
+            TS:Create(line,TweenInfo.new(.6),{Thickness=2}):Play()
+        end
+    end
 end
 
 function H.window(overlay,U,mode,title,w,h,factor,keep)

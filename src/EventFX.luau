@@ -110,7 +110,7 @@ end
 local function openEclipse()
     local p=part("Eclipse",V(1,1,1),CF())
     local gui=Instance.new("BillboardGui")
-    gui.Size=UDim2.fromScale(190,190)
+    gui.Size=UDim2.fromScale(74,74)
     gui.LightInfluence=0
     gui.MaxDistance=math.huge
     gui.Parent=p
@@ -136,7 +136,7 @@ local function openEclipse()
     disc.AnchorPoint=Vector2.new(.5,.5)
     disc.Position=UDim2.fromScale(.5,.5)
     disc.Size=UDim2.fromScale(.43,.43)
-    disc.BackgroundColor3=hex("06020f")
+    disc.BackgroundColor3=hex("000000")
     disc.BackgroundTransparency=1
     disc.BorderSizePixel=0
     Instance.new("UICorner",disc).CornerRadius=UDim.new(.5,0)
@@ -274,14 +274,14 @@ end
 local function impact(item)
     local pos,distance=item.pos,item.distance
     local power=math.clamp(1-distance/190,0,1)
-    FX.flash(pos+V(0,2.5,0),22,hex("ffb24a"))
-    FX.ring(pos+V(0,.5,0),30,hex("ff8a2e"),.62)
-    task.delay(.07,function() FX.ring(pos+V(0,.8,0),19,hex("fff0b0"),.5) end)
+    FX.flash(pos+V(0,4,0),36,hex("ffb24a"))
+    FX.ring(pos+V(0,.5,0),42,hex("ff8a2e"),.7)
+    task.delay(.07,function() FX.ring(pos+V(0,.8,0),27,hex("fff0b0"),.55) end)
     -- Hot dome, then a flat shock front of leaning slabs.
     local dome=part("Dome",V(4,4,4),CF(pos),"ffd27a",nil,Enum.PartType.Ball)
     dome.Transparency=.15
-    tween(dome,.34,{Size=V(25,19,25),Transparency=1})
-    later(.36,dome)
+    tween(dome,.42,{Size=V(38,27,38),Transparency=1})
+    later(.44,dome)
     local lamp=Instance.new("PointLight")
     lamp.Color=hex("ff8a3a")
     lamp.Range=52
@@ -293,10 +293,10 @@ local function impact(item)
         local n=touch and 10 or 18
         for i=1,n do
             local turn=CF(pos)*A(0,i*2*pi/n,0)
-            local slab=part("Front",V(3.2,1.7,.5),turn*CF(0,.4,-3)*A(-.5,0,0),i%2==0 and "ff9a3a" or "ffd98a")
-            slab.Transparency=.1
-            tween(slab,.46,{CFrame=turn*CF(0,.5,-21)*A(-.9,0,0),Size=V(6.4,.4,.3),Transparency=1})
-            later(.5,slab)
+            local slab=part("Front",V(3.6,2.6,.6),turn*CF(0,.6,-3)*A(-.5,0,0),i%2==0 and "ff9a3a" or "ffd98a")
+            slab.Transparency=.05
+            tween(slab,.55,{CFrame=turn*CF(0,.5,-27)*A(-.9,0,0),Size=V(8.4,.5,.4),Transparency=1})
+            later(.6,slab)
         end
         for i=1,touch and 7 or 15 do
             local s=rand:NextNumber(.5,1.7)
@@ -348,9 +348,9 @@ local function ignite(item)
         local p=part("Streak",V(1.6,1.6,1.6),CF(item.from),"ffb24a",nil,Enum.PartType.Ball)
         item.body,item.root=p,p
     else
-        item.body,item.root=boulder(1)
-        local fire=emitter(item.root,{art="fire",life={.3,.62},size={5.4,1.8},speed={1,4},flip=true,glow=.95})
-        local smoke=emitter(item.root,{art="puff",life={.9,1.7},size={3,7.5},speed={.5,2},color="5a4742",glow=0,lit=.4,fade=.3})
+        item.body,item.root=boulder(1.75)
+        local fire=emitter(item.root,{art="fire",life={.3,.62},size={8.6,2.6},speed={1,5},flip=true,glow=.8,color={"ffd9a0","ff7a2e"}})
+        local smoke=emitter(item.root,{art="puff",life={.9,1.7},size={4.4,10},speed={.5,2},color="5a4742",glow=0,lit=.4,fade=.3})
         local spark=emitter(item.root,{art="glint",life={.5,1.1},size={.6,.08},speed={3,11},color={"fff2b0","ff4a12"},gravity=-9})
         fire.Rate,smoke.Rate,spark.Rate=touch and 26 or 62,touch and 9 or 24,touch and 14 or 44
         item.emitters={fire,smoke,spark}
@@ -361,16 +361,16 @@ local function ignite(item)
         lamp.Parent=item.root
         if item.distance<210 then helpers.sound("swoosh",.05+.13*(1-item.distance/210),.55) end
     end
-    local width=item.far and .8 or 2.3
+    local width=item.far and .9 or 3.4
     local a0,a1=Instance.new("Attachment",item.root),Instance.new("Attachment",item.root)
     a0.Position,a1.Position=V(0,width,0),V(0,-width,0)
     local trail=Instance.new("Trail")
     trail.Attachment0,trail.Attachment1=a0,a1
     trail.Lifetime=item.far and .5 or .62
     trail.FaceCamera=true
-    trail.LightEmission=1
+    trail.LightEmission=.7
     trail.LightInfluence=0
-    trail.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,hex("fff3b0")),ColorSequenceKeypoint.new(.25,hex("ff9a2e")),ColorSequenceKeypoint.new(1,hex("b3200c"))})
+    trail.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,hex("ffd66a")),ColorSequenceKeypoint.new(.18,hex("ff7a1c")),ColorSequenceKeypoint.new(1,hex("b3200c"))})
     trail.Transparency=NS({NK(0,.05),NK(.5,.45),NK(1,1)})
     trail.WidthScale=NS({NK(0,1),NK(1,.08)})
     trail.Parent=item.root
@@ -459,16 +459,19 @@ function EventFX.special(model,key,deposit)
     local low,high=Instance.new("Attachment",p),Instance.new("Attachment",p)
     local bottom=base.Y-cf.Position.Y+.4
     local height=look.tall and 74 or 40
-    low.Position,high.Position=V(0,bottom,0),V(0,bottom+height,0)
+    -- The soft disc is brightest in the middle, so half of the shaft hides below the ground.
+    low.Position,high.Position=V(0,bottom-height*.8,0),V(0,bottom+height,0)
     local beam=Instance.new("Beam")
     beam.Attachment0,beam.Attachment1=low,high
     beam.FaceCamera=true
     beam.Segments=1
-    beam.Width0,beam.Width1=size.X*.52,size.X*.8
-    beam.LightEmission=1
+    beam.Width0,beam.Width1=size.X*1.5,size.X*1.7
+    beam.Texture="rbxasset://textures/particles/explosion01_implosion_main.dds"
+    beam.TextureMode=Enum.TextureMode.Stretch
+    beam.LightEmission=.75
     beam.LightInfluence=0
-    beam.Color=ColorSequence.new(hex(look.color):Lerp(Color3.new(1,1,1),.25),hex(look.color))
-    beam.Transparency=NS({NK(0,.62),NK(.35,.8),NK(1,1)})
+    beam.Color=ColorSequence.new(hex(look.color))
+    beam.Transparency=NS(.4)
     beam.Parent=p
     local rows={}
     for _,row in look.rows do table.insert(rows,{e=emitter(p,row),rate=row.rate}) end
@@ -492,8 +495,7 @@ function Aura:step(now,distance,low)
     if (self.nextBeam or 0)<=now then
         -- Ten updates a second are enough for a slow glow.
         self.nextBeam=now+.1
-        local a=.58+.14*pulse
-        self.beam.Transparency=NS({NK(0,a),NK(.35,a+.18),NK(1,1)})
+        self.beam.Transparency=NS(.3+.2*pulse)
     end
 end
 function Aura:Destroy()
@@ -540,7 +542,8 @@ function EventFX.step(now,dt,camera,zone,low)
         for _,row in ipairs(airRows) do row.e.Rate=row.rate*density end
     end
     if eclipse then
-        eclipse.part.CFrame=CF(camera+V(-120,250,-780))
+        -- Near enough to stay crisp in the haze of every biome.
+        eclipse.part.CFrame=CF(camera+V(-40,84,-262))
         eclipse.flare.Rotation=now*4
         eclipse.corona.Rotation=-now*7
         eclipse.rim.Rotation=now*11

@@ -51,6 +51,9 @@ local function watch(stand)
         Models.dress(m)
         if m.Parent then exhibits[m]=m:GetPivot() end
     end
+    local plate=stand:FindFirstChild("Plate")
+    local gui=plate and plate:FindFirstChildOfClass("SurfaceGui")
+    if gui then gui.RootLocalizationTable=require(R.HudLocale) end
     stand.ChildAdded:Connect(show)
     stand.ChildRemoved:Connect(function(m)
         exhibits[m]=nil

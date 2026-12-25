@@ -160,7 +160,8 @@ C.Regrace=1
 C.DropDelay=3
 -- First-session guide. New profiles start at step 1 beside the first biome, without a treadmill.
 -- Steps advance on the server from real actions (see Ranch tutorial()).
-C.Tutorial={firstChase=.8,steps={
+-- Until the first rescue the guardian is slower and pickup protection covers a direct run home.
+C.Tutorial={firstChase=.8,grace=5,steps={
     {"Crack","Crack it!"},
     {"Pick","Grab it!"},
     {"Run","RUN!"},

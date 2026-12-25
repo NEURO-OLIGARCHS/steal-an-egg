@@ -10,6 +10,8 @@ local K=require(R.UiKit)
 local UI=require(R.StudUI)
 local Motion=require(R.StudMotion)
 local H=require(R.HudStyle)
+local Clock=require(R.Content.EventClock)
+local Achievements=require(R.Content.Achievements)
 local icons=R.Library.Icons
 local hex=Color3.fromHex
 local scale,offset=UDim2.fromScale,UDim2.fromOffset
@@ -90,6 +92,7 @@ local function resize()
         U.extra.Position=UDim2.new(.5,0,1,-187)
         U.pulse.Position=UDim2.new(1,-104,.45,U.phone and 72 or 79)
         U.rune.Position=U.pulse.Position
+        U.drop.Position=U.pulse.Position
     end
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
@@ -183,22 +186,48 @@ local function hintPill(y,tint,edge,z)
     local t=H.text(inner,"Caption","",offset(12,2),UDim2.new(1,-24,1,-4),20,hex(tint))
     local pop=create("UIScale",outer,{})
     local last=""
+    local look={height=44,letter=12}
+    function look.fit()
+        local available=canvas.Size.X.Offset
+        if not U.stackBelow and not U.menu then available-=820 end
+        outer.Size=offset(math.clamp(utf8.len(t.Text)*look.letter+62,248,math.clamp(available,345,610)),look.height)
+    end
     t:GetPropertyChangedSignal("Text"):Connect(function()
         local text=t.Text
         outer.Visible=text~=""
         if text=="" or text==last then last=text return end
         last=text
-        local available=canvas.Size.X.Offset
-        if not U.stackBelow and not U.menu then available-=820 end
-        outer.Size=offset(math.clamp(utf8.len(text)*12+62,248,math.clamp(available,345,610)),44)
+        look.fit()
         local target=U.window and math.min(1,gui.AbsoluteSize.X/640) or 1
         pop.Scale=target*.85
         TS:Create(pop,TweenInfo.new(.25,Enum.EasingStyle.Back),{Scale=target}):Play()
     end)
-    return t,outer
+    return t,outer,look
 end
-local hintFrame
-U.hint,hintFrame=hintPill(46,"ffffff","7fd8ff",5)
+local hintFrame,hintLook
+U.hint,hintFrame,hintLook=hintPill(46,"ffffff","7fd8ff",5)
+-- First-session guide: the same pill, larger, gold and with an optional progress bar.
+local hintBar=create("Frame",U.hint.Parent,{Name="Progress",AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,22,1,-7),
+    Size=UDim2.new(1,-44,0,7),BackgroundColor3=H.ink,BorderSizePixel=0,Visible=false})
+K.corner(hintBar,4)
+local hintFill=create("Frame",hintBar,{Size=scale(0,1),BackgroundColor3=K.active,BorderSizePixel=0})
+K.corner(hintFill,4)
+local guiding=false
+function U.guideHint(on,progress)
+    if on~=guiding then
+        guiding=on
+        hintLook.height,hintLook.letter=on and 58 or 44,on and 17 or 12
+        U.hint.UITextSizeConstraint.MaxTextSize=on and 29 or 20
+        U.hint.Parent.UIStroke.Color=hex(on and "ffd24a" or "7fd8ff")
+        hintLook.fit()
+    end
+    local bar=on and progress~=nil
+    if hintBar.Visible~=bar then
+        hintBar.Visible=bar
+        U.hint.Size=UDim2.new(1,-24,1,bar and -15 or -4)
+        hintFill.Size=scale(progress or 0,1)
+    elseif bar then tween(hintFill,.2,{Size=scale(progress,1)}) end
+end
 local toastFrame
 U.toast,toastFrame=hintPill(96,"ffed64","ffd24a",10)
 local toastId=0
@@ -304,6 +333,7 @@ function U.close()
     U.menu=nil
     U.scroll=nil
     U.title=nil
+    U.nextBuy=nil
     overlay.Visible=false
     overlay:ClearAllChildren()
 end
@@ -471,6 +501,7 @@ local function shop(f,w,h,trail)
             if not owned and not locked and N.less(attr("Cash") or "0",C.cost(kind,i)) then return end
             if locked then U.message("Unlock "..list[unlocked+1][1].." first") elseif i~=equipped then signal:FireServer(kind,i) end
         end)
+        if i==(unlocked or 0)+1 and not owned then U.nextBuy=buy end
         if not owned and not locked and i~=equipped then
             local lock=create("ImageLabel",buy,{Name="PriceLock",BackgroundTransparency=1,
                 Image=H.icons.Lock,ScaleType=Enum.ScaleType.Fit,
@@ -539,6 +570,73 @@ local function rarityBadge(parent,rank,x,y,w,h)
 end
 -- Index: collection progress, biome tabs, cards and a selected-pet panel.
 local Run=game:GetService("RunService")
+-- Bonus pages list event, guardian and secret species. They never count towards the biome index.
+local bonusPages={
+    {id="secret",name="Secrets",groups={"secret"},tint="8c1d7e"},
+    {id="guardian",name="Guardians",groups={"guardian"},tint="1f8a57"},
+    {id="event",name="Event pets",groups={"christmas","void"},tint="b3394b"},
+}
+local bonusHints={christmas="Crack gift stones",void="Crack Void stones",guardian="Join Guardian Hunt",secret="Find an anomaly stone"}
+local function bonusList(page,found)
+    local list={}
+    for _,name in page.groups do
+        local r=Achievements.groups[name]
+        local season=name=="christmas" and not Clock.season(name)
+        for id=r[1],r[2] do
+            -- Out of season only the animals a player already has stay listed.
+            if C.Animals[id] and (not season or found[tostring(id)]) then table.insert(list,id) end
+        end
+    end
+    return list
+end
+-- Where a species comes from: name, hint and whether it follows an event instead of a biome.
+local function origin(id)
+    local group=Achievements.group(id)
+    if group=="christmas" or group=="void" then return Clock.events[group].name,bonusHints[group],true end
+    local z=group and C.Zones[id-Achievements.groups[group][1]+1]
+    if not z then
+        for _,zone in C.Zones do if not zone.collection and table.find(zone.animals,id) then z=zone break end end
+    end
+    return (z or C.Zones[1]).name,bonusHints[group] or "Drill eggs there"
+end
+local function feats(f,w,data)
+    local counters=read("Feats")
+    local worn=attr("Title") or 0
+    local columns=math.max(1,math.floor(w/420))
+    local cardW=math.floor((w-14)/columns)
+    local n=0
+    for i,row in Achievements.list do
+        local value,goal=Achievements.progress(i,counters,data)
+        local open=value>=goal
+        if row.season and not open and not Clock.season(row.season) then continue end
+        local card=tile(f,open and row.color or "2c3557",6+n%columns*cardW,8+math.floor(n/columns)*114,cardW-10,104)
+        card.Name="Feat"..i
+        n+=1
+        if open then H.foil(card,hex(row.color):Lerp(hex("30407c"),.35),false) end
+        if i==worn then card.UIStroke.Color=K.white card.UIStroke.Thickness=4 end
+        local medal=H.image(card,open and H.icons.Trophy or H.icons.Lock,offset(38,50),open and 66 or 50,-8)
+        medal.ImageTransparency=open and 0 or .35
+        local textW=cardW-240
+        H.text(card,"Name",row.name,offset(76,9),offset(textW,27),22,K.white,Enum.TextXAlignment.Left)
+        H.text(card,"Detail",row.detail,offset(76,36),offset(textW,20),15,hex("e4eaff"),Enum.TextXAlignment.Left)
+        local track=create("Frame",card,{Name="Track",Position=offset(76,64),Size=offset(textW,22),BackgroundColor3=K.ink,BorderSizePixel=0})
+        K.corner(track,11)
+        local fillBar=create("Frame",track,{Size=scale(value/goal,1),BackgroundColor3=K.active,BorderSizePixel=0})
+        K.corner(fillBar,11)
+        H.text(track,"Count",value.." / "..goal,offset(4,1),UDim2.new(1,-8,1,-2),15).AutoLocalize=false
+        local plate=create("Frame",card,{Name="Reward",Position=offset(cardW-156,9),Size=offset(138,28),BackgroundColor3=K.ink,BackgroundTransparency=.12,BorderSizePixel=0})
+        K.corner(plate,14)
+        H.text(plate,"Title",row.title,offset(6,1),UDim2.new(1,-12,1,-2),16,hex(row.color))
+        if open then
+            H.action(card,"Equip",i==worn and "Remove" or "Equip title",i==worn and "Settings" or "green",offset(cardW-87,67),138,46,19,function()
+                signal:FireServer("Title",i==worn and 0 or i)
+            end)
+        else
+            H.text(card,"State","Locked",offset(cardW-156,54),offset(138,28),18,hex("aab4d8"))
+        end
+    end
+    f.CanvasSize=offset(0,8+math.ceil(n/columns)*114)
+end
 local function index(field,cw,ch,f)
     local found,variants,claims=read("Found"),read("Variants"),read("Claims")
     local thumbnails=require(R.RanchPortraits).new()
@@ -555,19 +653,29 @@ local function index(field,cw,ch,f)
         end
         counts[zone]=c
     end
+    local zone=U.indexZone or 1
+    local bonus
+    for _,page in bonusPages do if page.id==zone then bonus=page end end
+    if zone=="feats" then
+        total,known=0,0
+        local counters,data=read("Feats"),{Found=found,Variants=variants}
+        for i in Achievements.list do
+            total+=1
+            if Achievements.check(i,counters,data) then known+=1 end
+        end
+    end
     -- Collection progress bar on the frame header.
     local barW=math.floor(panel.Size.X.Offset*.27)
     local _,track=K.pill(panel,UDim2.new(.5,-barW/2-30,0,8),offset(barW,38))
     local fillBar=create("Frame",track,{Size=scale(total>0 and known/total or 0,1),BackgroundColor3=K.active,BorderSizePixel=0})
     K.corner(fillBar,999)
-    label(track,known.." / "..total.." found",.05,.08,.9,.84)
+    label(track,known.." / "..total..(zone=="feats" and " unlocked" or " found"),.05,.08,.9,.84)
     local hasEvent=false
     for _,r in C.Rewards do if r.zone==0 then hasEvent=true break end end
-    local zone=U.indexZone or 1
     if zone==0 and not hasEvent then zone=1 end
     U.indexZone=zone
     local detailW=math.clamp(math.floor(cw*.33),232,303)
-    local leftW=cw-detailW-24
+    local leftW=zone=="feats" and cw-16 or cw-detailW-24
     -- Biome tab bar.
     local _,bar=K.pill(field,offset(8,8),offset(leftW,48))
     local tabs=create("ScrollingFrame",bar,{Size=scale(1,1),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=0,
@@ -586,19 +694,33 @@ local function index(field,cw,ch,f)
         return b
     end
     local focus=0
-    for id,z in C.Zones do
-        if z.collection then continue end
-        local b=tab(id,z.name,id==zone)
-        b.TextLabel.Size=scale(.65,.76)
-        label(b,counts[id].."/"..#z.animals,.72,.16,.25,.68,"ffed97").AutoLocalize=false
+    local function page(id,text,tint,count,size)
+        local b=tab(id,text,id==zone,tint)
+        if count then
+            b.TextLabel.Size=scale(.65,.76)
+            label(b,count.."/"..size,.72,.16,.25,.68,"ffed97").AutoLocalize=false
+        end
         if id==zone then focus=x end
     end
-    if hasEvent then tab(0,"Limited",zone==0,"8a3fbf") end
+    page("feats","Achievements","a8641a")
+    for id,z in C.Zones do
+        if not z.collection then page(id,z.name,nil,counts[id],#z.animals) end
+    end
+    for _,row in bonusPages do
+        local list,have=bonusList(row,found),0
+        for _,id in list do if found[tostring(id)] then have+=1 end end
+        page(row.id,row.name,row.tint,have,#list)
+    end
+    if hasEvent then page(0,"Limited","8a3fbf") end
     tabs.CanvasSize=offset(x+4,0)
     tabs.CanvasPosition=Vector2.new(math.max(0,focus-leftW*.6)*U.windowScale,0)
     f.Position=offset(8,62)
     f.Size=offset(leftW,ch-70)
     f.ScrollingDirection=Enum.ScrollingDirection.Y
+    if zone=="feats" then
+        feats(f,leftW,{Found=found,Variants=variants})
+        return
+    end
     -- Selected pet panel.
     local detailH=math.min(549,ch-28)
     local detail=create("Frame",field,{Name="Detail",Position=offset(leftW+12,math.floor((ch-detailH)/2)),
@@ -647,12 +769,12 @@ local function index(field,cw,ch,f)
         end
         local stats=create("Frame",detail,{Position=scale(.05,.63),Size=scale(.9,.22),BackgroundColor3=K.ink,BackgroundTransparency=.35,BorderSizePixel=0})
         K.corner(stats,12)
-        local home=C.Zones[1].name
-        for _,zz in C.Zones do if table.find(zz.animals,id) then home=zz.name break end end
+        local home,hint,event=origin(id)
+        local place=event and "Event" or "Biome"
         local owned=0
         for j=2,#C.Mutations do if variants["a"..id.."m"..j] then owned+=1 end end
-        local rows=isKnown and {{"Income","$"..N.fmt(spec[3]).."/s","9dff6e"},{"Biome",home,"ffffff"},{"Variants",owned.." / "..(#C.Mutations-1),"ffef5c"}}
-            or {{"Biome",home,"ffffff"},{"Hint","Drill eggs there","d7d0f0"}}
+        local rows=isKnown and {{"Income",event and "Grows by biome" or "$"..N.fmt(spec[3]).."/s","9dff6e"},{place,home,"ffffff"},{"Variants",owned.." / "..(#C.Mutations-1),"ffef5c"}}
+            or {{place,home,"ffffff"},{"Hint",hint,"d7d0f0"}}
         for r,row in rows do
             local y=.06+(r-1)*.31
             local k=label(stats,row[1],.06,y,.4,.26,"cfc8ea")
@@ -660,19 +782,30 @@ local function index(field,cw,ch,f)
             local v=label(stats,row[2],.42,y,.52,.26,row[3])
             v.TextXAlignment=Enum.TextXAlignment.Right
         end
-        -- Variant dots: lit when that mutation was ever found.
+        -- Variant dots: lit when that mutation was ever found. Pointing at one names it.
+        local summary=owned>0 and "Variants found" or "No variants yet"
+        local legend=label(detail,summary,.05,.945,.9,.045,"e8e2ff")
         local count=#C.Mutations-1
         local step=1/count
         for j=2,#C.Mutations do
             local m=C.Mutations[j]
             local lit=variants["a"..id.."m"..j]
-            local dot=create("Frame",detail,{AnchorPoint=Vector2.new(.5,.5),Position=scale(.08+(j-2)*step*.84+step*.42,.91),
+            local dot=create("TextButton",detail,{Name=m[1],Text="",AutoButtonColor=false,AnchorPoint=Vector2.new(.5,.5),Position=scale(.08+(j-2)*step*.84+step*.42,.91),
                 Size=offset(20,20),BackgroundColor3=lit and hex(m[3]) or hex("2b2638"),BorderSizePixel=0})
+            local function name()
+                legend.Text=m[1]
+                legend.TextColor3=hex(m[3])
+            end
+            dot.MouseEnter:Connect(name)
+            dot.Activated:Connect(name)
+            dot.MouseLeave:Connect(function()
+                legend.Text=summary
+                legend.TextColor3=hex("e8e2ff")
+            end)
             K.corner(dot,999)
             K.stroke(dot,K.ink,2)
             if lit and j==5 then K.rainbow(create("UIGradient",dot,{})) end
         end
-        label(detail,owned>0 and "Variants found" or "No variants yet",.05,.945,.9,.045,"e8e2ff")
     end
     if zone==0 then
         show(nil)
@@ -680,7 +813,14 @@ local function index(field,cw,ch,f)
         return
     end
     -- Card grid.
-    local z=C.Zones[zone]
+    local roster=bonus and bonusList(bonus,found) or C.Zones[zone].animals
+    local top=0
+    if bonus then
+        local strip=create("Frame",f,{Name="Bonus",Position=offset(4,4),Size=offset(leftW-20,32),BackgroundColor3=hex(bonus.tint),BorderSizePixel=0})
+        K.corner(strip,12)
+        label(strip,"Bonus  •  Not needed for the index",.03,.12,.94,.76,"fff3b0")
+        top=36
+    end
     local columns=math.max(2,math.floor((leftW-8)/128))
     local cardW=math.floor((leftW-8)/columns)
     local cardH=math.floor(cardW*1.16)
@@ -693,11 +833,11 @@ local function index(field,cw,ch,f)
         end
         show(id)
     end
-    for i,id in z.animals do
+    for i,id in roster do
         local spec=C.Animals[id]
         local isKnown=found[tostring(id)]
         local card=button(f,"Card"..id,isKnown and C.Colors[spec[4]] or "304063",
-            offset(4+(i-1)%columns*cardW,4+math.floor((i-1)/columns)*(cardH+6)),offset(cardW-8,cardH),function() select(id) end)
+            offset(4+(i-1)%columns*cardW,top+4+math.floor((i-1)/columns)*(cardH+6)),offset(cardW-8,cardH),function() select(id) end)
         cards[id]=card
         H.pattern(card,12).ImageTransparency=.91
         UI.Sunburst(card,cardW-12,{Position=scale(.5,.34),Transparency=.78,ZIndex=1})
@@ -716,7 +856,7 @@ local function index(field,cw,ch,f)
         if isKnown then rarityBadge(card,spec[4],.045,.79,.91,.175)
         else label(card,"Locked",.06,.8,.88,.15,"b8b0d8").UIStroke.Thickness=1.6 end
     end
-    local y=8+math.ceil(#z.animals/columns)*(cardH+6)
+    local y=top+8+math.ceil(#roster/columns)*(cardH+6)
     -- Zone rewards.
     local stride=math.floor((leftW-8)/3)
     local slot=0
@@ -735,7 +875,7 @@ local function index(field,cw,ch,f)
     end
     f.CanvasSize=offset(0,y+math.ceil(slot/3)*58+6)
     local chosen=U.indexPet
-    if not chosen or not table.find(z.animals,chosen) then chosen=z.animals[1] end
+    if not chosen or not table.find(roster,chosen) then chosen=roster[1] end
     select(chosen)
 end
 -- Client SurfaceGuis keep the button clickable and follow streamed boards.
@@ -745,7 +885,6 @@ local function mount(face)
     local kind=face:GetAttribute("Kind")
     if not kind then return end
     local ranch=kind=="Ranch"
-    local title=ranch and "Upgrade Ranch" or "Upgrade Treadmill"
     local limit=ranch and #C.RanchSlots or #C.Economy
     local record={}
     boards[face]=record
@@ -756,7 +895,7 @@ local function mount(face)
         local plate=H.box(sign,"Panel",scale(.015,.02),scale(.97,.96),H.navy,38,0)
         UI.Stroke(plate,H.ink,8)
         H.pattern(plate,36)
-        local top=label(sign,title,.04,.034,.92,.257)
+        local top=label(sign,"",.04,.034,.92,.257)
         top.UIStroke.Thickness=9
         local tier=label(sign,"",.05,.323,.9,.205,"94ff44")
         tier.UIStroke.Thickness=7
@@ -770,7 +909,7 @@ local function mount(face)
         studs(buy)
         local price=label(buy,"",.05,.035,.9,.93)
         price.UIStroke.Thickness=9
-        table.insert(record,{sign,tier,buy,price})
+        table.insert(record,{sign,tier,buy,price,top})
     end
     local function refreshBoard()
         local level=face:GetAttribute("Level") or 1
@@ -778,7 +917,9 @@ local function mount(face)
         for _,row in record do
             -- Name the gain, not just the level: slots for the ranch, Speed per step for the mill.
             local function worth(l) return ranch and C.RanchSlots[l].." slots" or "+"..N.fmt(C.training(l,attr("Trail") or 0)).." Speed" end
-            row[2].Text=max and "Lv "..level.."  •  "..worth(level) or worth(level).."  →  "..worth(level+1)
+            -- Level 0: a new player has no treadmill yet.
+            row[5].Text=ranch and "Upgrade Ranch" or level>0 and "Upgrade Treadmill" or "Buy Treadmill"
+            row[2].Text=max and "Lv "..level.."  •  "..worth(level) or level>0 and worth(level).."  →  "..worth(level+1) or worth(1)
             row[3].BackgroundColor3=hex(max and "ffcf44" or "82ff23")
             row[4].Text=max and "MAX" or "$"..N.fmt(C.cost(kind,level+1))
         end
@@ -858,7 +999,6 @@ local function settings(field)
     option(3,"Effects","Effects",function() return not U.reduced end,function()
         U.reduced=not U.reduced
         K.setReduced(U.reduced)
-        U.hudMotion()
     end)
     option(4,"Music","Music",function() return not U.muted end,function()
         U.muted=not U.muted
@@ -937,6 +1077,112 @@ U.pulse.Visible=false
 -- Shares the Bounce slot: this one shows on the plaza, Bounce shows in the field.
 U.rune=H.action(canvas,"RuneOffer","Rune","Index",scale(.9,.6),158,54,24,function() U.open("Runes") end)
 U.rune.Visible=false
+-- Put the carried animal down. The server allows it C.DropDelay seconds after the pickup.
+local nextDrop=0
+local function dropWait()
+    return (attr("CarryAt") or 0)+(C.DropDelay or 3)-workspace:GetServerTimeNow()
+end
+local function drop()
+    if U.menu or not attr("Danger") or not attr("CarryAt") or dropWait()>0 or os.clock()<nextDrop then return end
+    nextDrop=os.clock()+.4
+    signal:FireServer("Drop")
+end
+U.drop=H.action(canvas,"Drop",nil,"Ranch",scale(.9,.6),158,54,24,drop)
+U.drop.Visible=false
+local dropChip=H.box(U.drop,"Key",offset(11,9),offset(34,34),H.navy,10,12)
+local dropKey=H.text(dropChip,"Caption","",offset(2,2),offset(30,30),21)
+dropKey.AutoLocalize=false
+local dropVerb=H.text(U.drop,"Verb","Drop",offset(48,4),offset(100,42),24)
+local dropLook
+local function dropControl()
+    local carrying=attr("Danger")~=nil and attr("CarryAt")~=nil
+    if U.drop.Visible~=carrying then U.drop.Visible=carrying end
+    if not carrying then dropLook=nil return end
+    local wait=math.ceil(dropWait())
+    local mode=input.PreferredInput
+    local text=wait>0 and tostring(wait) or mode==Enum.PreferredInput.Touch and "" or mode==Enum.PreferredInput.Gamepad and "B" or "G"
+    if text==dropLook then return end
+    dropLook=text
+    UI.Recolor(U.drop,wait>0 and "gray" or "yellow")
+    dropKey.Text=text
+    dropChip.Visible=text~=""
+    dropVerb.Position=offset(text~="" and 48 or 9,4)
+    dropVerb.Size=offset(text~="" and 100 or 140,42)
+end
+input.InputBegan:Connect(function(key,consumed)
+    if not consumed and (key.KeyCode==Enum.KeyCode.G or key.KeyCode==Enum.KeyCode.ButtonB) then drop() end
+end)
+-- Event pill. U.eventChanged(id,phase,event) runs on every change of the event or of its phase ("next",
+-- "soon", "active"); U.eventWarning(id) runs once when the last ten seconds begin. U.event keeps the current state.
+local showEvent=H.event(canvas,U)
+task.defer(function()
+    local last
+    while gui.Parent do
+        local e,phase,left=Clock.focus()
+        if e then
+            local spec=Clock.events[e.id]
+            showEvent({id=e.id,name=spec.name,color=spec.color,detail=spec.detail,length=e.ends-e.starts},phase,left)
+            local state=e.id..phase..e.starts
+            if state~=last then
+                last=state
+                U.event={id=e.id,phase=phase,starts=e.starts,ends=e.ends}
+                if U.eventChanged then task.spawn(U.eventChanged,e.id,phase,U.event) end
+                if phase=="soon" and U.eventWarning then task.spawn(U.eventWarning,e.id) end
+            end
+        else showEvent() end
+        -- Wake just after the next whole second.
+        task.wait(e and math.clamp(left%1+.02,.05,.5) or 1)
+    end
+end)
+-- Progress to the personal Power Egg: a strip under the HP bar of the egg being drilled.
+local strip,stripId,drilled=nil,0,nil
+local function streakStrip(bar)
+    if not strip or not strip.Parent then
+        strip=create("Frame",bar,{Name="Streak",BackgroundColor3=H.ink,BackgroundTransparency=.25,BorderSizePixel=0,
+            AnchorPoint=Vector2.new(.5,0),Position=scale(.5,1.32),Size=scale(.78,.8)})
+        K.corner(strip,999)
+        local level=create("Frame",strip,{Name="Fill",BackgroundColor3=hex("ffb52e"),BorderSizePixel=0,Size=scale(0,1)})
+        K.corner(level,999)
+        K.caption(label(strip,"",.1,-.06,.8,1.12),.1).AutoLocalize=false
+        local egg=create("ImageLabel",strip,{BackgroundTransparency=1,Image=H.icons.Egg,ScaleType=Enum.ScaleType.Fit,
+            AnchorPoint=Vector2.new(.5,.5),Position=scale(0,.5),Size=scale(1.9,1.9),SizeConstraint=Enum.SizeConstraint.RelativeYY})
+        egg.ZIndex=3
+    end
+    strip.Parent=bar
+    local n,need=attr("EggStreak") or 0,C.Streak and C.Streak.need or 20
+    strip.TextLabel.Text=n.." / "..need
+    strip.Fill.Size=scale(n/need,1)
+end
+local function drilling(event,player,pos,_,hp,_,_,_,duration)
+    if event~="Hit" or player~=p then return end
+    if hp=="0" then
+        drilled=nil
+        -- The guide waits here until the animal hatches.
+        U.cracked={pos=pos,till=os.clock()+duration+C.HatchLock+1}
+        return
+    end
+    if not drilled or not drilled.Parent or (drilled:GetPivot().Position-pos).Magnitude>3 then
+        drilled=nil
+        for _,m in workspace.Expedition.Fossils:GetChildren() do
+            if (m:GetPivot().Position-pos).Magnitude<3 then drilled=m break end
+        end
+    end
+    local marker=drilled and drilled:FindFirstChild("Marker")
+    local info=marker and marker:FindFirstChild("Info")
+    local counts=drilled and drilled:GetAttribute("Special")~="power" and drilled:GetAttribute("Zone")>=(attr("EggZone") or 1)
+    if not info or not info:FindFirstChild("Bar") or not counts then return end
+    streakStrip(info.Bar)
+    stripId+=1
+    local id=stripId
+    task.delay(1.2,function() if stripId==id and strip then strip.Parent=nil end end)
+end
+task.spawn(function()
+    -- The first listener receives everything sent while loading, and that must be ExpeditionClient.
+    -- It assigns U.musicChanged after it has connected.
+    while not U.musicChanged do task.wait(.2) end
+    signal.OnClientEvent:Connect(drilling)
+end)
+require(R.Titles)
 resize()
 local function money()
     for _,update in drillButtons do update() end
@@ -965,10 +1211,16 @@ end
 for _,k in {"Revision","Bag","DrillSet","Tier","Trail","Selected","Danger","Offer","Owned","Claims","Mill","Ranch","Found","Carry"} do
     p:GetAttributeChangedSignal(k):Connect(refresh)
 end
+-- Counters change with every cracked egg, so only an open achievement page follows them.
+for _,k in {"Feats","Title"} do
+    p:GetAttributeChangedSignal(k):Connect(function()
+        if U.menu=="Index" and U.indexZone=="feats" then refresh() end
+    end)
+end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
 if game:GetService("RunService"):IsStudio() then
     local panel=create("Frame",canvas,{Name="StudioPanel",Visible=false,Active=true,ZIndex=30,
-        AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-16,.5,0),Size=offset(340,398)})
+        AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-16,.5,0),Size=offset(340,314+math.ceil((#C.Mutations+1)/5)*42)})
     finish(panel,"39315d")
     local function caption(text,x,y,w,h,tint)
         local t=label(panel,text,0,0,1,1,tint)
@@ -1040,7 +1292,7 @@ if game:GetService("RunService"):IsStudio() then
         chips[id]=control(name,16+(i-1)%5*62.5,273+(i-1)//5*42,58,"201c39",function() choose(id) end)
     end
     choose(1)
-    U.studioStatus=caption("Temporary session • No saves",14,362,312,21,"ffefac")
+    U.studioStatus=caption("Temporary session • No saves",14,278+math.ceil((#C.Mutations+1)/5)*42,312,21,"ffefac")
 end
 -- Unlock card (developer reference): appears bottom right when the next drill or trail becomes affordable.
 -- Purple header with close, portrait, "YOU CAN NOW BUY", name, price, BUY and a draining timer bar.
@@ -1145,23 +1397,25 @@ function U.zone(index)
     TS:Create(zonePop,TweenInfo.new(.3,Enum.EasingStyle.Back),{Scale=1}):Play()
 end
 game:GetService("RunService").RenderStepped:Connect(function()
+    dropControl()
     if U.menu then
         toastFrame.Position=UDim2.new(.5,0,0,4)
         zoneFrame.Position=UDim2.new(.5,0,0,-200)
         if unlockCard then unlockCard.Visible=false end
         return
     end
-    local guide=canvas:FindFirstChild("GuideCard")
-    local y=U.stackBelow and 148 or guide and guide.Visible and canvas.Size.X.Offset<1210 and 104 or 6
+    local y=U.stackBelow and 148 or 6
     zoneFrame.Position=UDim2.new(.5,0,0,y)
     if zoneFrame.Visible then y+=64 end
     if unlockCard then
         unlockCard.Visible=true
+        -- On narrow desktop windows the card would reach under the event pill.
+        if not U.stackBelow and canvas.Size.X.Offset<1110 then y=math.max(y,108) end
         unlockCard.Position=UDim2.new(.5,0,0,y)
         y+=unlockCard.Size.Y.Offset+8
     end
     hintFrame.Position=UDim2.new(.5,0,0,math.max(showing and (U.stackBelow and 198 or 52) or 46,y))
-    if hintFrame.Visible then y=math.max(46,y)+48 else y=math.max(46,y) end
+    y=math.max(46,y)+(hintFrame.Visible and hintLook.height+4 or 0)
     toastFrame.Position=UDim2.new(.5,0,0,math.max(96,y))
 end)
 resize()

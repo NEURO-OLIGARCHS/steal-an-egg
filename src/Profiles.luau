@@ -47,7 +47,19 @@ function Profiles.migrate(d)
     -- Winter update. Streak counts cracked eggs towards the personal egg, Power is one that is still owed.
     d.Streak=math.clamp(tonumber(d.Streak) or 0,0,C.Streak.need-1)
     d.Title=tonumber(d.Title) or 0
-    if type(d.Feats)~="table" then d.Feats={} end
+    if type(d.Feats)~="table" then
+        d.Feats={}
+        -- Credit veterans for what their collection already proves.
+        for i,z in C.Zones do
+            for _,id in z.animals do if d.Found[tostring(id)] then d.Feats.deepest=i end end
+        end
+        for _,list in {d.Animals,d.Bag} do
+            for _,a in list do
+                if C.sizeRank(a[3] or 2)>=5 then d.Feats.giants=(d.Feats.giants or 0)+1 end
+                if a[3]==8 then d.Feats.extra=(d.Feats.extra or 0)+1 end
+            end
+        end
+    end
     d.Peak=d.Peak or d.Cash
     for _,list in {d.Animals,d.Bag} do
         for _,a in list do

@@ -111,7 +111,7 @@ function Portraits:attach(parent,key,variant,fallback)
         if not label.Parent then return end
         local img=self.images[id]
         if not img then
-            local data=mesh and require(mesh) or art.build(key)
+            local data=mesh and require(R.Content.MeshPack)(mesh) or art.build(key)
             img=draw(data,variant)
             if self.closed then
                 if img then img:Destroy() end

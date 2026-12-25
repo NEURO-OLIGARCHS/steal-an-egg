@@ -9,6 +9,7 @@ local petMeshes=content:FindFirstChild("PetMeshes")
 local petArt=require(content.PetArt)
 local mutations=require(content.MutationFX)
 local readyPets=library.RanchPets
+local unpackMesh=require(content.MeshPack)
 local petCache={}
 local petJoints=setmetatable({},{__mode="k"})
 local idlePetLimit=1
@@ -44,7 +45,7 @@ local function resolvePet(species,module,variant)
     trimPets()
     local ok,message=pcall(function()
         -- An authored mesh replaces any earlier voxel art of the same species.
-        local data=module and require(module) or petArt.build(species)
+        local data=module and unpackMesh(module) or petArt.build(species)
         entry.height=data.height
         entry.pivots=data.pivots
         local bake=require(content.Rig).bakeMesh
@@ -109,8 +110,11 @@ function Models.clone(key,portrait,variant)
     local rigged=content.Rigs:FindFirstChild(key)~=nil
     local pet=petMeshes and petMeshes:FindFirstChild(key)
     if key~="Twinforge" and not module and not rigged and not pet and not petArt.has(key) and not readyPets:FindFirstChild(key) then
-        local source=portrait and library.Portraits:FindFirstChild(key) or library[key]
-        return source:Clone()
+        local source=portrait and library.Portraits:FindFirstChild(key) or library:FindFirstChild(key)
+        if source then return source:Clone() end
+        -- A species without art must never break a hatch, a ranch or a menu.
+        warn("Missing model for "..key)
+        key="Fluffkit"
     end
     local m=Instance.new("Model")
     m.Name=key

@@ -27,42 +27,12 @@ local russian={
     ["Rescue an animal to get started"]="Спасите первого питомца",
     ["By slot"]="По месту",["By income"]="По доходу",["All pets"]="Все",["Special pets"]="Особые",
     ["In hand"]="В руках",Protected="Защищён",["Pack full"]="Рюкзак полон",Swap="Заменить",
-    Common="Обычный",Uncommon="Необычный",Rare="Редкий",Epic="Эпический",Legendary="Легендарный",
-    Mythical="Мифический",Divine="Божественный",Celestial="Небесный",Secret="Секретный",Exotic="Экзотический",
-    Singularity="Сингулярность",Sakura="Сакура",Ethereal="Эфирный",Absolute="Абсолютный",Prismatic="Призматический",
-    Small="Маленький",Normal="Обычный",Big="Большой",Large="Крупный",Huge="Огромный",Giant="Гигантский",
-    Titanic="Титанический",["Extra Giant"]="Сверхгигантский",Golden="Золотой",Crystal="Кристальный",
-    Rainbow="Радужный",Frozen="Ледяной",Infernal="Адский",Shadow="Теневой",
-    Chickpea="Горошек",["Moss Bunny"]="Моховой кролик",["Mini Rex"]="Мини-рекс",Fennec="Фенек",
-    ["Sand Wyrm"]="Песчаный змей",["Sun Lion"]="Солнечный лев",["Ice Puffin"]="Ледяной тупик",
-    ["Aurora Wolf"]="Полярный волк",["Frost Drake"]="Морозный дракон",["Emerald Stag"]="Изумрудный олень",
-    ["Nova Owl"]="Звёздная сова",["Cloud Sheep"]="Облачная овечка",["Dune Hyena"]="Гиена дюн",["Snow Panda"]="Снежная панда",
-    Dewdrop="Росинка",Emberjaw="Углезуб",Pompom="Помпон",Grumble="Ворчун",Pillowbun="Зайка-подушка",
-    Buttonberry="Ягодка",Moonpurr="Лунный мурлыка",["Void Drake"]="Дракон пустоты",Ticktock="Тик-так",Servo="Серво",
-    Wishwing="Крыло желаний",Orione="Орион",Eclipse="Затмение",Sandsnoot="Песконос",Duskstinger="Сумрачное жало",
-    Puffrost="Иней",Yetiny="Крошка-йети",Aureon="Ауреон",Lumane="Светлогрив",Bytebit="Байтик",Voltail="Вольтохвост",
-    Coinpurr="Монетный кот",Crownstripe="Тигр в короне",Wickwing="Огонёк",Veiltail="Вуалехвост",
-    ["Void Warden"]="Страж пустоты",["Brine Hex"]="Морской чародей",["Canopy Mask"]="Лесная маска",
-    Sunscale="Солнцечешуй",Vineclaw="Лианокоготь",Pinecrest="Хвойный хохолок",Sporechick="Грибной птенец",
-    Jellyblink="Желейка",Sugarwing="Сахарокрыл",Bramblefang="Шипоклык",Snowplush="Снежный плюш",
-    Buttonbeak="Клювик",Patchstripe="Лоскутик",Starstitch="Звёздный стежок",Visorclaw="Стальной коготь",
-    ["Rivet Rex"]="Железный рекс",Kilnheart="Сердце печи",Pressmaster="Мастер пресса",["Sundial Fawn"]="Солнечный оленёнок",
-    ["Nimbus Runner"]="Облачный бегун",["Cloud Lark"]="Небесный жаворонок",Twinfin="Двуплавник",
-    ["Sandglass Fox"]="Песочная лиса",Sunback="Солнцеспин",["Ochre King"]="Король саванны",["Acacia Quill"]="Шип акации",
-    Rimehound="Ледяной пёс",Frosttusk="Морозный бивень",["Glacier Penguin"]="Полярный пингвин",Frostling="Морозик",
-    ["Atrium Colt"]="Жеребёнок атриума",Laurelfawn="Лавровый оленёнок",["Alabaster Ox"]="Алебастровый бык",
-    ["Atrium Warden"]="Страж атриума",Voltbreaker="Громобой",["Pulse Relay"]="Импульс",Hexshell="Шестигранник",
-    ["Spline Drake"]="Цифровой дракон",["Topaz Prince"]="Топазовый принц",Mintcrest="Мятный хохолок",
-    ["Gilt Antler"]="Златорог",["Obsidian Rex"]="Обсидиановый рекс",Fluffkit="Пушистик",Mossbun="Моховой зайка",
-    Capcub="Грибочек",Gigglehorn="Весёлый рожок",Stitchpaw="Лапка",Yarnbear="Вязаный мишка",Hexkit="Котёнок-маг",
-    Gloomhorn="Сумрачный рог",Cogpup="Мехащенок",Pistonhog="Поршневой кабан",Cometpup="Щенок-комета",
-    Halolynx="Сияющая рысь",Dunecub="Малыш дюн",Sunmane="Солнечная грива",Snowkit="Снежок",Glacibear="Ледяной мишка",
-    Laurelpup="Лавровый щенок",Marblehorn="Мраморный рог",Glitchpup="Глитч",Pixelynx="Пиксельная рысь",
-    Coincub="Монетка",Gemhorn="Самоцветный рог",
 }
 local translations=Instance.new("LocalizationTable")
 translations.Name="RanchRussian"
 translations.SourceLocaleId="en-us"
+-- Species, tiers and mutations come from the shared table. The wording above wins inside this window.
+for _,entry in require(R.HudLocale):GetEntries() do translations:SetEntryValue("",entry.Source,"","ru",entry.Values.ru) end
 for source,value in russian do translations:SetEntryValue("",source,"","ru",value) end
 
 -- Each tier has its own foil and enamel. Rank is independent of the seven physical size bands.
@@ -75,13 +45,16 @@ local palettes={
     Mythical={"ffba55","ff569b","ee1a94","9415e3"},
     Divine={"ffe255","ff7032","fd1838","920051"},
     Celestial={"a8fdff","408cff","7551ff","25177d"},
-    Secret={"f600ce","912cec","391165","10082c"},
+    Astral={"f600ce","912cec","391165","10082c"},
     Exotic={"ff3b76","ff8535","ffed43","ff4411"},
     Singularity={"32135e","6450ff","20d3ff","8d37fe","160738"},
     Sakura={"fff6c9","ffbce3","ff65a8","bb49ee"},
     Ethereal={"b7fff2","42fbe6","50acff","d189fe"},
     Absolute={"fffdea","ffe886","ffaf29","fff1b0","e57312"},
     Prismatic={"ff4950","ff932e","ffe439","31ec7d","27cbff","825aff","fa45fc"},
+    Event={"fff3c4","ff8f6b","f23a5c","8f1650"},
+    Guardian={"e8ffa8","5cf09a","12a06b","0b4a58"},
+    Secret={"ffd1f6","ff3fd0","8d1fd8","2a0f63"},
 }
 local styles={}
 for rank,name in C.Tiers do
