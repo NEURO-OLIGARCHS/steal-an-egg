@@ -6,8 +6,8 @@ C.Biomes={}
 C.Events=require(Content.Calendar)
 -- Creature size IDs are persistent: name, model scale, income percent, display rank.
 -- Small (1) is legacy and no longer rolled. Rank orders sizes from Normal to Giant.
-C.Sizes={{"Small",.8,90,0},{"Normal",1,100,1},{"Big",1.6,153,2},{"Giant",9.5,414,5},{"Large",2.6,197,3},{"Huge",4.8,270,4},
-    {"Titanic",12,414,6},{"Extra Giant",15,414,7}}
+C.Sizes={{"Small",.8,90,0},{"Normal",1,100,1},{"Big",1.6,153,2},{"Giant",3.6,414,5},{"Large",2.3,197,3},{"Huge",2.9,270,4},
+    {"Titanic",4.2,414,6},{"Extra Giant",5,414,7}}
 -- Ranch footprint grows slower than the model so huge pets can tower over the fence.
 function C.footprint(id) return math.min(5,1+(C.Sizes[id or 2][2]-1)*.42) end
 -- Extra pickup reach for big pets: their bodies keep players away from the centre.
@@ -85,10 +85,12 @@ for _,module in Content.Biomes:GetChildren() do
     if zone.enabled then table.insert(C.Zones,zone) end
 end
 table.sort(C.Zones,function(a,b) return a.order<b.order end)
+-- Tiers 16 to 18 are bonus classes. Their income follows the biome, never this ladder.
 C.Tiers={"Common","Uncommon","Rare","Epic","Legendary","Mythical","Divine","Celestial",
-    "Secret","Exotic","Singularity","Sakura","Ethereal","Absolute","Prismatic"}
+    "Astral","Exotic","Singularity","Sakura","Ethereal","Absolute","Prismatic","Event","Guardian","Secret"}
 C.Colors={"f4ffe4","82ff55","45dfff","b275ff","ffce35","ff579e","ff363e","7466ff",
-    "cf43ff","ff8535","6946ff","ffa2d9","69ffef","ffedac","afffff"}
+    "cf43ff","ff8535","6946ff","ffa2d9","69ffef","ffedac","afffff","ff5b6e","3fe08a","ff2bd0"}
+C.EventTier,C.GuardianTier,C.SecretTier=16,17,18
 -- Retain the original physical scale for placement, height and reach.
 function C.petGrade(rarity) return math.clamp(rarity,1,7) end
 -- One coordinate system for terrain, triggers, spawns and projected routes.
@@ -142,19 +144,35 @@ C.Grace=3
 -- While the pickup protection lasts the guardian shadows at reach+shadow studs.
 -- A fresh hatchling hops, hovers and lands; it cannot be picked up meanwhile.
 C.HatchLock=1.75
-C.Chase={margin=1.05,near=14,pull=.012,cap=.3,lead=.25,shadow=3,catchLock=3,stun=.6,returnBoost=2.2}
--- Playtest stage 5: first-session guide. New profiles start at step 1; older profiles skip the guide.
+C.Chase={margin=1.05,near=14,pull=.012,cap=.3,lead=.25,shadow=3,catchLock=3,stun=.6,returnBoost=2.2,
+    base=.985,drive=.17,curve=.7,starter=.94,guard=11,ring=17}
+-- Pursuit of a slower runner. lack is 0 at the recommended speed and 1 at the previous biome's.
+-- A runner just short of the target can still slip away from a good start. A slow one is run down.
+function C.chaseTop(zone,walk)
+    local need=C.walk(C.Zones[zone].recommended,0)
+    local before=zone>1 and C.walk(C.Zones[zone-1].recommended,0) or C.StartSpeed
+    local lack=math.clamp((need-walk)/(need-before),0,1)
+    if lack==0 then return 0 end
+    return walk*(C.Chase.base+C.Chase.drive*lack^C.Chase.curve)*(zone==1 and C.Chase.starter or 1)
+end
+-- Picking a dropped animal up again never renews the full protection.
+C.Regrace=1
+C.DropDelay=3
+-- First-session guide. New profiles start at step 1 beside the first biome, without a treadmill.
 -- Steps advance on the server from real actions (see Ranch tutorial()).
-C.Tutorial={firstChase=.8,intro=7,steps={
-    {"Find","Cross the red line and find an egg"},
-    {"Crack","Hold your drill on the egg to crack it"},
-    {"Pick","Pick up the pet that hatched"},
-    {"Run","RUN! Cross the red line before the guardian catches you"},
-    {"Place","Take it home and place it on your ranch"},
-    {"Train","Run on the treadmill: Speed lets you outrun stronger guardians"},
-    {"Drill","Buy the Surge drill in the Drill Shop: stronger drills crack rarer eggs"},
-    {"Explore","Trails boost training. Index tracks every pet you find"},
+C.Tutorial={firstChase=.8,steps={
+    {"Crack","Crack it!"},
+    {"Pick","Grab it!"},
+    {"Run","RUN!"},
+    {"Place","Place it!"},
+    {"Earn","Collect cash"},
+    {"Mill","Buy treadmill"},
+    {"Train","Run!"},
+    {"Drill","Upgrade drill"},
+    {"Go","Next biome!"},
 }}
+-- Price of the first treadmill. Profiles from before keep the one they have.
+C.MillUnlock="25"
 C.Reserve=4
 -- The finder keeps a hatchling to themselves this long after it lands and unlocks.
 C.FinderReserve=1.15
@@ -288,7 +306,9 @@ C.BagLimit=48
 -- Mutation IDs are persistent: name, income percent, tint, base weight, luck exponent, rank.
 C.Mutations={{"",100,"ffffff",0,0,0},{"Golden",250,"ffcc24",500,0,1},{"Crystal",180,"54faff",170,.34,3},
     {"Sakura",230,"ff85b4",65,.68,5},{"Rainbow",350,"ce6cff",15,1.02,7},{"Frozen",120,"9fe8ff",300,.17,2},
-    {"Infernal",210,"ff6a1f",110,.51,4},{"Shadow",300,"8a4dff",35,.85,6},{"Celestial",400,"fff0a0",5,1.19,8}}
+    {"Infernal",210,"ff6a1f",110,.51,4},{"Shadow",300,"8a4dff",35,.85,6},{"Celestial",400,"fff0a0",5,1.19,8},
+    -- Event only. A zero weight keeps them out of ordinary rolls.
+    {"Void",450,"8a2bff",0,0,9},{"Christmas",380,"ff4d5e",0,0,8}}
 C.Sounds={impact=9119319842,tap=9120917813,air=9113070119,wood=85627339784091,pluck=98343299757051,
     alert=9120040597,breakRock=102760501381978,whoosh=132163823091536,crack=9113959343,
     pop=9120917813,coin=85627339784091,
@@ -341,11 +361,12 @@ local economy={
     frost={cash=150000000,speed=20000000000,rates={[30]=8000000,[66]=10000000,[67]=17500000,[68]=13000000,[69]=24000000,[31]=32500000,[96]=8000000,[97]=17500000}},
     marble={cash=750000000,speed=550000000000,rates={[32]=40000000,[70]=50000000,[71]=65000000,[72]=88000000,[73]=120000000,[33]=160000000,[98]=40000000,[99]=88000000}},
     neon={cash=3000000000,speed=20000000000000,rates={[34]=200000000,[74]=250000000,[75]=440000000,[76]=325000000,[77]=600000000,[35]=800000000,[100]=200000000,[101]=440000000}},
+    volcano={cash=60000000000,speed=300000000000000,peak=4,rates={[140]=4000000000,[141]=4000000000,[142]=5000000000,[143]=8800000000,[144]=8800000000,[145]=12000000000,[146]=16000000000,[147]=24000000000}},
     vault={cash=15000000000,speed=100000000000000,peak=4,rates={[36]=1000000000,[78]=1250000000,[79]=6000000000,[80]=2200000000,[81]=3000000000,[37]=4000000000,[102]=1000000000,[103]=2200000000}},
 }
 -- Percent at 1x, keyed by fossil ID then species ID. Luck tilts these weights once.
 local loot={
-    [25]={[36]=63.775,[37]=1.25,[78]=17.225,[79]=.125,[102]=8.125,[80]=4.875,[81]=3,[103]=1.625},
+    [25]={[140]=52,[141]=19.9,[142]=17.225,[143]=5,[144]=3,[145]=1.5,[146]=1.25,[147]=.125},
     [1]={[15]=31,[82]=68,[42]=.4,[45]=.3,[83]=.2,[43]=.099,[16]=.0002,[44]=.0008},
     [2]={[15]=11,[16]=.07,[42]=52,[45]=10,[82]=1,[83]=6,[43]=19.65,[44]=.28},
     [3]={[16]=0.15,[15]=5,[43]=35,[44]=0.6,[42]=59.25},
@@ -404,7 +425,7 @@ for level,name in drillNames do
 end
 function C.cost(kind,level)
     if kind=="Drill" then return C.Drills[level][3] end
-    if kind=="Mill" then return C.Economy[level].mill end
+    if kind=="Mill" then return level==1 and C.MillUnlock or C.Economy[level].mill end
     if kind=="Ranch" then return ranchCosts[level] end
     if kind=="Trail" then return trailCosts[level] end
     error("Unknown upgrade "..kind)
@@ -429,6 +450,7 @@ end
 C.Trails={{"Breeze","TrailBlue",2,2,"45dfff"},{"Orchid","TrailPurple",15,3,"cc73ff"},{"Comet","TrailYellow",40,4,"ffe452"},
     {"Magma","TrailLava",125,5,"ff6839"},{"Aurora","TrailAurora",300,5,"40ffc5"},{"Prism","TrailRainbow",1500,6,"ff5bb5"}}
 function C.training(level,trail)
+    if level<1 then return "0" end
     return N.scale(C.Economy[level].gain,trail>0 and C.Trails[trail][3] or 1)
 end
 C.Animals={}
@@ -437,9 +459,30 @@ for id,entry in require(Content.Creatures) do
     animal[3]=C.Economy[entry[3]].income
     C.Animals[id]=animal
 end
+-- Bonus species earn a share of the best ordinary animal of the biome where they hatched, in percent.
+-- That biome is saved in slot 9, so an event animal always fits the progress it was found at.
+C.Bonus={[104]=45,[105]=55,[106]=65,[107]=80,[108]=95,[109]=115,[110]=140,[111]=190,
+    [112]=110,[113]=140,[114]=180,[115]=240}
+for zone=1,12 do
+    C.Bonus[115+zone]=120
+    C.Bonus[127+zone]=300
+end
+C.Bonus[139]=450
+C.Peak={}
+-- Event animals start from the middle ground between a biome's average and its best animal, so
+-- they are a clear gain in every biome without skipping the first upgrades.
+C.Anchor={}
+-- Slot 9 is missing on older animals and on bare display rows. Those use the species' own biome.
+function C.base(a)
+    local share=C.Bonus[a[1]]
+    if not share then return C.Animals[a[1]][3] end
+    local zone=a[1]>=116 and a[1]<=127 and a[1]-115 or a[1]>=128 and a[1]<=139 and a[1]-127 or a[9] or 1
+    local from=C.Animals[a[1]][4]==C.EventTier and C.Anchor or C.Peak
+    return N.scale(from[math.clamp(zone,1,#C.Zones)],share,100)
+end
 function C.rate(a)
     local percent=C.Mutations[a[2]][2]*C.Sizes[a[3] or 2][3]
-    return N.scale(C.Animals[a[1]][3],percent,10000)
+    return N.scale(C.base(a),percent,10000)
 end
 C.Rocks={}
 local registered={}
@@ -464,6 +507,9 @@ for zone,z in C.Zones do
         if tuning then a[3]=N.read(tuning.rates[id]) end
         assert(C.Tiers[a[4]] and C.Colors[a[4]],"Invalid rarity in "..z.id)
     end
+    local peak=C.Animals[z.animals[1]][3]
+    for _,id in z.animals do if N.less(peak,C.Animals[id][3]) then peak=C.Animals[id][3] end end
+    C.Peak[zone]=peak
     for _,f in z.fossils do
         assert(not C.Rocks[f[1]],"Duplicate fossil "..f[1])
         for _,id in f[6] do assert(table.find(z.animals,id),"Invalid loot in "..z.id) end
@@ -517,6 +563,56 @@ for zone,z in C.Zones do
         table.insert(C.Rewards,{key=z.id.."_find"..id,zone=zone,ids={id},name=animal[2],
             cash=N.scale(cash,percent,100),speed=N.scale(speed,percent,100)})
     end
+end
+for zone,z in C.Zones do
+    local sum,weight=0,0
+    for _,id in z.nodes do
+        local pool=C.Rocks[id][5]
+        for _,species in pool do
+            local w=C.PoolWeights[pool] and C.PoolWeights[pool][species] or 1
+            sum+=w*N.ratio(C.Animals[species][3],C.Peak[zone])
+            weight+=w
+        end
+    end
+    C.Anchor[zone]=N.scale(C.Peak[zone],math.round(1000*math.sqrt(sum/weight)),1000)
+end
+-- Animals of the bonus classes keep a representative income for cards without a biome.
+for id in C.Bonus do C.Animals[id][3]=C.base({id,1,2}) end
+-- Special stones. share: chance that a stone yields its exclusive species. mutation: chance of its own
+-- mutation. live: stones of a biome converted at once, total: conversions per biome and event.
+C.Special={
+    golden={live=2,total=6,refill=9,mutated=.6,tilt=2.4},
+    titan={live=3,total=8,refill=8,giant=.42},
+    meteor={live=4,total=12,refill=11},
+    void={live=4,total=16,refill=7,share=.3,mutation=.34,mutated=2,species={{112,54},{113,28},{114,13},{115,5}}},
+    gift={live=4,total=14,refill=6,share=.65,mutation=.3,mutated=2,
+        species={{104,25},{105,20},{106,16},{107,13},{108,10},{109,8},{110,5},{111,3}}},
+    -- Natural spawn chance per refill, toughness in percent and the chance of the Secret animal.
+    anomaly={spawn=.004,hp=250,share=.35,rarest=.15},
+    power={},
+}
+C.EventStone={golden="golden",titan="titan",meteor="meteor",void="void",christmas="gift"}
+-- The giants a Titan stone favours: size ID and weight.
+C.TitanSizes={{4,68},{7,14},{8,18}}
+C.StormOdds=7
+C.HuntChance=.05
+C.GoldenIncome=2
+-- Personal reward egg for every 20 cracked eggs of the player's level. Luck x10 to x50.
+C.Streak={need=20,low=10,high=50,top=.08,curve=1.35}
+function C.streakLuck(rng)
+    if rng:NextNumber()<C.Streak.top then return C.Streak.high end
+    local luck=C.Streak.low*(C.Streak.high/C.Streak.low)^(rng:NextNumber()^C.Streak.curve)
+    return math.clamp(math.floor(luck*100)/100,C.Streak.low,C.Streak.high)
+end
+-- The biome a player is ready for: enough Speed and a drill that opens its first egg in reasonable time.
+function C.levelZone(speed,tier)
+    local best=1
+    for i,z in C.Zones do
+        if N.less(speed,z.recommended) and i>1 then break end
+        if N.ratio(C.Rocks[z.nodes[1]][3],C.Drills[tier][2])>45 then break end
+        best=i
+    end
+    return best
 end
 local eventIds={}
 for _,event in C.Events do

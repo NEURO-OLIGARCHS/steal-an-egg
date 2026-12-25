@@ -222,7 +222,9 @@ def original(name, groups):
             rgb=tuple(sum(colors[loop].color[i] for loop in tri.loops)/3 for i in range(3))
             add_triangle(groups,(part,"glow" if is_glow(slot) else "matte"),
                          [v/height for v in raw],color_hex(rgb),rgb)
-    bpy.ops.wm.save_as_mainfile(filepath=str(PIPELINE / "creatures" / (name.lower()+".blend")))
+    # The Python spec is the source. Set CP_BLEND=1 to also keep an editable scene.
+    if os.environ.get("CP_BLEND"):
+        bpy.ops.wm.save_as_mainfile(filepath=str(PIPELINE / "creatures" / (name.lower()+".blend")))
     clear_scene()
     return {name:p/height for name,p in artist.PIVOTS.items()}
 
@@ -250,10 +252,31 @@ def preview(groups, name, center, size, path):
     for view, at in (("front",(2,-3,1.52)),("back",(-2,3,1.51))):
         aim(camera, at, target)
         render(camera, str(path / (name+"-"+view+".png")), (440, 440))
+    join_views(name, path)
+
+
+def join_views(name, path):
+    """One tracked front/back image per species."""
+    import numpy
+    sides = []
+    for view in ("front","back"):
+        image = bpy.data.images.load(str(path / (name+"-"+view+".png")), check_existing=False)
+        sides.append(numpy.array(image.pixels[:]).reshape(image.size[1], image.size[0], 4))
+        bpy.data.images.remove(image)
+    both = numpy.concatenate(sides, axis=1)
+    target = PIPELINE / "exports/pets" / name
+    target.mkdir(parents=True, exist_ok=True)
+    sheet = bpy.data.images.new("PV_Sheet", both.shape[1], both.shape[0], alpha=False)
+    sheet.pixels = both.ravel().tolist()
+    sheet.filepath_raw = str(target / "preview.png")
+    sheet.file_format = "PNG"
+    sheet.save()
+    bpy.data.images.remove(sheet)
 
 
 def build(name, pool, scratch, previews, depth=None):
-    spec = dict(DESIGNS[name])
+    # Species with their own module in creatures/ need no registry entry.
+    spec = {"original": True} if (PIPELINE / "creatures" / (name.lower()+".py")).exists() else dict(DESIGNS[name])
     if depth is not None:
         spec["texture_depth"] = depth
     clear_scene()
@@ -294,7 +317,7 @@ def build(name, pool, scratch, previews, depth=None):
             source+=f"for _,part in require(script.Mesh{index}) do table.insert(parts,part) end\n"
         source+="return "+lua(header)[:-1]+",parts=parts}\n"
     dest.write_text(generated+source,encoding="utf-8")
-    print(f"PET {name}: {triangle_count} triangles, {len(parts)} meshes")
+    print(f"PET {name}: {triangle_count} triangles, {len(parts)} meshes, footprint {footprint:.3f}")
     if previews:
         preview(groups, name, center, high-low, scratch)
 

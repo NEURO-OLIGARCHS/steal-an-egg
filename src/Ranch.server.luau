@@ -11,6 +11,7 @@ local random=Random.new()
 local Roll=require(script.Parent.HatchRoll)
 -- Roll once at spawn. Keep ordinary rolls private until the shell breaks.
 local rolls={}
+local director,watch
 local function seed(m)
     local luck=Roll.luck(random,m:GetAttribute("Zone"))
     rolls[m]=luck
@@ -64,6 +65,8 @@ end
 local states,occupied,loose={},{},{}
 local N=require(R.Amount)
 local Style=require(R.RanchStyle)
+local Showcase=require(script.Parent.Showcase)
+local Achievements=require(R.Content.Achievements)
 local Models=require(R.Content.Models)
 local function folder(name)
     local f=Instance.new("Folder",W)
@@ -113,16 +116,17 @@ local function stats(p,state)
     if N.less(d.Peak,d.Cash) then d.Peak=d.Cash end
     local income="0"
     for _,a in d.Animals do income=N.add(income,C.rate(a)) end
-    state.income=N.scale(income,100+d.Runes[4]*35,100)
+    state.income=N.scale(N.scale(income,100+d.Runes[4]*35,100),director and director.income or 1)
     state.speed=movementSpeed(state,d)
     state.power=N.scale(C.Drills[d.Tier][2],100+d.Runes[1]*30,100)
     state.revision=(state.revision or 0)+1
     p:SetAttribute("Revision",state.revision)
     for k,v in {Speed=d.Speed,Effective=state.speed,Slow=state.slow or false,Power=state.power,Cash=d.Cash,Tier=d.Tier,
-        Drill=d.Drill,Income=state.income,Pen=state.slot,Selected=state.selected,Mill=d.Mill,Ranch=d.Ranch,Trail=d.Trail,Trails=d.Trails} do
+        Drill=d.Drill,Income=state.income,Pen=state.slot,Selected=state.selected,Mill=d.Mill,Ranch=d.Ranch,Trail=d.Trail,Trails=d.Trails,
+        Title=d.Title,EggStreak=d.Streak,EggZone=C.levelZone(d.Speed,d.Drill)} do
         p:SetAttribute(k,v)
     end
-    for k,v in {DrillSet=d.DrillSet,Found=d.Found,Variants=d.Variants,Owned=d.Animals,Bag=d.Bag,Claims=d.Claims,Runes=d.Runes} do
+    for k,v in {DrillSet=d.DrillSet,Found=d.Found,Variants=d.Variants,Owned=d.Animals,Bag=d.Bag,Claims=d.Claims,Runes=d.Runes,Feats=d.Feats} do
         p:SetAttribute(k,Http:JSONEncode(v))
     end
     local _,h=character(p)
@@ -136,14 +140,15 @@ function tutorial(p,s)
     local f=s.tut or {}
     s.tut=f
     local met={
-        function() return f.hit or d.Rescues>0 or #d.Animals>0 end,
         function() return f.cracked or d.Rescues>0 or #d.Animals>0 end,
         function() return s.carry~=nil or d.Rescues>0 end,
         function() return d.Rescues>0 end,
         function() return #d.Animals>0 end,
-        function() return f.trained or d.Speed~="0" end,
+        function() return d.Mill>=1 or not N.less(d.Cash,C.MillUnlock) end,
+        function() return d.Mill>=1 end,
+        function() return not N.less(d.Speed,C.Zones[2].recommended) end,
         function() return d.Drill>=2 end,
-        function() return f.seen end,
+        function() return (d.Feats.deepest or 1)>=2 end,
     }
     while d.Tutorial<=steps and met[d.Tutorial]() do d.Tutorial+=1 end
     s.chaseScale=(d.Rescues==0 and d.Tutorial<=steps) and C.Tutorial.firstChase or 1
@@ -188,6 +193,20 @@ local function animal(a,pos,height,loosePet)
     m:SetAttribute("Mutation",a[2])
     return m
 end
+-- The rarest animal ever secured stands beside the ranch gate.
+local function exhibit(state)
+    local best=state.profile.data.Best
+    if not best then Showcase.clear(state.pen) return end
+    local a=best.a
+    Showcase.set(state.pen,{id=a[1],variant=a[2],title=C.Animals[a[1]][2],tier=C.Animals[a[1]][4],odds=best.odds})
+end
+local function consider(state,a)
+    local d=state.profile.data
+    local odds=Roll.oddsOf(a)
+    if d.Best and d.Best.odds>=odds then return end
+    d.Best={odds=math.floor(odds),a={a[1],a[2],a[3] or 2}}
+    return true
+end
 local function placeAnimal(state,i)
     local a=state.profile.data.Animals[i]
     local m=animal(a,Style.position(state.pen,state.profile.data.Animals,i),(3.2+C.petGrade(C.Animals[a[1]][4])*.28)*C.PetScale)
@@ -209,8 +228,10 @@ local function selectSlot(p,s,index)
 end
 local function clearCarry(p,state)
     state.carry=nil
+    state.carryInfo=nil
     selectSlot(p,state,0)
     state.zone=nil
+    p:SetAttribute("CarryAt",nil)
     p:SetAttribute("CarrySize",nil)
     p:SetAttribute("Carry",nil)
     p:SetAttribute("Variant",nil)
@@ -226,9 +247,10 @@ local function home(p,state)
     local root,h=character(p)
     if not root then return end
     clearCarry(p,state)
-    -- Face the biome entrance (playtest stage 5: a clear first view from every ranch slot).
-    local spawnAt=state.pen.Gate.Position+V(0,3.4,-9)
-    root.CFrame=CFrame.lookAt(spawnAt,V(0,spawnAt.Y,-30))
+    -- Newcomers start right at the first biome. Everyone else gets a clear view from the ranch gate.
+    local fresh=state.profile.data.Tutorial<=3
+    local spawnAt=fresh and V((state.slot-3.5)*5,3.4,26) or state.pen.Gate.Position+V(0,3.4,-9)
+    root.CFrame=CFrame.lookAt(spawnAt,V(fresh and spawnAt.X or 0,spawnAt.Y,-30))
     root.AssemblyLinearVelocity=Vector3.zero
     root.AssemblyAngularVelocity=Vector3.zero
     state.outside=nil
@@ -282,7 +304,12 @@ local function join(p)
     local state={profile=profile,slot=slot,models={},pen=pen,selected=0,training=0,lastRequest=0,nextHit=0,credit=10}
     states[p]=state
     pen.Owner.Sign.Title.Text=p.DisplayName.."'s Ranch"
+    local d=profile.data
+    -- Profiles from before the winter update get their exhibit from what they still own.
+    if not d.Best then for _,list in {d.Animals,d.Bag} do for _,a in list do consider(state,a) end end end
+    if d.Title>0 and not Achievements.check(d.Title,d.Feats,d) then d.Title=0 end
     appearance(state)
+    exhibit(state)
     stats(p,state)
     for i in profile.data.Animals do placeAnimal(state,i) end
     local function spawned(char)
@@ -304,6 +331,9 @@ local function leave(p)
     state.pen:SetAttribute("Running",nil)
     state.pen.Owner.Sign.Title.Text="Open ranch"
     Style.apply(state.pen,1,1,0)
+    Showcase.clear(state.pen)
+    -- An unopened personal egg stays owed in the profile and returns next time.
+    if state.power and state.power.Parent then state.power:Destroy() end
     for _,m in state.models do m:Destroy() end
     closing+=1
     local ok,err=pcall(Profiles.save,state.profile,true)
@@ -329,12 +359,18 @@ task.spawn(function()
         end
     end
 end)
-local function spawnAnimal(a,pos,zone,owner,finder,lock)
+-- extra: regrab (no new protection), private (only this player, for its whole life), life in seconds.
+local function spawnAnimal(a,pos,zone,owner,finder,lock,extra)
     local height=(3.4+C.petGrade(C.Animals[a[1]][4])*.34)*C.PetScale
     local m=animal(a,pos,height,true)
     local now=clock()
-    local lifetime=C.Lifetime+(finder and lock or 0)
-    local info={animal=a,zone=zone,untilTime=now+lifetime,pos=pos,owner=owner or finder,release=now+(owner and C.Reserve or (lock or 0)+C.FinderReserve),lock=now+(lock or 0)}
+    local lifetime=(extra and extra.life or C.Lifetime)+(finder and lock or 0)
+    local info={animal=a,zone=zone,untilTime=now+lifetime,pos=pos,owner=owner or finder,release=now+(owner and (lock or 0)+C.Reserve or (lock or 0)+C.FinderReserve),lock=now+(lock or 0)}
+    if extra then
+        info.regrab=extra.regrab
+        info.private=extra.private
+        if extra.private then info.owner=extra.private info.release=info.untilTime end
+    end
     loose[m]=info
     m:SetAttribute("Expires",info.untilTime)
     if lock then m:SetAttribute("Locked",info.lock) end
@@ -376,18 +412,68 @@ local function restore(starter,zone,maw)
         seed(m)
         m:SetAttribute("Born",clock())
         m:SetAttribute("Starter",starter)
+        if not starter and random:NextNumber()<C.Special.anomaly.spawn then
+            local hp=N.scale(m:GetAttribute("HP"),C.Special.anomaly.hp,100)
+            m:SetAttribute("MaxHP",hp)
+            m:SetAttribute("HP",hp)
+            director.mark(m,"anomaly")
+            signal:FireAllClients("Message",C.Zones[zone].name.."  •  An anomaly stone has appeared!","upgrade")
+        end
         m.Parent=W.Fossils
         return
     end
     task.delay(2,restore,starter,zone,maw)
 end
+-- Personal reward egg: only its owner can drill it and pick up what hatches.
+local function spawnPower(p,s,near,zone)
+    local d=s.profile.data
+    if not d.Power or s.power and s.power.Parent then return end
+    local spot
+    for _=1,60 do
+        local angle,range=random:NextNumber(0,2*math.pi),random:NextNumber(12,46)
+        local x,z=near.X+math.cos(angle)*range,near.Z+math.sin(angle)*range
+        local point=V(x,C.floorY(z),z)
+        if valid(point,zone) then spot=point break end
+    end
+    spot=spot or S.scatter(random,zone,occupiedSites(zone))
+    if not spot then return end
+    local nodes=C.Zones[zone].nodes
+    local m=S.fossil(nodes[#nodes],spot,zone)
+    rolls[m]=d.Power
+    m:SetAttribute("LuckBoost",d.Power)
+    m:SetAttribute("OwnerId",p.UserId)
+    m:SetAttribute("EventEgg",true)
+    m:SetAttribute("Born",clock())
+    director.mark(m,"power")
+    s.power=m
+    m.Parent=W.Fossils
+    notify(p,"Your Power Egg is here!  ×"..C.luckMultiplier(d.Power).." luck","upgrade")
+end
+local function streak(p,s,pos,zone)
+    local d=s.profile.data
+    d.Feats.eggs=(d.Feats.eggs or 0)+1
+    if zone>=C.levelZone(d.Speed,d.Drill) then
+        d.Streak+=1
+        if d.Streak>=C.Streak.need then
+            d.Streak=0
+            -- The luck is saved with the debt, so rejoining cannot reroll it.
+            if not d.Power then d.Power=C.streakLuck(random) end
+        end
+        p:SetAttribute("EggStreak",d.Streak)
+        if d.Power then task.delay(1,function() if states[p]==s then spawnPower(p,s,pos,zone) end end) end
+    end
+end
+local function footing(pos)
+    return V(math.clamp(pos.X,-66,66),C.floorY(pos.Z),math.min(pos.Z,-6))
+end
 local function mine(p,s,root,m)
     if typeof(m)~="Instance" or m.Parent~=W.Fossils or s.carry or s.selected>0 or clock()<s.nextHit then return end
+    local ownerId=m:GetAttribute("OwnerId")
+    if ownerId and ownerId~=p.UserId then return end
     local pos=m:GetPivot().Position
     if (pos-root.Position).Magnitude>C.Range or root.Position.Z>0 then return end
     local d=s.profile.data
     s.nextHit=clock()+C.Tick/(1+.2*d.Runes[2])
-    if d.Tutorial<=2 then s.tut.hit=true tutorial(p,s) end
     local crit=random:NextNumber()<.15*d.Runes[5]
     local damage=crit and N.scale(s.power,2) or s.power
     local echo=false
@@ -411,17 +497,48 @@ local function mine(p,s,root,m)
     local fixedLuck=rolls[m] or m:GetAttribute("LuckBoost")
     rolls[m]=nil
     local eventEgg=m:GetAttribute("EventEgg")==true
+    local special=m:GetAttribute("Special")
     m:Destroy()
-    if d.Tutorial<=2 then s.tut.cracked=true tutorial(p,s) end
-    local a,luck=Roll.draw(random,id,d.Runes[6],eggSize,fixedLuck)
+    if d.Tutorial<=1 then s.tut.cracked=true tutorial(p,s) end
+    local a,luck=Roll.draw(random,id,d.Runes[6],eggSize,fixedLuck,special,director.id)
     local duration,power,tint=C.reveal(a,luck)
+    local spots,twin={pos},nil
+    local second
+    if special=="meteor" then
+        -- A second, fully independent animal. Its luck is rolled anew as well.
+        local otherLuck
+        second,otherLuck=Roll.draw(random,id,d.Runes[6],eggSize,nil,special,director.id)
+        duration=math.max(duration,(C.reveal(second,otherLuck)))
+        local function half(b) return (3.4+C.petGrade(C.Animals[b[1]][4])*.34)*C.PetScale*C.Sizes[b[3]][2]*.55 end
+        local gap=half(a)+half(second)+1.5
+        local middle=math.clamp(pos.X,gap/2-66,66-gap/2)
+        spots={V(middle-gap/2,pos.Y,pos.Z),V(middle+gap/2,pos.Y,pos.Z)}
+        twin={size=second[3],mutation=second[2],rarity=C.Animals[second[1]][4],offset=spots[2]-pos,first=spots[1]-pos}
+        d.Feats.twins=(d.Feats.twins or 0)+1
+    end
+    if director.id then
+        d.Feats.joined=d.Feats.joined or {}
+        if not d.Feats.joined[director.id] then
+            d.Feats.joined[director.id]=true
+            d.Feats.events=(d.Feats.events or 0)+1
+        end
+    end
+    local extra
+    if special=="power" then
+        d.Power=nil
+        s.power=nil
+        d.Feats.power=(d.Feats.power or 0)+1
+        extra={private=p}
+    end
     local deadlineAt=clock()+duration
-    signal:FireAllClients("Hit",p,pos+V(0,2,0),id,hp,damage,crit,luck,duration,power,tint,echo,deadlineAt,a[3],a[2],C.Animals[a[1]][4],eggSize,maw)
+    signal:FireAllClients("Hit",p,pos+V(0,2,0),id,hp,damage,crit,luck,duration,power,tint,echo,deadlineAt,a[3],a[2],C.Animals[a[1]][4],eggSize,maw,special,twin)
     if zone==1 then revealing[m]=pos end
     task.delay(duration,function()
         revealing[m]=nil
-        spawnAnimal(a,pos,zone,nil,p,C.HatchLock)
+        spawnAnimal(a,spots[1],zone,nil,p,C.HatchLock,extra)
+        if second then spawnAnimal(second,spots[2],zone,nil,p,C.HatchLock) end
     end)
+    if special~="power" then streak(p,s,pos,zone) end
     if C.Rocks[id].event or eventEgg then return end
     local deadline=math.max(clock()+C.Respawn,refill[zone])
     refill[zone]=deadline+C.Refill/(C.Nodes-1)
@@ -435,6 +552,7 @@ local function pick(p,s,root,m)
     if ((root.Position-info.pos)*V(1,0,1)).Magnitude>10+C.reach(info.animal[3]) then return end
     if root.Position.Z>=0 and not info.testSpawn then return end
     if info.owner and info.owner~=p and clock()<info.release then return end
+    if info.private and info.private~=p then return end
     if clock()<info.lock then return end
     -- The launch after a catch lifts the speed limit. It must not carry a new pet home.
     if clock()<(s.knockUntil or 0) then
@@ -446,11 +564,14 @@ local function pick(p,s,root,m)
     loose[m]=nil
     m:Destroy()
     s.carry=info.animal
+    s.carryAt=clock()
+    s.carryInfo={untilTime=info.untilTime,private=info.private}
     if info.testSpawn and root.Position.Z>=0 then
         return secure(p,s)
     end
     s.zone=info.zone
-    s.deadline=clock()+C.Grace
+    s.deadline=clock()+(info.regrab and C.Regrace or C.Grace)
+    p:SetAttribute("CarryAt",s.carryAt)
     p:SetAttribute("CarrySize",info.animal[3])
     p:SetAttribute("Variant",info.animal[2])
     p:SetAttribute("Danger",info.zone)
@@ -467,8 +588,17 @@ function secure(p,s)
     d.Variants["a"..a[1].."m"..a[2]]=true
     d.Rescues+=1
     s.carry=nil
+    s.carryInfo=nil
     s.zone=nil
+    p:SetAttribute("CarryAt",nil)
     p:SetAttribute("Danger",nil)
+    local feats,tier=d.Feats,C.Animals[a[1]][4]
+    local function count(key) feats[key]=(feats[key] or 0)+1 end
+    if a[2]>1 then count("mutated") end
+    if C.sizeRank(a[3])>=5 then count("giants") end
+    if a[3]==8 then count("extra") end
+    if tier==C.SecretTier then count("secrets") elseif tier==C.GuardianTier then count("guardians") end
+    if consider(s,a) then exhibit(s) end
     selectSlot(p,s,#d.Bag)
     stats(p,s)
     offer(p,s)
@@ -710,9 +840,10 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
             local pos=character(nearest).Position
             s.pulse=clock()+C.Bounce.cooldown
             victim.shield=clock()+C.Bounce.protection
-            spawnAnimal(victim.carry,V(pos.X,C.floorY(pos.Z),pos.Z),victim.zone,nil)
+            local kept=victim.carryInfo and victim.carryInfo.private
+            spawnAnimal(victim.carry,V(pos.X,C.floorY(pos.Z),pos.Z),victim.zone,nil,nil,nil,{regrab=true,private=kept})
             clearCarry(nearest,victim)
-            if victim.profile.data.Tutorial==4 then victim.profile.data.Tutorial=3 tutorial(nearest,victim) end
+            if victim.profile.data.Tutorial==3 then victim.profile.data.Tutorial=2 tutorial(nearest,victim) end
             victim.knockUntil=clock()+.55
             character(nearest):SetAttribute("KnockUntil",victim.knockUntil)
             bounce(character(nearest),C.Bounce.kick,root.Position)
@@ -722,6 +853,27 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
     end
     if action=="Mine" then mine(p,s,root,arg) return end
     if action=="Pick" and typeof(arg)=="Instance" then pick(p,s,root,arg) return end
+    if action=="Drop" then
+        local info=s.carryInfo
+        if not s.carry or not info or not s.zone or root.Position.Z>=-3 or clock()-s.carryAt<C.DropDelay then return end
+        if clock()<(s.knockUntil or 0) or root.Position.Y>C.floorY(root.Position.Z)+9 then return end
+        local spot=footing(root.Position)
+        local m=spawnAnimal(s.carry,spot,s.zone,p,nil,nil,{regrab=true,private=info.private,
+            life=math.clamp(info.untilTime-clock(),12,C.Lifetime)})
+        watch(s.zone,m,spot,clock())
+        clearCarry(p,s)
+        if d.Tutorial==3 then d.Tutorial=2 end
+        stats(p,s)
+        return
+    end
+    if action=="Title" then
+        if type(arg)~="number" or arg%1~=0 or arg<0 or arg>#Achievements.list then return end
+        if arg==0 or Achievements.check(arg,d.Feats,d) then
+            d.Title=arg
+            p:SetAttribute("Title",arg)
+        end
+        return
+    end
     if action=="Slow" then
         if clock()<(s.slowAt or 0) then return end
         s.slowAt=clock()+.15
@@ -742,10 +894,6 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
             notify(p,"x"..B.mult.." TRAINING BOOST!","upgrade")
         end
         p:SetAttribute("BoostCharge",s.charge/B.need)
-        return
-    end
-    if action=="Tutor" then
-        if d.Tutorial==steps then s.tut.seen=true tutorial(p,s) end
         return
     end
     if s.carry or type(arg)~="number" or arg%1~=0 or arg<0 or arg>math.max(#C.Rewards,C.BagLimit,#C.Drills) then return end
@@ -821,14 +969,13 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
 end)
 local function capture(p,s,i,z,now,from)
     local root=character(p)
-    -- The guardian takes the pet back to its post, so a caught run cannot be
-    -- chained forward by re-picking at the catch point.
-    local post=S.guardPost(i)
-    local spot=V(post.X*.35+random:NextNumber(-4,4),0,post.Z-11+random:NextNumber(-3,3))
-    spawnAnimal(s.carry,spot,i,p,nil,C.Chase.catchLock)
+    -- The animal stays where it was knocked loose. The guardian circles it for a while and a second
+    -- pickup has almost no protection, so catches cannot be chained towards the red line.
+    local spot=footing(root.Position)
+    local model=spawnAnimal(s.carry,spot,i,p,nil,C.Chase.catchLock,{regrab=true,private=s.carryInfo and s.carryInfo.private})
     clearCarry(p,s)
     local d=s.profile.data
-    if d.Tutorial==4 then d.Tutorial=3 tutorial(p,s) end
+    if d.Tutorial==3 then d.Tutorial=2 tutorial(p,s) end
     s.knockUntil=now+C.Fling.flight
     root:SetAttribute("KnockUntil",s.knockUntil)
     -- Immediate knockback: the runner's own client applies the launch the moment Caught arrives, so
@@ -838,9 +985,15 @@ local function capture(p,s,i,z,now,from)
     local dir=(V(0,0,1)+V(away.X,0,0)*.35).Unit
     local launch=dir*z.kick*C.Fling.horizontal+V(0,C.Fling.lift+z.kick*C.Fling.liftPerKick,0)
     signal:FireAllClients("Caught",i,p,launch)
-    notify(p,"Caught!  The guardian took your animal back","whoosh")
+    notify(p,"Caught!  Your animal is where you dropped it","whoosh")
+    return model,spot
 end
-local guardians=require(script.Parent.Guardians)(W,states,character,capture)
+local guardians
+guardians,watch=require(script.Parent.Guardians)(W,states,character,capture)
+director=require(script.Parent.EventDirector)(W,signal,function()
+    -- Golden Rush changes the income shown on the HUD.
+    for p,s in states do stats(p,s) end
+end)
 local function train(p,s,dt,h)
     local d=s.profile.data
     s.training+=dt
@@ -854,7 +1007,8 @@ local function train(p,s,dt,h)
     p:SetAttribute("Speed",d.Speed)
     p:SetAttribute("Effective",s.speed)
     signal:FireClient(p,"Gain",amount,d.Mill)
-    if d.Tutorial<=steps and not s.tut.trained then s.tut.trained=true tutorial(p,s) end
+    p:SetAttribute("EggZone",C.levelZone(d.Speed,d.Drill))
+    if d.Tutorial<=steps then tutorial(p,s) end
 end
 local walls=RaycastParams.new()
 walls.RespectCanCollide=true
@@ -904,7 +1058,13 @@ local function update(p,s,dt)
     s.last=pos
     setRoute(p,s,h,pos.Z<0)
     if s.zone and pos.Z>=0 then secure(p,s) end
-    local on=not s.carry and Style.beltContact(s.pen.Mill.Belt,root,h)
+    local zone=pos.Z<0 and C.zoneAt(pos.Z) or 0
+    local d=s.profile.data
+    if zone>(d.Feats.deepest or 0) then
+        d.Feats.deepest=zone
+        stats(p,s)
+    end
+    local on=d.Mill>=1 and not s.carry and Style.beltContact(s.pen.Mill.Belt,root,h)
     if on then train(p,s,dt,h) end
     if (s.charge or 0)>0 and clock()-(s.lastPump or 0)>1 then
         s.charge=math.max(0,s.charge-C.Boost.leak*dt)
@@ -933,9 +1093,11 @@ Run.Heartbeat:Connect(function(dt)
         if seconds>0 and s.income~="0" then
             s.profile.data.Cash=N.add(s.profile.data.Cash,N.scale(s.income,seconds))
             p:SetAttribute("Cash",s.profile.data.Cash)
+            if s.profile.data.Tutorial==5 then tutorial(p,s) end
         end
     end
     guardians(step,now)
+    if seconds>0 then director.step(now) end
 end)
 signal.Parent=R
 task.spawn(require(script.Parent.Rankings),states)

@@ -106,7 +106,7 @@ end
 local mutationRows={}
 for id=2,#C.Mutations do
     local m=C.Mutations[id]
-    table.insert(mutationRows,{id,m[4],m[5]})
+    if m[4]>0 then table.insert(mutationRows,{id,m[4],m[5]}) end
 end
 function Roll.mutation(rng,luck,prism)
     local base=math.min(C.MutationCap,(C.BaseOdds+8*prism)/100)
@@ -122,15 +122,71 @@ function Roll.mutation(rng,luck,prism)
     if rng:NextNumber()>=chance then return 1 end
     return tilted(rng,mutationRows,luck)
 end
-function Roll.draw(rng,id,prism,eggSize,fixedLuck)
+local function pick(rng,rows)
+    local total=0
+    for _,row in rows do total+=row[2] end
+    local cursor=rng:NextNumber()*total
+    for _,row in rows do
+        cursor-=row[2]
+        if cursor<0 then return row[1],row[2]/total end
+    end
+    return rows[#rows][1],rows[#rows][2]/total
+end
+-- Exclusive animal of a special stone or of Guardian Hunt, with its full chance for the showcase.
+local function exclusive(rng,zone,special,event)
+    if event=="hunt" and rng:NextNumber()<C.HuntChance then return 115+zone,C.HuntChance end
+    local row=C.Special[special]
+    if special=="anomaly" then
+        local share=zone==#C.Zones and row.rarest or row.share
+        if rng:NextNumber()<share then return 127+zone,share*row.spawn end
+    elseif row and row.species and rng:NextNumber()<row.share then
+        local species,part=pick(rng,row.species)
+        return species,row.share*part
+    end
+end
+local own={void=10,gift=11}
+-- Mutation of a special stone or event. Without one this is the ordinary roll.
+function Roll.eventMutation(rng,luck,prism,special,event)
+    local row=C.Special[special]
+    if row and row.mutation and rng:NextNumber()<row.mutation then return own[special] end
+    if special=="golden" then
+        if rng:NextNumber()<row.mutated then return tilted(rng,mutationRows,luck*row.tilt) end
+    elseif event=="storm" then
+        -- Raise only the overall chance. The rows keep their relative rarity.
+        local plain=Roll.mutation(nil,luck,prism)
+        local chance=math.min(C.MutationCap,Roll.odds(1-plain[1],C.StormOdds))
+        if rng:NextNumber()>=chance then return 1 end
+        return tilted(rng,mutationRows,luck)
+    end
+    return Roll.mutation(rng,luck,prism)
+end
+-- special is the stone's Special attribute, event the active server event. Both are optional.
+function Roll.draw(rng,id,prism,eggSize,fixedLuck,special,event)
     local rock=C.Rocks[id]
     local zone=rock[7] or 1
     local luck=fixedLuck and math.clamp(fixedLuck,1,C.MaxLuck) or Roll.luck(rng,zone)
     local pool=C.eggPool(id,eggSize)
-    local species=Roll.species(rng,pool,luck)
-    local variant=Roll.mutation(rng,luck,prism)
-    local size=Roll.size(rng,luck,eggSize,zone,id)
-    -- Save the pre-hatch species chance for this egg. Older specimens have no provenance.
-    return {species,variant,size,false,rock.event or "",false,false,Roll.speciesChance(pool,species,zone)},luck
+    local species,chance
+    if special or event then species,chance=exclusive(rng,zone,special,event) end
+    if not species then
+        species=Roll.species(rng,pool,luck)
+        chance=Roll.speciesChance(pool,species,zone)
+    end
+    local variant=(special or event) and Roll.eventMutation(rng,luck,prism,special,event) or Roll.mutation(rng,luck,prism)
+    local size
+    if special=="titan" and rng:NextNumber()<C.Special.titan.giant then size=pick(rng,C.TitanSizes)
+    else size=Roll.size(rng,luck,eggSize,zone,id) end
+    -- Slot 8 keeps the species chance of this egg, slot 9 the biome. Older specimens have neither.
+    return {species,variant,size,false,rock.event or (C.Animals[species][4]>=C.EventTier and special or "") or "",false,false,chance,zone},luck
+end
+-- How rare a specimen is overall, as 1 in N. Mutation and size count at ordinary luck.
+function Roll.oddsOf(a)
+    local chance=a[8] or 1/3^math.min(C.Animals[a[1]][4]-1,12)
+    if a[2]==10 then chance*=C.Special.void.mutation
+    elseif a[2]==11 then chance*=C.Special.gift.mutation
+    elseif a[2]>1 then chance*=Roll.mutation(nil,1,0)[a[2]] or 1 end
+    local size=a[3] or 2
+    if C.sizeRank(size)>=2 then chance*=Roll.size(nil,1,2,a[9] or 1)[size] or 1 end
+    return math.clamp(1/math.max(chance,1e-12),1,1e12)
 end
 return Roll

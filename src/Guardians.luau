@@ -136,9 +136,9 @@ local function lanePatrol(world,g,i,dt,now)
     g.model:SetAttribute("BasePose",CFrame.lookAt(point,point-forward))
 end
 
--- States: Idle -> Alert -> Chase -> Attack -> Recovery (short stun) -> Return
--- (fast, retargets carriers) -> Idle. Only carriers of this zone are targets, so a
--- player who lost the pet is never pursued again.
+-- States: Idle -> Alert -> Chase -> Attack -> Recovery (short stun) -> Guard (circles the animal
+-- that was knocked loose) -> Return (fast, retargets carriers) -> Idle. Only carriers of this
+-- zone are targets, so a player who lost the pet is never pursued again.
 return function(world,states,character,onCatch)
     local group={}
     for i,zone in C.Zones do
@@ -216,6 +216,23 @@ return function(world,states,character,onCatch)
                 return
             end
             if g.phase=="Idle" then return end
+            local hold=g.hold
+            if hold and (now>=hold.till or not hold.model.Parent) then hold=nil g.hold=nil end
+            if hold then
+                -- Stay with the dropped animal for a while, outside its pickup reach.
+                if g.phase~="Guard" then
+                    transition(g,"Guard",now)
+                    -- Clients know the walking gait of this state already.
+                    g.model:SetAttribute("State","Patrol")
+                    local away=g.pos-hold.pos
+                    g.angle=math.atan2(away.Z,away.X)
+                end
+                g.angle+=dt*g.zone.speed*.32/T.ring
+                g.speed=z.speed*.55
+                local spot=hold.pos+V(math.cos(g.angle),0,math.sin(g.angle))*T.ring
+                move(g,V(math.clamp(spot.X,-62,62),g.pos.Y,math.min(-8/C.RouteScale,spot.Z)),dt)
+                return
+            end
             if g.phase~="Return" then transition(g,"Return",now) end
             g.speed=z.speed*T.returnBoost
             move(g,g.home.Position/route,dt)
@@ -225,7 +242,7 @@ return function(world,states,character,onCatch)
                 g.model:SetAttribute("BasePose",g.home)
                 transition(g,"Idle",now)
             end
-        elseif g.phase=="Idle" or g.phase=="Patrol" or g.phase=="Return" then
+        elseif g.phase=="Idle" or g.phase=="Patrol" or g.phase=="Return" or g.phase=="Guard" then
             g.speed=0
             transition(g,"Alert",now)
         elseif g.phase=="Alert" then
@@ -234,12 +251,21 @@ return function(world,states,character,onCatch)
             -- Rubber band: falling behind raises the top speed, so outrunning needs
             -- real speed rather than the alert delay or a re-pick head start.
             local band=1+math.clamp((dist-T.near)*T.pull,0,T.cap)
-            local top=z.speed*band*(states[p].chaseScale or 1)
+            local s=states[p]
+            local top=z.speed*band
+            if (s.chaseScale or 1)==1 then
+                local walk=s.speed/(s.inExpedition and C.RouteScale or 1)
+                top=math.max(top,C.chaseTop(i,walk))
+                -- A stolen guardian cub enrages its elder.
+                if s.carry and C.Animals[s.carry[1]][4]==C.GuardianTier then top*=1.04 end
+            else top*=s.chaseScale end
             g.speed=math.min(top,g.speed+dt*z.accel*band)
             if ((goal-g.pos)*route).Magnitude<=z.reach and states[p].deadline<=now then
                 pursue(g,i,nil)
                 transition(g,"Attack",now)
-                onCatch(p,states[p],i,z,now,g.pos*route)
+                g.hold=nil
+                local model,spot=onCatch(p,states[p],i,z,now,g.pos*route)
+                if model then g.hold={model=model,pos=V(spot.X,g.pos.Y,spot.Z/C.RouteScale),till=now+T.guard} end
             else
                 pursue(g,i,p)
                 -- Light interception: aim slightly ahead of the runner.
@@ -257,9 +283,13 @@ return function(world,states,character,onCatch)
             end
         end
     end
+    -- Second result: keep a guardian beside an animal its carrier put down.
     return function(dt,now)
         for i,g in group do
             step(g,i,dt,now)
         end
+    end,function(i,model,pos,now)
+        local g=group[i]
+        if g then g.hold={model=model,pos=V(pos.X,g.home.Position.Y,pos.Z/C.RouteScale),till=now+T.guard} end
     end
 end

@@ -43,7 +43,8 @@ local function resolvePet(species,module,variant)
     busy=true
     trimPets()
     local ok,message=pcall(function()
-        local data=petArt.has(species) and petArt.build(species) or require(module)
+        -- An authored mesh replaces any earlier voxel art of the same species.
+        local data=module and require(module) or petArt.build(species)
         entry.height=data.height
         entry.pivots=data.pivots
         local bake=require(content.Rig).bakeMesh
@@ -167,7 +168,7 @@ function Models.attach(m,streamed)
     end
     local pet=petMeshes and petMeshes:FindFirstChild(key)
     local guardian=m:GetAttribute("Zone") and m:GetAttribute("State") and content.Sculptures:FindFirstChild(key)
-    local template=not guardian and readyPets:FindFirstChild(key)
+    local template=not guardian and not pet and readyPets:FindFirstChild(key)
     if template then
         local bounds=m:FindFirstChild("Bounds")
         if not bounds then return end
@@ -275,7 +276,7 @@ function Models.posePet(m,flap,step)
     end
 end
 function Models.warm(key)
-    if readyPets:FindFirstChild(key) then return end
+    if readyPets:FindFirstChild(key) or petMeshes and petMeshes:FindFirstChild(key) then return end
     if content.Rigs:FindFirstChild(key) then require(content.Rig).warm(key) return end
     if content.Sculptures:FindFirstChild(key) then resolve(key) end
 end

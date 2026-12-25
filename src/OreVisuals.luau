@@ -29,8 +29,17 @@ local busy=false
 -- Biome scenes share the mesh budget with up to five guardians, so they load closer.
 function Ore.range(id)
     local design=designs[id]
-    if design and design.module=="BiomeEggs" then return 160,190 end
+    if design and (design.module=="BiomeEggs" or type(id)=="string") then return 160,190 end
     return 235,315
+end
+-- A special stone replaces the look of its deposit. HP, pool and rarity stay with Kind.
+function Ore.skin(special,zone)
+    local key=special=="anomaly" and special..zone or special
+    return designs[key] and key or nil
+end
+function Ore.key(m)
+    local special=m:GetAttribute("Special")
+    return special and Ore.skin(special,m:GetAttribute("Zone")) or m:GetAttribute("Kind")
 end
 function Ore.has(id) return templates[id]~=nil or designs[id]~=nil end
 
@@ -519,12 +528,13 @@ end
 
 
 function Ore.attach(m,ratio)
-    local id=m:GetAttribute("Kind")
-    local tier=C.Rocks[id][2]
+    local kind=m:GetAttribute("Kind")
+    local id=Ore.key(m)
+    local tier=C.Rocks[kind][2]
     local maw=id==9 and m:GetAttribute("Maw")
     local model=templates[designKey(id,maw)]:Clone()
     local origin=m:GetPivot()
-    local k=C.sizesFor(id)[m:GetAttribute("EggSize")][3]
+    local k=C.sizesFor(kind)[m:GetAttribute("EggSize")][3]
     if not designs[id] then k*=(1+(tier-1)*.056)*.93 end
     local luck=m:GetAttribute("LuckBoost") or 1
     local size=measure(designKey(id,maw))

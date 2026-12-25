@@ -131,7 +131,8 @@ function Style.apply(pen,tier,mill,trail)
     -- Playtest stage 6: themed treadmill models (ServerStorage.Treadmills, one per theme, ordered by tier)
     -- replace the procedural machine. The procedural Belt stays as the invisible authoritative contact
     -- zone and is lowered so its top matches the model's tread.
-    local skins=game:GetService("ServerStorage"):FindFirstChild("Treadmills")
+    -- Level 0: the newcomer has not bought a treadmill yet. Nothing stands on its spot.
+    local skins=mill>0 and game:GetService("ServerStorage"):FindFirstChild("Treadmills")
     local count=skins and #skins:GetChildren() or 0
     local skin=count>0 and skins:FindFirstChild(tostring(math.clamp(math.ceil(mill*count/#C.Economy),1,count)))
     local belt=pen.Mill.Belt
@@ -149,6 +150,13 @@ function Style.apply(pen,tier,mill,trail)
         model.Name="Treadmill"
         model:PivotTo(belt.CFrame*CF(0,belt.Size.Y/2,0))
         model.Parent=decoration
+    elseif mill==0 then
+        for _,part in pen.Mill:GetDescendants() do
+            if part:IsA("BasePart") then
+                part.Transparency=1
+                part.CanCollide=false
+            end
+        end
     else
         local machine=hex(mill==1 and "43ef53" or palette[(mill-1)%#palette+1])
         for _,part in pen.Mill:GetChildren() do
@@ -160,7 +168,7 @@ function Style.apply(pen,tier,mill,trail)
             trim("Power",V(.29,.34,.68),cf,machine).Material=Enum.Material.Neon
         end
     end
-    pen.Training.Sign.Title.Text="Lv. "..mill.."   +"..N.fmt(C.training(mill,trail or 0)).." Speed"
+    pen.Training.Sign.Title.Text=mill==0 and "" or "Lv. "..mill.."   +"..N.fmt(C.training(mill,trail or 0)).." Speed"
     if pen:FindFirstChild("Decor") then pen.Decor:Destroy() end
     decoration.Parent=pen
 end

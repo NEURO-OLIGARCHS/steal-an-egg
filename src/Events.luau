@@ -77,7 +77,8 @@ return function(world,signal,valid)
             if z.events and (#event.eligible==0 or table.find(event.eligible,z.id)) then table.insert(eligible,i) end
         end
         if #eligible==0 then return end
-        local deadline=math.max(event.starts,clock()+event.interval)
+        local offset=event.offset or 0
+        local deadline=math.max(event.starts,(math.floor((clock()-offset)/event.interval)+1)*event.interval+offset)
         local sign=event.luck and luckSign(world,event)
         local active,location
         while world.Parent and (event.ends==0 or clock()<event.ends) do

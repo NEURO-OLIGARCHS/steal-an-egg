@@ -18,6 +18,7 @@ local K=require(R.UiKit)
 local HUD=require(R.HudStyle)
 local FX=require(R.HatchFX)
 local Ore=require(R.OreVisuals)
+local EventFX=require(R.EventFX)
 task.defer(FX.warm)
 local N=require(R.Amount)
 local rand=Random.new()
@@ -729,7 +730,7 @@ local function luckRow(gui,number,y,h)
     K.captionPair(value,word,.44,.17,clover)
     return row,value,word
 end
-function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,deadline,size,mutation,rarity,eggSize,maw)
+function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,deadline,size,mutation,rarity,eggSize,maw,special,twin)
     if (workspace.CurrentCamera.CFrame.Position-pos).Magnitude>100 then return end
     local tint=C.Rocks[id][6]
     local k=(1+(C.Rocks[id][2]-1)*.056)*C.EggSizes[eggSize][3]*1.15
@@ -744,6 +745,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     end
     local maximum=C.eggHP(id,eggSize)
     local stage=stageFor(hp,maximum)
+    local skin=special and Ore.skin(special,C.Rocks[id][7])
     local advanced=stage>0 and (stage==4 or stage>stageFor(N.add(hp,damage),maximum))
     local audible=contact(player,point,stage,advanced)
     -- Contact punch: the nearest dressed egg squashes briefly, harder on a crit.
@@ -829,7 +831,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     if hp~="0" then return end
     -- The hatch uses the baked voxel egg when it is ready, otherwise the part egg.
     local meshes=require(R.EggMesh)
-    local egg=Ore.shell(id,maw) or (not Ore.has(id) and meshes.build(id)) or require(R.EggArt).egg(id)
+    local egg=skin and Ore.shell(skin) or Ore.shell(id,maw) or (not Ore.has(id) and meshes.build(id)) or require(R.EggArt).egg(id)
     if egg.Name=="EggMesh" then
         -- A long hatch can outlive the last deposit's release delay.
         meshes.acquire(id)
@@ -1287,6 +1289,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         screen:Destroy()
         F.result(size,mutation,rarity,luck)
     end
+    if twin then EventFX.twin(pos) end
     dot:Destroy()
     egg:Destroy()
 end
@@ -2344,6 +2347,7 @@ local function undress(m,fx)
     fx.base:Destroy()
 end
 local function releaseOre(deposit)
+    if deposit.aura then deposit.aura:Destroy() deposit.aura=nil end
     Ore.release(deposit.ore)
     for _,p in deposit.hidden do p.LocalTransparencyModifier=0 end
     deposit.ore,deposit.hidden=nil,nil
@@ -2375,15 +2379,24 @@ local function updateEggs(now,travel)
     for m,deposit in deposits do
         if deposit.concept then
             local distance=(deposit.center-cam).Magnitude
-            local near,far=Ore.range(m:GetAttribute("Kind"))
+            local key=Ore.key(m)
+            local near,far=Ore.range(key)
             if distance>far then
                 if deposit.ore then releaseOre(deposit) end
                 continue
             end
-            local ready=Ore.ready(m:GetAttribute("Kind"),m:GetAttribute("Maw"),(deposit.center-forecast).Magnitude>far)
+            local ready=Ore.ready(key,m:GetAttribute("Maw"),(deposit.center-forecast).Magnitude>far)
+            -- The old look stays until the new mesh is baked, so a stone never blinks out.
+            if deposit.ore and deposit.key~=key and ready and not created then
+                releaseOre(deposit)
+                if distance<140 and not F.reduced and m:GetAttribute("Special") then EventFX.awaken(deposit.center,m:GetAttribute("Special")) end
+            end
             if not deposit.ore and not created and distance<near and m.Parent and ready then
                 created=true
                 deposit.ore=Ore.attach(m,deposit.ratio)
+                deposit.key=key
+                local special=m:GetAttribute("Special")
+                if special then deposit.aura=EventFX.special(deposit.ore.model,special,m) end
                 liftLabel(m,deposit)
                 deposit.hidden={}
                 for _,p in deposit.egg:GetDescendants() do
@@ -2393,7 +2406,10 @@ local function updateEggs(now,travel)
                     end
                 end
             end
-            if deposit.ore then Ore.step(deposit.ore,m,now,distance,F.reduced) end
+            if deposit.ore then
+                Ore.step(deposit.ore,m,now,distance,F.reduced)
+                if deposit.aura then deposit.aura:step(now,distance,F.reduced) end
+            end
             continue
         end
         local fx=eggFx[m]
@@ -2479,7 +2495,7 @@ local previews={}
 local function fossil(m)
     local kind=m:GetAttribute("Kind")
     if not kind or not m.Parent or deposits[m] then return end
-    local maximum=C.eggHP(kind,m:GetAttribute("EggSize"))
+    local maximum=m:GetAttribute("MaxHP") or C.eggHP(kind,m:GetAttribute("EggSize"))
     local marker=m:FindFirstChild("Marker")
     if not marker then return end
     local pose=m:GetAttribute("ShellPose")
@@ -2496,6 +2512,7 @@ local function fossil(m)
     deposits[m]=deposit
     local function crack()
         local hp=m:GetAttribute("HP")
+        maximum=m:GetAttribute("MaxHP") or maximum
         local ratio=N.ratio(hp,maximum)
         marker.Info.Bar.Value.Text=N.fmt(hp).." / "..N.fmt(maximum)
         tween(marker.Info.Bar.Fill,.13,{Size=UDim2.fromScale(ratio,1),BackgroundColor3=hex(ratio>.2 and "22baff" or "ff6654")})
@@ -2572,6 +2589,22 @@ local function nextFossil(camera)
     end
 end
 local practice=require(R.SakuraPractice)(W,F.sound,FX)
+local EventClock=require(R.Content.EventClock)
+EventFX.init(W,{sound=F.sound,shake=shake})
+F.meteors=EventFX.meteors
+local mood,nextMood
+local function eventMood(now,dt,at)
+    if not nextMood or now>=nextMood then
+        nextMood=now+.25
+        local event=EventClock.active()
+        local key=event and event.id..event.starts
+        if key~=mood then
+            mood=key
+            EventFX.setEvent(event and event.id,event and event.starts,event and event.ends)
+        end
+    end
+    EventFX.step(now,dt,at,at.Z<0 and C.zoneAt(at.Z) or 0,F.reduced)
+end
 function F.step(dt)
     local now=os.clock()
     MutationFX.reduced=F.reduced
@@ -2582,6 +2615,7 @@ function F.step(dt)
     local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
     local travel=root and root.AssemblyLinearVelocity or V()
     updateEggs(now,travel)
+    eventMood(now,dt,camera.CFrame.Position)
     for frame,hit in hits do
         if now>=hit.expires then
             hits[frame]=nil

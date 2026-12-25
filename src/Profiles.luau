@@ -6,7 +6,7 @@ local C=require(game.ReplicatedStorage.Balance)
 local N=require(game.ReplicatedStorage.Amount)
 local Profiles={}
 local function defaults()
-    return {Version=1,Cash=0,Speed=0,Tier=1,Found={},Animals={},Runes={0,0,0,0,0,0},Rescues=0,Choices=0,Tutorial=1}
+    return {Version=1,Cash=0,Speed=0,Tier=1,Found={},Animals={},Runes={0,0,0,0,0,0},Rescues=0,Choices=0,Tutorial=1,Guide=2}
 end
 function Profiles.migrate(d)
     assert(d.Version==1 or d.Version==2 or d.Version==3)
@@ -17,7 +17,8 @@ function Profiles.migrate(d)
         d.Version=2
         d.Ranch=1
         while #d.Animals>C.RanchSlots[d.Ranch] do d.Ranch+=1 end
-        d.Mill=1
+        -- Only a brand-new profile starts without a treadmill.
+        d.Mill=d.Guide and 0 or 1
         d.Trails=0
         d.Trail=0
         d.Drill=d.Tier
@@ -37,7 +38,16 @@ function Profiles.migrate(d)
     end
     d.Playtime=d.Playtime or 0
     -- Profiles from before the first-session guide skip it.
-    d.Tutorial=d.Tutorial or #C.Tutorial.steps+1
+    -- Guide 2 renumbered the steps. Anyone who has already hatched, saved or trained is done with it.
+    if d.Guide~=2 then
+        local started=(d.Tutorial or 99)>1 or d.Rescues>0 or #d.Animals>0 or #d.Bag>0 or d.Speed~="0"
+        d.Tutorial=started and #C.Tutorial.steps+1 or 1
+        d.Guide=2
+    end
+    -- Winter update. Streak counts cracked eggs towards the personal egg, Power is one that is still owed.
+    d.Streak=math.clamp(tonumber(d.Streak) or 0,0,C.Streak.need-1)
+    d.Title=tonumber(d.Title) or 0
+    if type(d.Feats)~="table" then d.Feats={} end
     d.Peak=d.Peak or d.Cash
     for _,list in {d.Animals,d.Bag} do
         for _,a in list do
@@ -45,11 +55,15 @@ function Profiles.migrate(d)
             a[4]=a[4] or false
             a[5]=a[5] or ""
             assert(C.Sizes[a[3]] and C.Animals[a[1]] and C.Mutations[a[2]])
+            -- Slots 6 to 9 must stay dense in JSON.
+            a[6]=a[6] or false
+            a[7]=a[7] or false
+            if a[9] and not a[8] then a[8]=false end
             d.Variants["a"..a[1].."m"..a[2]]=true
         end
     end
     assert(C.RanchSlots[d.Ranch]>=#d.Animals and C.Drills[d.Tier] and C.Drills[d.Drill])
-    assert(d.Trails>=d.Trail and d.Trails<=#C.Trails and C.Economy[d.Mill])
+    assert(d.Trails>=d.Trail and d.Trails<=#C.Trails and (d.Mill==0 or C.Economy[d.Mill]))
     assert(type(d.Claims)=="table")
     return d
 end
