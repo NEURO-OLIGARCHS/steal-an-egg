@@ -38,8 +38,14 @@ function Style.find(list,a,skip)
 end
 function Style.position(pen,list,i)
     local a=list[i]
-    a[6],a[7]=Style.find(list,a,i)
-    return pen.Lawn.Position+V(a[6],.29,a[7])
+    local x,z=Style.find(list,a,i)
+    if not x then
+        -- A crowded saved layout must never stop the ranch from loading. Overlap instead.
+        x=math.clamp(a[6] or 0,-C.RanchBounds.X+4.5,C.RanchBounds.X-4.5)
+        z=math.clamp(a[7] or 0,-C.RanchBounds.Y+4.5,C.RanchBounds.Y-4.5)
+    end
+    a[6],a[7]=x,z
+    return pen.Lawn.Position+V(x,.29,z)
 end
 local function snap(list,x,z,a)
     if Style.fits(list,x,z,nil,a) then return x,z,true end

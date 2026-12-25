@@ -13,6 +13,8 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ReplicatedStorage.Amount, Balance | Decimal arithmetic, progression, encounter timing, luck distribution, prices and content registration |
 | ReplicatedStorage.EggMesh | Client-only bevelled voxel eggs baked per theme into EditableMesh MeshParts (Body, Glow, Glass). In Play, Specimens sends ShellPose and ShellScale. Motion clones the EggArt preview locally and swaps in EggMesh or OreVisuals when ready. |
 | ReplicatedStorage.Specimens, EggArt, RanchStyle, Cutter | Actors, deposits and shells, free placement and drill visuals. Cutter builds drills procedurally, except Blender-authored ones |
+| ReplicatedStorage.Content.MeshBake | Finishes every baked mesh: opaque content first, compact editable copy as the fallback |
+| ServerStorage.Archive | Unused earlier PetMeshes and guardian rigs, mirrored in src/Archive. Not downloaded by clients. Move a module back to Content before using it |
 | ReplicatedStorage.Content.ToolMesh, Tools | Bakes drill data (tools/ExportDrill.py: Bumble, Surge; tools/BuildDrills.py: drills 3-17) into MeshParts, ParticleEmitters and a PointLight |
 | ReplicatedStorage.Content.Rig, Rigs | Runtime for Blender-authored rigged creatures (CreaturePipeline/ output in Content.Rigs.<Name>): EditableMesh bake, Motor6D rig, clip player, FX. All 12 guardians use it; Motion drives them via Rig.update, with footprints and glow per rig in TRACKS |
 | ReplicatedStorage.Interface, Motion | HUD, index, shops, upgrade SurfaceGuis, effects and grip/hatch animation |

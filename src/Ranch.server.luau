@@ -83,7 +83,18 @@ local function character(p)
     local char=p.Character
     local h=char and char:FindFirstChildOfClass("Humanoid")
     local root=char and char:FindFirstChild("HumanoidRootPart")
-    if h and root and h.Health>0 then return root,h end
+    -- A non-finite position passes every range comparison, so treat it as no character.
+    if h and root and h.Health>0 and root.Position==root.Position then return root,h end
+end
+-- Token bucket per player. Bursts of ordinary actions pass, floods do not.
+local function allow(s)
+    local now=clock()
+    local limit=C.Requests
+    s.tokens=math.min(limit.burst,(s.tokens or limit.burst)+(now-s.lastRequest)*limit.rate)
+    s.lastRequest=now
+    if s.tokens<1 then return false end
+    s.tokens-=1
+    return true
 end
 local function movementSpeed(s,d)
     local base=s.testSpeed or (s.slow and C.StartSpeed or C.walk(d.Speed,d.Runes[3]))
@@ -234,6 +245,18 @@ local function offer(p,state)
     local required=C.Milestones[d.Choices+1]
     if state.offer or state.carry or not required or d.Rescues<required then return end
     local choices={}
+    -- Keep a pending offer across sessions, so reconnecting cannot reroll it.
+    if type(d.Offer)=="table" and #d.Offer==3 then
+        for _,i in d.Offer do
+            if C.Runes[i] and d.Runes[i]<C.Runes[i][6] and not table.find(choices,i) then table.insert(choices,i) end
+        end
+        if #choices==3 then
+            state.offer=choices
+            p:SetAttribute("Offer",Http:JSONEncode(choices))
+            return
+        end
+        table.clear(choices)
+    end
     for _=1,3 do
         local pool={}
         for i,r in C.Runes do
@@ -245,6 +268,7 @@ local function offer(p,state)
         table.insert(choices,choose(pool))
     end
     state.offer=choices
+    d.Offer=choices
     p:SetAttribute("Offer",Http:JSONEncode(choices))
 end
 local function join(p)
@@ -282,8 +306,9 @@ local function leave(p)
     Style.apply(state.pen,1,1,0)
     for _,m in state.models do m:Destroy() end
     closing+=1
-    Profiles.save(state.profile,true)
+    local ok,err=pcall(Profiles.save,state.profile,true)
     closing-=1
+    if not ok then warn("Release save failed",err) end
 end
 for i=1,#W.Pens:GetChildren() do occupied[i]=false end
 Players.PlayerAdded:Connect(join)
@@ -296,8 +321,10 @@ end)
 task.spawn(function()
     while task.wait(54) do
         for p,state in states do
+            -- A short data store outage is retried on the next pass. Only a lost or expired lease ends the session.
             task.spawn(function()
-                if not Profiles.save(state.profile,false) and states[p] then p:Kick("Ranch save interrupted. Reconnect to protect progress.") end
+                Profiles.save(state.profile,false)
+                if states[p] and not Profiles.safe(state.profile) then p:Kick("Ranch save interrupted. Reconnect to protect progress.") end
             end)
         end
     end
@@ -307,7 +334,7 @@ local function spawnAnimal(a,pos,zone,owner,finder,lock)
     local m=animal(a,pos,height,true)
     local now=clock()
     local lifetime=C.Lifetime+(finder and lock or 0)
-    local info={animal=a,zone=zone,untilTime=now+lifetime,pos=pos,owner=owner or finder,release=clock()+(owner and C.Reserve or 1.15),lock=now+(lock or 0)}
+    local info={animal=a,zone=zone,untilTime=now+lifetime,pos=pos,owner=owner or finder,release=now+(owner and C.Reserve or (lock or 0)+C.FinderReserve),lock=now+(lock or 0)}
     loose[m]=info
     m:SetAttribute("Expires",info.untilTime)
     if lock then m:SetAttribute("Locked",info.lock) end
@@ -409,6 +436,12 @@ local function pick(p,s,root,m)
     if root.Position.Z>=0 and not info.testSpawn then return end
     if info.owner and info.owner~=p and clock()<info.release then return end
     if clock()<info.lock then return end
+    -- The launch after a catch lifts the speed limit. It must not carry a new pet home.
+    if clock()<(s.knockUntil or 0) then
+        if root.Position.Y>C.floorY(root.Position.Z)+6 then return end
+        s.knockUntil=nil
+        s.credit=math.min(s.credit,s.speed*.35+6)
+    end
     if #s.profile.data.Bag>=C.BagLimit then notify(p,"Pack full • Place or trade in a pet","pop") return end
     loose[m]=nil
     m:Destroy()
@@ -655,10 +688,10 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
         if Run:IsStudio() and s and not s.profile.closing then studioAction(p,s,arg,revision,option) end
         return
     end
-    if not s or s.profile.closing or clock()-s.lastRequest<.052 then return end
-    s.lastRequest=clock()
+    if not s or s.profile.closing or not allow(s) then return end
     local root=character(p)
-    if not root or not s.last or (root.Position-s.last).Magnitude>math.min(8,s.credit+2) then return end
+    -- Late biomes cover more than 8 studs between two server samples.
+    if not root or not s.last or (root.Position-s.last).Magnitude>math.min(math.max(8,s.speed*.12),s.credit+2) then return end
     local d=s.profile.data
     if type(action)~="string" then return end
     if action=="Bounce" and root.Position.Z< -3 and not s.carry and s.selected==0 and clock()>=(s.pulse or 0) then
@@ -689,7 +722,13 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
     end
     if action=="Mine" then mine(p,s,root,arg) return end
     if action=="Pick" and typeof(arg)=="Instance" then pick(p,s,root,arg) return end
-    if action=="Slow" then s.slow=not s.slow stats(p,s) return end
+    if action=="Slow" then
+        if clock()<(s.slowAt or 0) then return end
+        s.slowAt=clock()+.15
+        s.slow=not s.slow
+        stats(p,s)
+        return
+    end
     if action=="Pump" then
         -- Active treadmill bonus: only on the belt, rate-capped so an autoclicker gains nothing extra.
         local B,now=C.Boost,clock()
@@ -773,6 +812,7 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
         d.Runes[arg]+=1
         d.Choices+=1
         s.offer=nil
+        d.Offer=nil
         p:SetAttribute("Offer",nil)
         stats(p,s)
         offer(p,s)
@@ -877,19 +917,25 @@ Run.Heartbeat:Connect(function(dt)
     tickTime+=dt
     bank+=dt
     if tickTime<.05 then return end
+    local step=tickTime
+    tickTime=0
     local now=clock()
     local seconds=math.floor(bank)
     bank-=seconds
     for p,s in states do
-        update(p,s,tickTime)
+        -- One broken character must not freeze income, saves and guardians for the whole server.
+        local ok,err=pcall(update,p,s,step)
+        if not ok and now>=(s.faultAt or 0) then
+            s.faultAt=now+10
+            warn("Player update failed for "..p.Name,err)
+        end
         s.profile.data.Playtime+=seconds
         if seconds>0 and s.income~="0" then
             s.profile.data.Cash=N.add(s.profile.data.Cash,N.scale(s.income,seconds))
             p:SetAttribute("Cash",s.profile.data.Cash)
         end
     end
-    guardians(tickTime,now)
-    tickTime=0
+    guardians(step,now)
 end)
 signal.Parent=R
 task.spawn(require(script.Parent.Rankings),states)

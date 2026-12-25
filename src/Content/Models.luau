@@ -17,7 +17,7 @@ local function releasePet(key,entry)
     entry.ready=false
     for _,item in entry.parts do
         item.part:Destroy()
-        item.mesh:Destroy()
+        if item.mesh then item.mesh:Destroy() end
     end
 end
 local function trimPets()
@@ -75,7 +75,7 @@ local function expire(key,entry)
         if cache[key]~=entry or entry.users>0 then return end
         cache[key]=nil
         entry.part:Destroy()
-        entry.source:Destroy()
+        if entry.source then entry.source:Destroy() end
     end)
 end
 local function resolve(species,variant)

@@ -45,7 +45,7 @@ Steal an Egg is a multiplayer collect-and-escape game. Players leave a safe plaz
 | Bounce an opposing carrier | HUD Bounce | HUD | HUD |
 | Toggle Slow Mode | Settings → Slow mode | Settings | Settings |
 | Reduce effects | Settings → Effects | Settings | Settings |
-| Open menus | Gift, Index, Shop, Ranch and Settings | HUD | HUD |
+| Open menus | Index, Shop, Ranch, Settings and a pending Rune | HUD | HUD |
 
 The camera stays free throughout drilling and hatching. Shop opens both the drill and trail tabs. Walking up to a stall beside the red line opens the matching tab. Only a stall visit closes when walking away. Purchases still require the safe side of the line. Buy Ranch and Treadmill upgrades from the front of the corresponding sign at your ranch.
 
@@ -512,7 +512,7 @@ The luck event reuses regular species and their Index claims. Starfall remains i
 
 | Element | Contents |
 | --- | --- |
-| HUD left | Gift (empty 7-day rewards window), Index, Shop |
+| HUD left | Index, Shop. Gift (empty 7-day rewards window) stays hidden until C.GiftEnabled |
 | HUD right | Ranch, Settings gear (auto drill, slow mode, effects), contextual Bounce |
 | Counters and hotbar | Cash, income per second and Speed at lower left or upper left on compact displays. Bottom hotbar for drill and up to 8 pack animals |
 | Rune choice | Automatic prompt when safe, deferred while another menu is open. No HUD shortcut |
@@ -563,7 +563,7 @@ The luck event reuses regular species and their Index claims. Starfall remains i
 
 A single RemoteEvent, `ReplicatedStorage.ExpeditionSignal`, carries all traffic.
 
-**Client → server** (`FireServer(action, arg, revision)`), rate-limited to one request per 0.052 s and rejected when the character's position disagrees with the server's movement credit:
+**Client → server** (`FireServer(action, arg, revision)`), rate-limited by a token bucket (24 per second, burst 12) and rejected when the character's position disagrees with the server's movement credit:
 
 | Action | Argument | Notes |
 | --- | --- | --- |
@@ -611,6 +611,7 @@ The server owns damage, rolls, collection flags, cash, training, purchases, inve
 | Claims | Claimed reward keys |
 | SpeedAwards | Biome IDs whose Speed milestone was celebrated |
 | Runes | Six stack counts |
+| Offer | Pending Rune choices, kept across sessions |
 | Rescues, Choices | Extraction count and Rune choices taken |
 | Carryover | Fractional training hundredths |
 | Playtime | Seconds played |

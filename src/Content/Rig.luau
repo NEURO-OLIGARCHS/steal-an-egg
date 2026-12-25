@@ -4,6 +4,7 @@
 local AssetService=game:GetService("AssetService")
 local TweenService=game:GetService("TweenService")
 local Debris=game:GetService("Debris")
+local finish=require(script.Parent.MeshBake)
 local V,CF=Vector3.new,CFrame.new
 local Rig={}
 local cache={}
@@ -57,15 +58,7 @@ function Rig.bakeMesh(g)
             mesh:SetFaceColors(face,{colors[t[i+2]],colors[t[i+5]],colors[t[i+8]]})
         end
     end
-    local baked=AssetService:CreateEditableMeshAsync(Content.fromObject(mesh),{FixedSize=true})
-    mesh:Destroy()
-    mesh=assert(baked,"Unable to compact rig mesh")
-    local success,part=pcall(AssetService.CreateMeshPartAsync,AssetService,Content.fromObject(mesh),
-        {CollisionFidelity=Enum.CollisionFidelity.Box})
-    if not success or not part then
-        mesh:Destroy()
-        error(part or "Unable to create mesh part")
-    end
+    local part,source=finish(mesh,"Unable to compact rig mesh")
     part.Name=g.id
     part.Anchored=false
     part.Massless=true
@@ -75,7 +68,7 @@ function Rig.bakeMesh(g)
     part.CastShadow=g.material~="Neon"
     part.Color=Color3.new(1,1,1)
     part.Material=Enum.Material[g.material]
-    return part,mesh
+    return part,source
 end
 
 local function compileClips(data)
@@ -111,7 +104,7 @@ local function discard(key,entry)
     cache[key]=nil
     for _,item in entry.parts do
         item.part:Destroy()
-        item.mesh:Destroy()
+        if item.mesh then item.mesh:Destroy() end
     end
 end
 local function expire(key,entry)

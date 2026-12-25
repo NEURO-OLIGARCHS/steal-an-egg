@@ -1,3 +1,5 @@
+-- Live joins replicate in stages. Wait for the initial snapshot before indexing the map.
+if not game:IsLoaded() then game.Loaded:Wait() end
 local R=game.ReplicatedStorage
 local Run=game:GetService("RunService")
 local Input=game:GetService("UserInputService")
@@ -20,6 +22,7 @@ local F=require(R:WaitForChild("Motion"))
 local HUD=require(R.HudStyle)
 local V,hex=Vector3.new,Color3.fromHex
 local held,active,subject,wasNear=false,nil,nil,false
+local holder -- The finger or mouse button that started the hold.
 local lastShot=0
 local revealing=0
 local nearPet
@@ -365,7 +368,10 @@ local function interact()
     elseif active then signal:FireServer(active,subject) end
 end
 U.action.InputBegan:Connect(function(input)
-    if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then interact() end
+    if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
+        holder=input
+        interact()
+    end
 end)
 U.action.Activated:Connect(function() held=false end)
 Input.InputBegan:Connect(function(key,consumed)
@@ -383,7 +389,8 @@ Input.InputBegan:Connect(function(key,consumed)
     elseif key.KeyCode.Value>=Enum.KeyCode.One.Value and key.KeyCode.Value<=Enum.KeyCode.Nine.Value then U.select(key.KeyCode.Value-Enum.KeyCode.One.Value) end
 end)
 Input.InputEnded:Connect(function(key)
-    if key.UserInputType==Enum.UserInputType.MouseButton1 or key.UserInputType==Enum.UserInputType.Touch or key.KeyCode==Enum.KeyCode.E or key.KeyCode==Enum.KeyCode.ButtonX then held=false end
+    -- Lifting the movement or camera finger must not stop a drill held by another one.
+    if key==holder or key.UserInputType==Enum.UserInputType.MouseButton1 or key.KeyCode==Enum.KeyCode.E or key.KeyCode==Enum.KeyCode.ButtonX then held=false end
 end)
 Input.WindowFocusReleased:Connect(function() held=false end)
 signal.OnClientEvent:Connect(function(event,a,b,...)
@@ -402,7 +409,7 @@ signal.OnClientEvent:Connect(function(event,a,b,...)
         if b=="secured" then F.secured() end
     elseif event=="Milestone" then U.milestone(C.Biomes[a],F.chime)
     elseif event=="Upgrade" then
-        if a==p and (b=="Ranch" or b=="Mill") then U.close() end
+        if a==p and (b=="Ranch" or b=="Mill") and U.menu~="Runes" then U.close() end
         F.upgrade(a,b,...)
     elseif event=="Gain" then F.gain(a,b)
     elseif event=="Alert" or event=="Caught" then
@@ -1049,9 +1056,14 @@ local dustStyles={
 local currentZone=0
 local TS=game:GetService("TweenService")
 local mix=C.ChaseMusic
+-- Settings mutes the whole score. Ducking during a chase stays independent.
+local score=Instance.new("SoundGroup")
+score.Name="ExpeditionScore"
+score.Parent=game.SoundService
+function U.musicChanged(on) score.Volume=on and 1 or 0 end
 local background=Instance.new("SoundGroup")
 background.Name="ExpeditionBackground"
-background.Parent=game.SoundService
+background.Parent=score
 -- One map-wide track.
 local music=Instance.new("Sound")
 music.Name="BackgroundMusic"
@@ -1067,6 +1079,7 @@ chase.SoundId="rbxassetid://"..mix.asset
 chase.Volume=0
 chase.Looped=true
 chase.PlaybackSpeed=mix.playback
+chase.SoundGroup=score
 chase.Parent=game.SoundService
 task.spawn(function() game:GetService("ContentProvider"):PreloadAsync({chase}) end)
 local pursuing=false
@@ -1211,8 +1224,11 @@ local function movement(root,h,onBelt,dt)
     end
     -- Apply an additive lens offset without accumulating drift or fighting upgrades.
     if cam.CameraType~=Enum.CameraType.Custom or F.zooming then
+        -- A cutscene may start mid-stride. Hand the lens over without the running offset.
+        if lastFov and not F.zooming and math.abs(cam.FieldOfView-lastFov)<.01 then cam.FieldOfView-=fovOffset end
         lastFov=nil
         fovOffset=0
+        F.runFov=0
         return
     end
     local base=cam.FieldOfView
@@ -1264,6 +1280,7 @@ local function frame(dt)
     local pos=root.Position
     transition(pos.Z<0 and C.zoneAt(pos.Z) or 0)
     U.pulse.Visible=pos.Z<0 and not attr("Carry")
+    U.rune.Visible=pos.Z>=0 and not attr("Carry") and attr("Offer")~=nil
     local carry=attr("Carry")
     local home=W.Pens:FindFirstChild(tostring(attr("Pen")))
     local mill=home and home:FindFirstChild("Mill")

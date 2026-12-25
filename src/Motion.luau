@@ -21,6 +21,9 @@ local Ore=require(R.OreVisuals)
 task.defer(FX.warm)
 local N=require(R.Amount)
 local rand=Random.new()
+-- The running offset is added on top of the lens every frame. A punch that returned to the
+-- combined value would leave the offset behind and widen the view after every rescue.
+local function lens() return workspace.CurrentCamera.FieldOfView-(F.runFov or 0) end
 local function tween(obj,t,props)
     local anim=TS:Create(obj,TweenInfo.new(t,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),props)
     anim:Play()
@@ -554,7 +557,7 @@ function F.secured()
     halo(root.Position-V(0,2.6,0),V(0,1,0),V(1,0,0),7,hex("ffe27a"),.55,true)
     if F.reduced or F.zooming then return end
     local cam=workspace.CurrentCamera
-    local fov=cam.FieldOfView
+    local fov=lens()
     F.zooming=true
     tween(cam,.08,{FieldOfView=fov+4})
     task.delay(.09,function()
@@ -768,7 +771,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     if crit and audible then F.sound("impact",player==p and .2 or .09,1.32) end
     if crit and player==p and not F.reduced and not F.zooming then
         local cam=workspace.CurrentCamera
-        local fov=cam.FieldOfView
+        local fov=lens()
         F.zooming=true
         tween(cam,.05,{FieldOfView=fov-2.2})
         task.delay(.06,function()
@@ -1071,7 +1074,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
                 if not F.reduced and not F.zooming then
                     F.zooming=true
                     local cam=workspace.CurrentCamera
-                    local base=cam.FieldOfView
+                    local base=lens()
                     tween(cam,.07,{FieldOfView=base-1.5-k*.35})
                     task.delay(.08,function()
                         tween(cam,.24,{FieldOfView=base}).Completed:Wait()
@@ -1365,6 +1368,18 @@ function F.gain(amount,level)
         task.delay(.36,function() if tally.id==id then g:Destroy() end end)
     end)
 end
+local rest={}
+local function resting(v)
+    local cf=rest[v] or v.CFrame
+    rest[v]=cf
+    return cf
+end
+local function settle(v,cf,info)
+    if not v.Parent then rest[v]=nil return end
+    local move=TS:Create(v,info,{CFrame=cf})
+    move.Completed:Once(function(state) if state==Enum.PlaybackState.Completed then rest[v]=nil end end)
+    move:Play()
+end
 function F.upgrade(player,kind,slot)
     local pen=W.Pens:FindFirstChild(tostring(slot))
     local root=player.Character and player.Character.PrimaryPart
@@ -1420,11 +1435,11 @@ function F.upgrade(player,kind,slot)
             end
         end
         for n,v in parts do
-            local cf=v.CFrame
+            local cf=resting(v)
             task.delay((cf.Position-center).Magnitude*.011,function()
-                if not v.Parent then return end
+                if not v.Parent then rest[v]=nil return end
                 v.CFrame=cf+V(0,1.3,0)
-                TS:Create(v,TweenInfo.new(.45,Enum.EasingStyle.Bounce),{CFrame=cf}):Play()
+                settle(v,cf,TweenInfo.new(.45,Enum.EasingStyle.Bounce))
                 if n%9==0 then burst(cf.Position+V(0,1.6,0),"ffe27a",4) end
             end)
         end
@@ -1445,7 +1460,7 @@ function F.upgrade(player,kind,slot)
     if not mill and player==p and not F.reduced and not F.zooming then
         -- Drill and trail purchases: a short punch so the new tool reads as a step up.
         local cam=workspace.CurrentCamera
-        local fov=cam.FieldOfView
+        local fov=lens()
         F.zooming=true
         tween(cam,.1,{FieldOfView=fov-5})
         task.delay(.12,function()
@@ -1455,7 +1470,7 @@ function F.upgrade(player,kind,slot)
     end
     if F.reduced or not mill then return end
     local cam=workspace.CurrentCamera
-    local saved=cam.FieldOfView-(F.runFov or 0)
+    local saved=lens()
     if player==p then
         F.zooming=true
         tween(cam,.22,{FieldOfView=saved-6})

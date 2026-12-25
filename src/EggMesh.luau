@@ -6,6 +6,7 @@
 local AssetService=game:GetService("AssetService")
 local R=game.ReplicatedStorage
 local C=require(R.Balance)
+local finish=require(R.Content.MeshBake)
 local V,hex=Vector3.new,Color3.fromHex
 local M={}
 local S=.38           -- voxel size in studs (coarse enough to keep mesh memory small)
@@ -274,9 +275,7 @@ local function bake(b,name,checkpoint)
             end
         end
     end
-    local ok,baked=pcall(function() return AssetService:CreateEditableMeshAsync(Content.fromObject(mesh),{FixedSize=true}) end)
-    if ok and baked then mesh:Destroy() mesh=baked end
-    local part=AssetService:CreateMeshPartAsync(Content.fromObject(mesh),{CollisionFidelity=Enum.CollisionFidelity.Box})
+    local part,source=finish(mesh,"Unable to compact egg mesh")
     part.Name=name
     part.Anchored=true
     part.CanCollide=false
@@ -284,7 +283,7 @@ local function bake(b,name,checkpoint)
     part.CanQuery=false
     part.CastShadow=false
     part.Color=Color3.new(1,1,1)
-    return {part=part,center=mid,mesh=mesh}
+    return {part=part,center=mid,mesh=source}
 end
 
 -- Designs ----------------------------------------------------------------------
@@ -631,7 +630,7 @@ function M.warm(id)
         -- Free the slot and back off so creature sculpts get the memory first.
         cache[k]=nil
         backoff[k]=os.clock()+3
-        for _,item in entry.parts do item.part:Destroy() item.mesh:Destroy() end
+        for _,item in entry.parts do item.part:Destroy() if item.mesh then item.mesh:Destroy() end end
         warn("EggMesh: unable to bake "..k..", using part eggs for now.",err)
     end
     return ok
@@ -656,7 +655,7 @@ function M.release(id)
         cache[k]=nil
         for _,item in entry.parts do
             item.part:Destroy()
-            item.mesh:Destroy()
+            if item.mesh then item.mesh:Destroy() end
         end
     end)
 end

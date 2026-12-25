@@ -1,6 +1,8 @@
 -- Playtest stage 5: first-session guide on the client. The server owns the step (player attribute
 -- Tutorial, advanced by real actions in Ranch tutorial()); this script only presents it: a skippable
 -- intro flyover for brand-new players, a step card, one-time explanations and quiet "can afford" badges.
+-- Live joins replicate in stages. Wait for the initial snapshot before indexing the map.
+if not game:IsLoaded() then game.Loaded:Wait() end
 local R=game.ReplicatedStorage
 local TS=game:GetService("TweenService")
 local Input=game:GetService("UserInputService")
@@ -19,7 +21,7 @@ local T=C.Tutorial
 local steps=#T.steps
 local function attr(k) return p:GetAttribute(k) end
 while attr("Tutorial")==nil or attr("Pen")==nil do task.wait(.2) end
-local gui=create("ScreenGui",p.PlayerGui,{Name="Guide",ResetOnSpawn=false,DisplayOrder=6,IgnoreGuiInset=true,
+local gui=create("ScreenGui",p.PlayerGui,{Name="Guide",ResetOnSpawn=false,DisplayOrder=6,ScreenInsets=Enum.ScreenInsets.None,
     ZIndexBehavior=Enum.ZIndexBehavior.Sibling})
 gui.RootLocalizationTable=HUD.locale
 local function text(parent,props)
@@ -65,8 +67,8 @@ local function intro()
         Text="STEAL AN EGG",TextColor3=hex("ffe35b"),TextTransparency=1,ZIndex=22,stroke=4})
     local line=text(layer,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.29),Size=UDim2.fromScale(.7,.05),
         Text="Crack eggs  •  Outrun guardians  •  Grow your ranch",TextTransparency=1,ZIndex=22})
-    local skip=text(layer,{AnchorPoint=Vector2.new(1,1),Position=UDim2.fromScale(.98,.975),Size=UDim2.fromScale(.3,.035),
-        Text="Click or press any key to skip",TextTransparency=.35,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=22})
+    local skip=text(layer,{AnchorPoint=Vector2.new(1,1),Position=UDim2.fromScale(.95,.975),Size=UDim2.fromScale(.3,.04),
+        Text=Input.PreferredInput==Enum.PreferredInput.Touch and "Tap to skip" or "Click or press any key to skip",TextTransparency=.35,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=22})
     for _,t in {title,line} do tween(t,.6,{TextTransparency=0}) end
     U.gui.Enabled=false
     cam.CameraType=Enum.CameraType.Scriptable
@@ -106,7 +108,7 @@ local function intro()
 end
 
 -- The guide shares the HUD scale and stays clear of the right-hand menu.
-local card,inner=K.pill(U.gui.HUD,UDim2.new(1,-81,0,11),UDim2.fromOffset(319,86),HUD.navy)
+local card,inner=K.pill(U.gui.HUD,UDim2.new(1,-16-U.gear,0,11),UDim2.fromOffset(319,86),HUD.navy)
 card.Name="GuideCard"
 HUD.pattern(inner,16).ImageTransparency=.93
 HUD.image(inner,HUD.icons.Star,UDim2.fromOffset(5,6),42,-14)
@@ -125,7 +127,9 @@ local barBack=create("Frame",inner,{Position=UDim2.new(0,12,1,-12),Size=UDim2.ne
 K.corner(barBack,3)
 local barFill=create("Frame",barBack,{Size=UDim2.fromScale(0,1),BackgroundColor3=K.active,BorderSizePixel=0})
 K.corner(barFill,3)
-local pop=create("UIScale",card,{})
+-- The shared HUD scale leaves this text too small on short phone screens.
+local function cardScale() return U.phone and 1.28 or 1 end
+local pop=create("UIScale",card,{Scale=cardScale()})
 local shown=attr("Tutorial")
 local completeUntil=0
 local ready=false -- set after the intro, so the card never shows empty over the flyover
@@ -147,8 +151,8 @@ local function render(animate)
     stepText.Text=T.steps[step][2]
     tween(barFill,.35,{Size=UDim2.fromScale((step-1)/steps,1)})
     if animate then
-        pop.Scale=.86
-        tween(pop,.3,{Scale=1},Enum.EasingStyle.Back)
+        pop.Scale=.86*cardScale()
+        tween(pop,.3,{Scale=cardScale()},Enum.EasingStyle.Back)
     end
 end
 p:GetAttributeChangedSignal("Tutorial"):Connect(function()
@@ -162,7 +166,7 @@ end)
 local tips={
     Shop="Stronger drills crack eggs faster, and deeper biomes need them",
     Trails="Trails multiply the Speed you gain on the treadmill",
-    Index="Collect every pet of a biome to claim cash and Speed rewards",
+    Index="Every new pet you find pays a one-time cash and Speed reward here",
     Training="Speed makes you faster. Match a biome's recommended Speed to escape its guardian",
 }
 local told={}
@@ -184,7 +188,7 @@ local function tipSlot(dx)
     local s=U.gui.AbsoluteSize
     tipScale.Scale=math.min(s.X/440,s.Y/645,1.08)
     if U.menu then return UDim2.new(.5,dx or 0,1,-2),Vector2.new(.5,1) end
-    return UDim2.new(1,-12+(dx or 0),0,103*tipScale.Scale),Vector2.new(1,0)
+    return UDim2.new(1,-12+(dx or 0),0,math.max(103*tipScale.Scale,card.AbsolutePosition.Y+card.AbsoluteSize.Y+6)),Vector2.new(1,0)
 end
 local tipId=0
 local function tip(key)

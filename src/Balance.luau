@@ -156,6 +156,12 @@ C.Tutorial={firstChase=.8,intro=7,steps={
     {"Explore","Trails boost training. Index tracks every pet you find"},
 }}
 C.Reserve=4
+-- The finder keeps a hatchling to themselves this long after it lands and unlocks.
+C.FinderReserve=1.15
+-- Remote budget per player. Mining has its own cooldown, so a held drill never starves other actions.
+C.Requests={rate=24,burst=12}
+-- The 7-day rewards window has no content yet. Its HUD button stays hidden until it does.
+C.GiftEnabled=false
 C.Lifetime=35
 C.Respawn=15
 C.Refill=32

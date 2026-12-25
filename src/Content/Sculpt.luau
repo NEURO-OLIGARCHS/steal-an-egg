@@ -1,5 +1,6 @@
 -- Authoring coordinates use +Z toward the viewer. Each section is a painted continuous surface.
 local AssetService=game:GetService("AssetService")
+local finish=require(script.Parent.MeshBake)
 local V,CF,A=Vector3.new,CFrame.new,CFrame.Angles
 local sin,cos,pi=math.sin,math.cos,math.pi
 local function sculpt(paint,recolor)
@@ -86,10 +87,7 @@ local function sculpt(paint,recolor)
     local center=mesh:GetCenter()
     for _,id in mesh:GetVertices() do mesh:SetPosition(id,mesh:GetPosition(id)-center) end
     mesh:RemoveUnused()
-    local baked=AssetService:CreateEditableMeshAsync(Content.fromObject(mesh),{FixedSize=true})
-    mesh:Destroy()
-    mesh=assert(baked,"Unable to compact sculpt")
-    local part=AssetService:CreateMeshPartAsync(Content.fromObject(mesh),{CollisionFidelity=Enum.CollisionFidelity.Box})
+    local part,source=finish(mesh,"Unable to compact sculpt")
     part.Anchored=true
     part.CanCollide=false
     part.CanTouch=false
@@ -97,6 +95,6 @@ local function sculpt(paint,recolor)
     part.Color=Color3.new(1,1,1)
     part.Material=Enum.Material.SmoothPlastic
     part.Name="Sculpt"
-    return part,mesh
+    return part,source
 end
 return sculpt

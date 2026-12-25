@@ -54,8 +54,9 @@ function Profiles.migrate(d)
     return d
 end
 local function fresh() return Profiles.migrate(defaults()) end
+local LEASE=155
 function Profiles.open(player)
-    local self={token=Http:GenerateGUID(false),key="User_"..player.UserId}
+    local self={token=Http:GenerateGUID(false),key="User_"..player.UserId,users={player.UserId}}
     if studio then self.data=fresh() return self end
     for attempt=1,4 do
         local ok,value=pcall(function()
@@ -63,13 +64,22 @@ function Profiles.open(player)
                 local data=old and Profiles.migrate(old) or fresh()
                 if data.Lease and data.Lease~=self.token and data.Expires>os.time() then return nil end
                 data.Lease=self.token
-                data.Expires=os.time()+155
-                return data
+                data.Expires=os.time()+LEASE
+                return data,self.users
             end)
         end)
-        if ok and value and value.Lease==self.token then self.data=value return self end
+        if ok and value and value.Lease==self.token then
+            self.data=value
+            self.expires=value.Expires
+            return self
+        end
+        if not ok then warn("Load failed for",self.key,value) end
         task.wait(attempt)
     end
+end
+-- True while this server still owns the record. A failed write alone is not fatal.
+function Profiles.safe(self)
+    return studio or self.closing or not self.lost and os.time()<self.expires-15
 end
 function Profiles.save(self,release)
     if studio then return true end
@@ -77,23 +87,34 @@ function Profiles.save(self,release)
     while self.writing do task.wait(.1) end
     if self.closed or (self.closing and not release) then return true end
     self.writing=true
-    local snapshot=Http:JSONDecode(Http:JSONEncode(self.data))
+    local copied,snapshot=pcall(function() return Http:JSONDecode(Http:JSONEncode(self.data)) end)
+    if not copied then
+        self.writing=false
+        warn("Unable to encode",self.key,snapshot)
+        return false
+    end
     if release then snapshot.Lease=nil snapshot.Expires=nil end
-    local success=false
-    for attempt=1,3 do
+    local success,reason=false,"lease lost"
+    -- The release write is the last chance, so it gets more attempts within the shutdown window.
+    for attempt=1,release and 5 or 3 do
         local ok,result=pcall(function()
             return store:UpdateAsync(self.key,function(old)
                 if not old or old.Lease~=self.token then return nil end
-                if not release then snapshot.Expires=os.time()+155 end
-                return snapshot
+                if not release then snapshot.Expires=os.time()+LEASE end
+                return snapshot,self.users
             end)
         end)
-        if ok then success=result~=nil break end
+        if ok then
+            success=result~=nil
+            if success then self.expires=snapshot.Expires else self.lost=true end
+            break
+        end
+        reason=result
         task.wait(attempt)
     end
     self.writing=false
-    if success and release then self.closed=true end
-    if not success then warn("Save failed for",self.key) end
+    if release and (success or self.lost) then self.closed=true end
+    if not success then warn("Save failed for",self.key,reason) end
     return success
 end
 return Profiles

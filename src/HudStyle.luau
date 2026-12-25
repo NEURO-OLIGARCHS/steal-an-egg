@@ -92,7 +92,9 @@ function H.action(parent,name,text,theme,center,w,h,max,callback)
 end
 function H.navigation(canvas,U)
     local controls,animations={},{}
-    for i,name in {"Gift","Index","Shop","Ranch"} do
+    local names={"Index","Shop","Ranch"}
+    if require(R.Balance).GiftEnabled then table.insert(names,1,"Gift") end
+    for i,name in names do
         local b=H.action(canvas,name,nil,name,px(0,0),180,68,28,function()
             U.open(name)
         end)
@@ -114,8 +116,10 @@ function H.navigation(canvas,U)
         table.insert(animations,bob)
         table.insert(animations,shine)
     end
-    local gear=H.action(canvas,"Settings",nil,"Settings",UDim2.new(1,-40,0,38),61,61,26,function() U.open("Settings") end)
-    local cog=H.image(gear,H.icons.Settings,px(30,27),48,-9,11)
+    local wide=game:GetService("UserInputService").TouchEnabled and 72 or 61
+    U.gear=wide
+    local gear=H.action(canvas,"Settings",nil,"Settings",UDim2.new(1,-9-wide/2,0,8+wide/2),wide,wide,26,function() U.open("Settings") end)
+    local cog=H.image(gear,H.icons.Settings,px(wide*.49,wide*.44),math.floor(wide*.79),-9,11)
     gear.MouseEnter:Connect(function()
         if not U.reduced then TS:Create(cog,TweenInfo.new(.3),{Rotation=cog.Rotation+90}):Play() end
     end)
@@ -126,8 +130,9 @@ function H.navigation(canvas,U)
     end
     return function(w,h,vertical)
         for i,b in controls do
-            local x=i==4 and w-111 or 111
-            local y=(vertical and .4 or .45)*h+((i==4 and 2 or i)-2)*81
+            local right=i==#controls
+            local x=right and w-111 or 111
+            local y=(vertical and .4 or .45)*h+(right and 0 or i-#controls/2)*81
             b.Position=px(x,y)
             b.ButtonScale.Scale=1
         end

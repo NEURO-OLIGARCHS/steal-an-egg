@@ -2,6 +2,7 @@
 -- No upload or asset ID is required. The data comes from tools/ExportDrill.py.
 -- Drill space: forward is -Z, up is +Y and the bit spins about Z through the origin.
 local AssetService=game:GetService("AssetService")
+local finish=require(script.Parent.MeshBake)
 local V,CF=Vector3.new,CFrame.new
 local ToolMesh={}
 local cache={}
@@ -47,10 +48,7 @@ local function bake(group)
         mesh:SetFaceNormals(face,{normals[t[i+1]],normals[t[i+3]],normals[t[i+5]]})
         if colors then mesh:SetFaceColors(face,{colors[t[i]],colors[t[i+2]],colors[t[i+4]]}) end
     end
-    local baked=AssetService:CreateEditableMeshAsync(Content.fromObject(mesh),{FixedSize=true})
-    mesh:Destroy()
-    mesh=assert(baked,"Unable to compact drill mesh")
-    local part=AssetService:CreateMeshPartAsync(Content.fromObject(mesh),{CollisionFidelity=Enum.CollisionFidelity.Box})
+    local part,source=finish(mesh,"Unable to compact drill mesh")
     part.Name=group.name
     part.Anchored=true
     part.CanCollide=false
@@ -60,7 +58,7 @@ local function bake(group)
     part.Color=c and Color3.new(1,1,1) or Color3.fromHex(group.color)
     part.Material=Enum.Material[group.material]
     part.Reflectance=group.reflect or 0
-    return {part=part,center=center,mesh=mesh}
+    return {part=part,center=center,mesh=source}
 end
 
 -- Also used by the two client-only Oasis shells.

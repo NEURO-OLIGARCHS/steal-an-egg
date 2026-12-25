@@ -1,5 +1,18 @@
 # Progress
 
+## Pre-release audit — fixes verified in Studio, release checklist open
+
+- Server: per-player token bucket (C.Requests) replaces the shared 0.052 s gate, which dropped 32 of 40 ordinary actions while drilling. The finder keeps a hatchling for 1.15 s after it unlocks (C.FinderReserve). The old reservation ended before the unlock. A pickup ends the launch speed allowance. One failing player update no longer stalls the server tick. Crowded saved ranches overlap instead of failing to load. Pending Rune offers are saved (d.Offer), so reconnecting cannot reroll them.
+- Saves: a failed autosave keeps the player until the lease is lost or about to expire. The release write gets five attempts. Records carry the user ID for data requests. 15 checks of the real module against a mock store passed: rejoin, outage, lease takeover, stale server, v1 migration. No live DataStore test.
+- Client: camera punches return to the lens without the running offset (the view widened by about 3 degrees per rescue). Content.MeshBake converts baked meshes to opaque content and frees the EditableMesh budget. Same route at 131 studs/s: no budget errors, against repeated Locust failures with the previous bake. Frame times were not compared under equal window conditions. Both scripts wait for game.Loaded. A second finger no longer stops the drill. Two fast ranch upgrades leave the fence in place.
+- Menus: a contextual Rune button reopens a dismissed offer, which previously blocked all later Runes until rejoin. Settings adds Music. The empty Gift window is hidden behind C.GiftEnabled. Full-screen menu dimming, larger HUD and guide card on short phones, touch text in the intro, corrected Index tip, 27 more Russian strings.
+- Download: 43 unused PetMeshes and the old Crownfang and GrandMorel rigs moved to ServerStorage.Archive and src/Archive. Client script source 19.9 to 14.5 MB.
+- Tested: newcomer run through all eight steps, two real clients twice (contested hatch, Bounce, leaving with a pet, rejoin into the freed ranch, rival lawn), 571 malformed requests, 15 consecutive rescues without leaks, all 12 biomes on desktop and a simulated Galaxy A06 in both orientations. 76 Russian strings resolved by the Translator. Place saved locally, mirrors matched. No publication.
+- Not tested: a physical phone, a live server, more than two clients, multi-touch input.
+- Release checklist: server size 6 (the place reports 30 and the seventh player is kicked), Enable Mesh / Image APIs, a private live test of third-party asset permissions (sampled meshes belong mostly to other creators), the RTBF template User_{UserId}.
+- Open balance decision: biomes 1 to 11 take about 2.2 h in a simple model. Volcanic Ascent then needs about 5.7 h of treadmill time at 40Qa without the active boost. Unchanged.
+- 17 mesh IDs in Library.Portraits of retired species 1 to 14 deny access. They are not obtainable.
+
 ## Expedition HUD and remaining menus — approval pending
 
 - Gift, Index and Shop on the left, Ranch on the right. Gift opens an empty 7-day rewards window. Settings holds auto drill, slow mode and effects. Both store tabs work from the HUD and physical stalls. Premium and Runes shortcuts removed. Pending rune prompts wait for open menus to close. Rune rules, server purchases and ranch menu sources are unchanged.

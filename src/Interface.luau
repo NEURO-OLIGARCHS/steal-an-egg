@@ -73,7 +73,9 @@ local layoutNav
 local input=game:GetService("UserInputService")
 local function resize()
     local size=gui.AbsoluteSize
-    local s=math.clamp(math.min(size.X/700,size.Y/610),.3,1.38)
+    -- Short landscape phones need larger touch targets. The taller stack only applies with the Gift button.
+    U.phone=input.TouchEnabled and size.Y<420
+    local s=math.clamp(math.min(size.X/700,size.Y/(U.phone and not C.GiftEnabled and 540 or 610)),.3,1.38)
     sizing.Scale=s
     local w,h=size.X/s,size.Y/s
     canvas.Size=offset(w,h)
@@ -86,7 +88,8 @@ local function resize()
         U.wallet.Position=offset(16,U.compact and 13 or h-149)
         U.action.Position=UDim2.new(.5,0,1,-127)
         U.extra.Position=UDim2.new(.5,0,1,-187)
-        U.pulse.Position=UDim2.new(1,-104,.45,79)
+        U.pulse.Position=UDim2.new(1,-104,.45,U.phone and 72 or 79)
+        U.rune.Position=U.pulse.Position
     end
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
@@ -272,6 +275,12 @@ local function hotbar()
     end
 end
 local overlay=create("Frame",canvas,{Name="Menu",Visible=false,Size=scale(1,1),ZIndex=8,BackgroundColor3=hex("180e32"),BackgroundTransparency=.48,Active=true})
+-- Dim the whole display, including the top bar strip and the notch margins outside the safe area.
+local shade=create("ScreenGui",p.PlayerGui,{Name="MenuShade",ResetOnSpawn=false,DisplayOrder=3,Enabled=false,
+    ScreenInsets=Enum.ScreenInsets.None})
+create("Frame",shade,{Size=scale(1,1),BackgroundColor3=overlay.BackgroundColor3,BackgroundTransparency=overlay.BackgroundTransparency,BorderSizePixel=0})
+overlay.BackgroundTransparency=1
+overlay:GetPropertyChangedSignal("Visible"):Connect(function() shade.Enabled=overlay.Visible end)
 local drillButtons={}
 function U.close()
     if U.window then
@@ -810,7 +819,7 @@ local function runes(f,w,h)
 end
 function U.discover(id)
     local pet=C.Animals[id]
-    local toast=tile(canvas,C.Colors[pet[4]],math.floor(canvas.Size.X.Offset/2)-144,140,288,76)
+    local toast=tile(canvas,C.Colors[pet[4]],math.floor(canvas.Size.X.Offset/2)-144,154,288,76)
     local v=petView(toast,id)
     v.Size=scale(.32,1)
     v.Position=scale(0,0)
@@ -851,6 +860,10 @@ local function settings(field)
         K.setReduced(U.reduced)
         U.hudMotion()
     end)
+    option(4,"Music","Music",function() return not U.muted end,function()
+        U.muted=not U.muted
+        if U.musicChanged then U.musicChanged(not U.muted) end
+    end)
 end
 function U.open(mode,keep,stall)
     if not attr("Tier") then return end
@@ -879,11 +892,11 @@ function U.open(mode,keep,stall)
     local portraitMode=gui.AbsoluteSize.X<gui.AbsoluteSize.Y
     local w,h=920,566
     if mode=="Gift" then w,h=750,424
-    elseif mode=="Settings" then w,h=548,354
+    elseif mode=="Settings" then w,h=548,442
     elseif mode=="Runes" then w,h=745,461
     elseif mode=="Index" then w,h=portraitMode and 695 or 980,portraitMode and 822 or 591
     elseif portraitMode then w,h=608,686 end
-    U.windowScale=math.min(gui.AbsoluteSize.X/(w+86),gui.AbsoluteSize.Y/(h+111),1.38)
+    U.windowScale=math.min(gui.AbsoluteSize.X/(w+86),gui.AbsoluteSize.Y/(h+(U.phone and 74 or 111)),1.38)
     local panel,field=H.window(overlay,U,mode,titles[mode],w,h,U.windowScale,keep)
     local cw,ch=field.Size.X.Offset,field.Size.Y.Offset
     if store or mode=="Index" then
@@ -920,6 +933,10 @@ end
 layoutNav=H.navigation(canvas,U)
 U.pulse=H.action(canvas,"Pulse","Bounce","Gift",scale(.9,.6),158,54,24,function() signal:FireServer("Bounce") end)
 U.pulse.Visible=false
+-- A dismissed offer would otherwise block every later rune until the player rejoins.
+-- Shares the Bounce slot: this one shows on the plaza, Bounce shows in the field.
+U.rune=H.action(canvas,"RuneOffer","Rune","Index",scale(.9,.6),158,54,24,function() U.open("Runes") end)
+U.rune.Visible=false
 resize()
 local function money()
     for _,update in drillButtons do update() end
