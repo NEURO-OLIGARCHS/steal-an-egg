@@ -1,5 +1,9 @@
 # Progress
 
+## Jungle luck floor
+
+Common weights fade from ×4 to zero at ×25 for both Jungle deposits and shell sizes, including repeat substitutions. BalanceCheck passed. Studio server sampled 10,000 rolls each at ×3 and ×30. Chicken counts were 1,579 and zero. Minimum base income at ×30 was $5/s. Play stopped, HatchRoll verified and saved locally. Approval pending.
+
 ## Economy and route speed
 
 Rebalanced 12 biomes, 17 drills and mills, seven ranch levels and Index rewards. Twenty independent trails (×2 to ×16M) use original icons from tools/TrailIcons.py. Preserved the six original ownership IDs. Pursuit now sweeps relative motion and scales its approach distance with speed. Late training warms guardian templates.

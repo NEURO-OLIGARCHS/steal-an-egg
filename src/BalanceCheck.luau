@@ -12,6 +12,25 @@ assert(N.sub(big,"1")==string.rep("9",400))
 assert(C.walk(big,0)==C.SpeedCap)
 local roll=require(game.ServerScriptService.HatchRoll)
 assert(C.MaxLuck==500 and roll.odds(.075,1)==.075)
+-- Both Jungle skins and sizes, including repeated species substitutions.
+do
+    local dice=Random.new(5721)
+    for _,id in C.Biomes.jungle.nodes do
+        for size=2,3 do
+            local pool=C.eggPool(id,size)
+            assert(roll.speciesAtLuck(pool,45,3)>0)
+            for _,luck in {25,30,50,100,500} do
+                for _,species in pool do
+                    if C.Animals[species][4]==1 then assert(roll.speciesAtLuck(pool,species,luck)==0) end
+                end
+                for i=1,100 do
+                    local pet=roll.draw(dice,id,0,size,luck,nil,nil,{42,83,43})
+                    assert(tonumber(C.base(pet))>=5)
+                end
+            end
+        end
+    end
+end
 local horizon=math.max(15,#C.Zones)
 -- Check the exact ticket boundaries, including the last cent before x500.
 local function forcedLuck(zone,ticket,u)

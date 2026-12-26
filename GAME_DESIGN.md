@@ -77,7 +77,7 @@ For t = min(1, log10((Speed + 2)/2) / 17), course speed is 18 + 4 × Speed/(Spee
 
 #### Reproducible checks
 
-BalanceCheck uses seeds 3547–3562. The median first drill purchase takes 29 s and Oasis readiness takes 121 s. The last drill and 40Qa Speed take 7 h 33 min including 3 h 17 min of training. Limiting successful outings to six per rank and waiting for cash takes 13 h 06 min. These estimates assume immediate claims, simulated escape failures and the shopping route in BalanceCheck. Monitor live time to each biome, skipped purchases and cash after rare catches.
+BalanceCheck uses seeds 3547–3562. The median first drill purchase takes 29 s and Oasis readiness takes 123 s. The last drill and 40Qa Speed take 7 h 33 min including 3 h 17 min of training. Limiting successful outings to six per rank and waiting for cash takes 13 h 06 min. These estimates assume immediate claims, simulated escape failures and the shopping route in BalanceCheck. Monitor live time to each biome, skipped purchases and cash after rare catches.
 
 Natural target waits with six active players are 3.5 minutes for ×25+ and 62.5 minutes for ×50+. Scheduled eggs are separate.
 

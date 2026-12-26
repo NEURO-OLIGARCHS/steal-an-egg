@@ -19,10 +19,21 @@ local function highestRarity(pool)
     for _,id in pool do best=math.max(best,C.Animals[id][4]) end
     return best
 end
+-- Match the Jungle's first guaranteed Uncommon to the rainbow egg aura.
+-- Fade Common weight smoothly so fractional luck still matters below x25.
+local jungleCommon={}
+for _,id in C.Biomes.jungle.animals do
+    if C.Animals[id][4]==1 then jungleCommon[id]=true end
+end
 local function weight(pool,id,best,luck)
     local gap=best-C.Animals[id][4]
     local weights=C.PoolWeights[pool]
-    return (weights and weights[id] or 1)*luck^(-gap*C.RarityExponent)
+    local w=(weights and weights[id] or 1)*luck^(-gap*C.RarityExponent)
+    if jungleCommon[id] and best>1 and luck>4 then
+        local t=math.min(1,(luck-4)/21)
+        w*=(1-t)^2*(1+2*t)
+    end
+    return w
 end
 function Roll.speciesAtLuck(pool,species,luck,best)
     best=best or highestRarity(pool)
@@ -169,7 +180,8 @@ local function vary(rng,pool,luck,species,recent)
     local options={}
     for _,id in pool do
         if weights[id]>=4 and not table.find(recent,id) and tonumber(C.Animals[id][3])<=rate*1.6 then
-            table.insert(options,{id,weight(pool,id,best,luck)})
+            local w=weight(pool,id,best,luck)
+            if w>0 then table.insert(options,{id,w}) end
         end
     end
     return #options>0 and (pick(rng,options)) or species
