@@ -123,7 +123,7 @@ local function stats(p,state)
     p:SetAttribute("Revision",state.revision)
     for k,v in {Speed=d.Speed,Effective=state.speed,Slow=state.slow or false,Power=state.power,Cash=d.Cash,Tier=d.Tier,
         Drill=d.Drill,Income=state.income,Pen=state.slot,Selected=state.selected,Mill=d.Mill,Ranch=d.Ranch,Trail=d.Trail,Trails=d.Trails,
-        Title=d.Title,EggStreak=d.Streak,EggZone=C.levelZone(d.Speed,d.Drill)} do
+        Rescues=d.Rescues,Title=d.Title,EggStreak=d.Streak,EggZone=C.levelZone(d.Speed,d.Drill)} do
         p:SetAttribute(k,v)
     end
     for k,v in {DrillSet=d.DrillSet,Found=d.Found,Variants=d.Variants,Owned=d.Animals,Bag=d.Bag,Claims=d.Claims,Runes=d.Runes,Feats=d.Feats} do
@@ -148,10 +148,13 @@ function tutorial(p,s)
         function() return d.Mill>=1 end,
         function() return not N.less(d.Speed,C.Zones[2].recommended) end,
         function() return d.Drill>=2 end,
-        function() return (d.Feats.deepest or 1)>=2 end,
+        function() return d.Trails>0 or d.VisitedTrailShop end,
     }
+    -- Older sessions could reach the trail hint by rescuing twice without buying a drill.
+    if d.Tutorial==steps and d.Drill<2 then d.Tutorial=steps-1 end
     while d.Tutorial<=steps and met[d.Tutorial]() do d.Tutorial+=1 end
     s.chaseScale=(d.Rescues==0 and d.Tutorial<=steps) and C.Tutorial.firstChase or 1
+    p:SetAttribute("VisitedTrailShop",d.VisitedTrailShop)
     p:SetAttribute("Tutorial",d.Tutorial)
 end
 local function appearance(state)
@@ -247,10 +250,12 @@ local function home(p,state)
     local root,h=character(p)
     if not root then return end
     clearCarry(p,state)
-    -- Newcomers start right at the first biome. Everyone else gets a clear view from the ranch gate.
-    local fresh=state.profile.data.Tutorial<=3
-    local spawnAt=fresh and V((state.slot-3.5)*5,3.4,26) or state.pen.Gate.Position+V(0,3.4,-9)
-    root.CFrame=CFrame.lookAt(spawnAt,V(fresh and spawnAt.X or 0,spawnAt.Y,-30))
+    -- The first character starts just inside the plaza, facing the first egg.
+    local first=state.profile.data.FirstSpawnPending
+    state.profile.data.FirstSpawnPending=nil
+    state.homeCharacter=p.Character
+    local spawnAt=first and V(0,3.4,8) or state.pen.Gate.Position+V(0,3.4,-9)
+    root.CFrame=CFrame.lookAt(spawnAt,V(0,spawnAt.Y,-30))
     root.AssemblyLinearVelocity=Vector3.zero
     root.AssemblyAngularVelocity=Vector3.zero
     state.outside=nil
@@ -264,7 +269,7 @@ end
 local function offer(p,state)
     local d=state.profile.data
     -- Runes wait for the end of the guide.
-    if d.Tutorial<=steps or d.Choices==0 and #d.Animals==0 then return end
+    if d.Tutorial<steps or d.Choices==0 and #d.Animals==0 then return end
     local required=C.Milestones[d.Choices+1]
     if state.offer or state.carry or not required or d.Rescues<required then return end
     local choices={}
@@ -317,7 +322,7 @@ local function join(p)
         char.DescendantAdded:Connect(runnerPart)
         for _,part in char:GetDescendants() do runnerPart(part) end
         char:WaitForChild("HumanoidRootPart",10)
-        if p.Character==char and states[p] then home(p,state) end
+        if p.Character==char and states[p]==state and state.homeCharacter~=char then home(p,state) end
     end
     p.CharacterAdded:Connect(spawned)
     if p.Character then task.spawn(spawned,p.Character) end
@@ -587,7 +592,7 @@ function secure(p,s)
     local d=s.profile.data
     local a=s.carry
     table.insert(d.Bag,a)
-    if not d.Found[tostring(a[1])] then signal:FireClient(p,"Discovery",a[1]) end
+    local isNew=not d.Found[tostring(a[1])]
     d.Found[tostring(a[1])]=true
     d.Variants["a"..a[1].."m"..a[2]]=true
     d.Rescues+=1
@@ -606,7 +611,7 @@ function secure(p,s)
     selectSlot(p,s,#d.Bag)
     stats(p,s)
     offer(p,s)
-    notify(p,"Secured!  Take your animal home","secured")
+    signal:FireClient(p,"Secured",a[1],isNew)
 end
 local function deposit(p,s,root,index,spot)
     local d=s.profile.data
@@ -885,21 +890,6 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
         stats(p,s)
         return
     end
-    if action=="Pump" then
-        -- Active treadmill bonus: only on the belt, rate-capped so an autoclicker gains nothing extra.
-        local B,now=C.Boost,clock()
-        if not s.onBelt or now<(s.boostUntil or 0) or now-(s.lastPump or 0)<1/B.maxRate then return end
-        s.lastPump=now
-        s.charge=(s.charge or 0)+1
-        if s.charge>=B.need then
-            s.charge=0
-            s.boostUntil=now+B.duration
-            p:SetAttribute("Boost",s.boostUntil)
-            notify(p,"x"..B.mult.." TRAINING BOOST!","upgrade")
-        end
-        p:SetAttribute("BoostCharge",s.charge/B.need)
-        return
-    end
     if s.carry or type(arg)~="number" or arg%1~=0 or arg<0 or arg>math.max(#C.Rewards,C.BagLimit,#C.Drills) then return end
     if action=="Select" and arg<=#d.Bag then selectSlot(p,s,arg) return end
     if root.Position.Z<0 and (action=="Drill" or action=="Trail" or action=="Place" or action=="Pet") then return end
@@ -1004,7 +994,6 @@ local function train(p,s,dt,h)
     if s.training<C.TrainSeconds then return end
     s.training-=C.TrainSeconds
     local amount=C.training(d.Mill,d.Trail)
-    if clock()<(s.boostUntil or 0) then amount=N.scale(amount,C.Boost.mult) end
     addSpeed(p,d,amount)
     s.speed=movementSpeed(s,d)
     h.WalkSpeed=s.speed
@@ -1069,12 +1058,15 @@ local function update(p,s,dt)
         stats(p,s)
         offer(p,s)
     end
+    -- Visiting the stall is enough. Purchasing a trail is optional.
+    if d.Tutorial==steps and not d.VisitedTrailShop and d.Trails==0
+        and not s.carry and pos.Z>2 and not N.less(d.Cash,C.cost("Trail",1))
+        and W:FindFirstChild("TrailPad") and ((pos-W.TrailPad.Position)*V(1,0,1)).Magnitude<6.7 then
+        d.VisitedTrailShop=true
+        tutorial(p,s)
+    end
     local on=d.Mill>=1 and not s.carry and Style.beltContact(s.pen.Mill.Belt,root,h)
     if on then train(p,s,dt,h) end
-    if (s.charge or 0)>0 and clock()-(s.lastPump or 0)>1 then
-        s.charge=math.max(0,s.charge-C.Boost.leak*dt)
-        p:SetAttribute("BoostCharge",s.charge/C.Boost.need)
-    end
     if on~=s.onBelt then s.onBelt=on s.pen:SetAttribute("Running",on or nil) p:SetAttribute("Training",on or nil) end
 end
 local tickTime,bank=0,0

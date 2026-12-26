@@ -136,19 +136,18 @@ end
 function H.wallet(canvas)
     local wallet=H.box(canvas,"Wallet",px(17,0),px(271,131))
     local function row(name,y,tint)
-        local plate=H.box(wallet,name,px(12,y),px(246,57),H.navy,18)
-        UI.Stroke(plate,ink,3)
-        UI.Gradient(plate,UI.seq(white,hex("bfc9ea")),90)
-        local inlay=H.box(plate,"Inlay",px(3,3),px(240,51),nil,15)
-        local stripe=UI.Stroke(inlay,white,2)
-        UI.Gradient(stripe,UI.seq(white,tint,tint:Lerp(ink,.55)),16)
-        local disc=H.box(plate,"Badge",px(-11,-3),px(62,62),white,31,3)
-        UI.Stroke(disc,ink,3)
-        UI.Gradient(disc,UI.seq(white,tint,tint:Lerp(ink,.43)),75)
-        H.image(disc,H.icons[name],px(30,29),59,-10,5)
+        local plate=H.box(wallet,name,px(12,y),px(246,57))
+        H.image(plate,H.icons[name],px(20,28),64,-10,5)
         local value=H.text(plate,"Value","0",px(59,5),px(107,46),34,tint,Enum.TextXAlignment.Left)
         value.AutoLocalize=false
-        local rate=H.text(plate,"Caption","",px(166,11),px(71,34),18,white)
+        local rate=H.text(plate,"Caption","",px(166,11),px(83,34),21,tint,Enum.TextXAlignment.Left)
+        local function alignCaption()
+            local units=plate.AbsoluteSize.X/246
+            if units>0 then rate.Position=px(71+math.min(107,value.TextBounds.X/units),11) end
+        end
+        value:GetPropertyChangedSignal("TextBounds"):Connect(alignCaption)
+        plate:GetPropertyChangedSignal("AbsoluteSize"):Connect(alignCaption)
+        alignCaption()
         return value,rate,plate
     end
     local cash,rate,pill=row("Cash",1,hex("99ff5e"))

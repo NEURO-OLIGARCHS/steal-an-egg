@@ -35,7 +35,7 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ReplicatedStorage.LocustVigil | Non-interactive Locust performance opposite Sakura Oni. Motion plays the four Content.Rigs.Locust clips with Rig.pose. Blender, GLB and the standalone viewer are in 3d_models/Locust |
 | ReplicatedStorage.UiKit | Shared UI style: candy surfaces with a bottom lip, navy pills, patterned fields, rarity shimmer, counting numbers |
 | StarterPlayer.StarterPlayerScripts.ExpeditionClient | Input, steering, wall sweeps, targeting, training and local atmosphere |
-| StarterPlayer.StarterPlayerScripts.Tutorial | First-session guide view: arrows, highlights and short captions, plus affordable-purchase badges. Steps are owned by Ranch tutorial() |
+| StarterPlayer.StarterPlayerScripts.Tutorial | First-session arrows, highlights, captions and grouped three-second upgrade notices. Ranch owns progression and records the Trail Shop visit. |
 | ServerScriptService.Ranch | Authoritative loop, movement validation, fall recovery, rewards, inventory and remote handling |
 | ServerScriptService.HatchRoll, Roaming | Server luck, species, size and mutation rolls and resident paths. RanchStyle.sample shares travel positions with Motion |
 | ServerScriptService.Profiles, Rankings | Profile migration, leases, saves and global scores |

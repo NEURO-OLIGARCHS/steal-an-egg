@@ -141,9 +141,6 @@ C.SpeedCap=132
 C.Music={asset=86098854099019,volume=.12}
 C.ChaseMusic={asset=9041995870,volume=.19,playback=1.09,duck=.23,fade=.32}
 C.TrainSeconds=1
--- Playtest stage 6: optional active training bonus. Clicks or taps on the belt fill a charge (server
--- caps the accepted rate), the charge leaks when idle, and a full charge doubles training for a while.
-C.Boost={need=40,duration=10,mult=2,maxRate=8,leak=3}
 -- Pickup protection: a carried pet cannot be knocked loose for this long.
 C.Grace=3
 -- Pursuit tuning. Rubber band: beyond near studs the guardian gains pull*v per
@@ -179,7 +176,7 @@ C.Tutorial={firstChase=.8,grace=5,steps={
     {"Mill","Buy treadmill"},
     {"Train","Run!"},
     {"Drill","Upgrade drill"},
-    {"Go","Next biome!"},
+    {"Trail","Visit Trail Shop"},
 }}
 -- Price of the first treadmill. Profiles from before keep the one they have.
 C.MillUnlock="25"
@@ -494,7 +491,9 @@ function C.base(a)
 end
 function C.rate(a)
     local percent=C.Mutations[a[2]][2]*C.Sizes[a[3] or 2][3]
-    return N.scale(C.base(a),percent,10000)
+    -- Round once per animal, after both modifiers, without converting large balances to floats.
+    local weighted=N.scale(C.base(a),percent)
+    return N.scale(N.add(weighted,"5000"),1,10000)
 end
 C.Rocks={}
 local registered={}

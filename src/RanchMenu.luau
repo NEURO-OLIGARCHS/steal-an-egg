@@ -86,7 +86,7 @@ end
 local function picture(parent,id,x,y,size,z)
     return UI.Image(parent,id,{Position=px(x,y),Size=px(size,size),ZIndex=z or 5})
 end
-local coin=Icons.Get("Currency/Coin/Golden Coin 1st Outline")
+local cashIcon=require(R.HudStyle).icons.Cash
 local paw=Icons.Get("Main/Paw/Paw 1st Outline")
 local lock=Icons.Get("Item/Lock/Lock 1st Outline")
 local function action(parent,name,text,theme,x,y,w,h,font,callback)
@@ -134,7 +134,7 @@ local function jewel(parent,style,w,h,r,hero,animated)
 end
 
 -- Frame visible geometry in camera space. Ignore invisible roots and placement bounds.
-local function preview(parent,a,x,y,w,h,hero)
+local function preview(parent,a,x,y,w,h,hero,ui)
     local view=UI.new("ViewportFrame",{Name="Animal",BackgroundTransparency=1,Position=px(x,y),Size=px(w,h),
         Ambient=hex("b2afcb"),LightColor=hex("fff4dc"),LightDirection=Vector3.new(-.6,-1,-.8),ZIndex=4},parent)
     task.defer(function()
@@ -165,9 +165,18 @@ local function preview(parent,a,x,y,w,h,hero)
         end
         local size,center=hi-lo,(lo+hi)*.5
         local span=math.max(size.X*h/w,size.Y)
-        local distance=span*(hero and 1.76 or 1.47)+size.Z*.2
+        local distance=hero and math.max(span,math.sqrt(size.X^2+size.Z^2)*h/w)*2.12 or span*1.47+size.Z*.2
         local camera=UI.new("Camera",{FieldOfView=28,CFrame=CFrame.new(center+Vector3.zAxis*distance)},view)
         model.Parent=view
+        if hero and not ui.reduced then
+            local angle=0
+            local spin=game:GetService("RunService").RenderStepped:Connect(function(dt)
+                if ui.reduced then return end
+                angle=(angle+dt*.8)%(2*math.pi)
+                camera.CFrame=CFrame.new(center)*CFrame.Angles(0,angle,0)*CFrame.new(0,0,distance)
+            end)
+            view.Destroying:Once(function() spin:Disconnect() end)
+        end
         view.CurrentCamera=camera
     end)
     return view
@@ -263,14 +272,14 @@ function Menu:card(item)
     local modelH=wide and 262 or 252
     local shadow=box(hero,"Shadow",89,modelH+89,263,38,hex("270d3d"),25,3)
     shadow.BackgroundTransparency=.76
-    local model=preview(hero,a,22,121,396,modelH,true)
+    local model=preview(hero,a,22,121,396,modelH,true,self.ui)
     if a[2]==5 then rainbow(model,not self.ui.reduced) end
     local sx,sy,sw=wide and 444 or 20,wide and 22 or 382,wide and w-465 or w-40
     local stats=box(hero,"Traits",sx,sy,sw,wide and 289 or 200,hex("10142f"),24,6)
     stats.BackgroundTransparency=.39
     UI.Stroke(stats,white,2,.77)
     local values={
-        {"Income",rate(item.rate),hex("ffe344"),coin},
+        {"Income",rate(item.rate),hex("9dff6e"),cashIcon},
         {"Mutation",a[2]==1 and "None" or C.Mutations[a[2]][1],hex(C.Mutations[a[2]][3]),R.Library.Icons:GetAttribute("Shiny")},
         {"Size",C.Sizes[a[3] or 2][1],white,R.Library.Icons:GetAttribute("Upgrade")},
     }
@@ -445,10 +454,10 @@ function Menu:refresh(force)
         self:refresh(true)
     end)
     box(panel,"IncomeRule",44,66,878,2,ink).BackgroundTransparency=.62
-    picture(panel,coin,257,66,48)
-    local incomeTitle=caption(panel,"IncomeLabel","Ranch income",289,42,255,48,30,hex("ffd23c"))
+    picture(panel,cashIcon,257,66,48)
+    local incomeTitle=caption(panel,"IncomeLabel","Ranch income",289,42,255,48,30,hex("9dff6e"))
     incomeTitle.TextXAlignment=Enum.TextXAlignment.Right
-    self.income=caption(panel,"Total","",556,39,312,51,35,hex("ffe342"),true)
+    self.income=caption(panel,"Total","",556,39,312,51,35,hex("9dff6e"),true)
     self.income.TextXAlignment=Enum.TextXAlignment.Left
     self:updateIncome()
     self.hero=box(root,"AnimalCard",wide and 58 or 1047,wide and ph+135 or 31,wide and 914 or 440,wide and 410 or 694,nil,nil,4)

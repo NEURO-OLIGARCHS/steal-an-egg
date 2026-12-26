@@ -405,7 +405,10 @@ end)
 Input.WindowFocusReleased:Connect(function() held=false end)
 signal.OnClientEvent:Connect(function(event,a,b,...)
     if Run:IsStudio() and event=="Studio" then U.studioStatus.Text=a return end
-    if event=="Discovery" then U.discover(a)
+    if event=="Secured" then
+        F.chime("secured")
+        F.secured()
+        U.capture(a,b)
     elseif event=="Pet" then F.pet(a,b)
     elseif event=="Bounce" and a==p then
         U.message("Bounced! Recover your animal")
@@ -416,9 +419,8 @@ signal.OnClientEvent:Connect(function(event,a,b,...)
     elseif event=="Meteor" then F.meteors(a)
     elseif event=="Message" then
         U.message(a)
-        if b=="secured" or b=="upgrade" then F.chime(b) else F.sound(b) end
-        if b=="secured" then F.secured() end
-    elseif event=="Milestone" then U.milestone(C.Biomes[a],F.chime)
+        if b=="upgrade" then F.chime(b) else F.sound(b) end
+    elseif event=="Milestone" then U.milestone(C.Biomes[a],F)
     elseif event=="Upgrade" then
         if a==p and (b=="Ranch" or b=="Mill") and U.menu~="Runes" then U.close() end
         F.upgrade(a,b,...)
@@ -570,7 +572,7 @@ local function training(h,root,belt,carry,dt)
     end
     local move=h.MoveDirection
     local pos=root.Position
-    local q=belt and belt.CFrame:PointToObjectSpace(pos)
+    local q=belt and (attr("Mill") or 0)>=1 and belt.CFrame:PointToObjectSpace(pos)
     if not q or carry or math.abs(q.X)>belt.Size.X*.5 or math.abs(q.Z)>belt.Size.Z*.5 then
         walkingOut,jumpExit=false,false
         release(h)
@@ -990,49 +992,6 @@ task.spawn(function()
         task.wait(.2)
     end
 end)
--- Playtest stage 6: active treadmill bonus. Clicks/taps while running fill a charge bar (the server
--- counts and caps them); a full bar gives a timed training multiplier.
-local K=require(R.UiKit)
-local boostOuter,boostInner=K.pill(U.gui.HUD,UDim2.new(.5,0,1,-104),UDim2.fromOffset(310,44),HUD.navy)
-boostOuter.AnchorPoint=Vector2.new(.5,1)
-boostOuter.Visible=false
-local boostFill=Instance.new("Frame",boostInner)
-boostFill.BackgroundColor3=hex("45dfff")
-boostFill.BorderSizePixel=0
-boostFill.Size=UDim2.fromScale(0,1)
-Instance.new("UICorner",boostFill).CornerRadius=UDim.new(1,0)
-local boostText=K.text(boostInner,{Size=UDim2.fromScale(1,1),Text="",ZIndex=2})
-boostText.FontFace=HUD.font
-boostInner.UIStroke.Color=hex("44dbff")
-local boostPop=Instance.new("UIScale",boostOuter)
-local lastPump=0
-Input.InputBegan:Connect(function(io,processed)
-    if processed or not running then return end
-    local t=io.UserInputType
-    if t~=Enum.UserInputType.MouseButton1 and t~=Enum.UserInputType.Touch and io.KeyCode~=Enum.KeyCode.ButtonR2 then return end
-    if os.clock()-lastPump<.11 or (attr("Boost") or 0)>workspace:GetServerTimeNow() then return end
-    lastPump=os.clock()
-    signal:FireServer("Pump")
-    boostPop.Scale=1.07
-    game:GetService("TweenService"):Create(boostPop,TweenInfo.new(.12),{Scale=1}):Play()
-end)
-Run.RenderStepped:Connect(function()
-    local left=(attr("Boost") or 0)-workspace:GetServerTimeNow()
-    local boosting=left>0
-    boostOuter.Visible=(running or boosting) and not U.menu
-    if not boostOuter.Visible then return end
-    if boosting then
-        boostFill.Size=UDim2.fromScale(math.clamp(left/C.Boost.duration,0,1),1)
-        boostFill.BackgroundColor3=hex("ffd23f")
-        boostText.Text="x"..C.Boost.mult.." BOOST  "..math.ceil(left).."s"
-    else
-        local charge=attr("BoostCharge") or 0
-        boostFill.Size=UDim2.fromScale(math.clamp(charge,0,1),1)
-        boostFill.BackgroundColor3=hex("45dfff")
-        local verb=Input.PreferredInput==Enum.PreferredInput.Touch and "TAP" or "CLICK"
-        boostText.Text=verb.." TO CHARGE  x"..C.Boost.mult
-    end
-end)
 W.Pens.DescendantRemoving:Connect(function(v) stripes[v]=nil end)
 for _,pen in W.Pens:GetChildren() do
     local mill=pen:FindFirstChild("Mill")
@@ -1376,7 +1335,7 @@ local function frame(dt)
             end
         end
     elseif onBelt then
-        hint="Jump to leave the treadmill"
+        hint=U.awardActive and "" or "Jump to leave the treadmill"
     elseif pos.Z<0 then
         local loose=nearest(W.Hatchlings,pos,9.7)
         local m=nearest(W.Fossils,pos,C.Range-.2)
@@ -1395,14 +1354,13 @@ local function frame(dt)
         end
     else
         if attr("Income")~="0" then
-            local nextTier=C.Drills[attr("Drill")+1]
-            hint=nextTier and (nextTier[1].." drill  •  $"..N.fmt(nextTier[3]).."  |  Train for speed") or "Check the ×50 / ×100 egg timer!"
+            hint=""
         else
             guide(root,V(1,2,-10))
         end
     end
     -- First-session guide: Tutorial finds the live goal of the step, this draws its caption and the way there.
-    if guided then
+    if guided and U.goal and not U.goal.quiet then
         local aim=U.goal
         hint=aim and aim.caption or ""
         arrow.Visible,routed=false,false

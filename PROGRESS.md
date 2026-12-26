@@ -1,5 +1,25 @@
 # Progress
 
+## Resident income
+
+Round combined mutation and size income once per resident, half up. Play verified 12,936 species/mutation/size combinations. Frozen Fox showed $4/s above the animal, in Ranch and on the HUD. Server cash advanced 92, 96, 100, 104. Restored the test profile and saved locally.
+
+## Capture feedback and drill guide
+
+Secured animals show a brief portrait above the hotbar. New species also show a discovery hint. Index counts eligible unclaimed rewards. The drill step now requires ownership regardless of rescue count. Trail Shop follows it on the plaza when affordable, superseding the two-rescue rule. Play tested new and repeat capture events, badge clearing on claim, and the Surge purchase before Trail Shop. Saved locally, approval pending.
+
+## Index rewards and Ranch preview
+
+Species claims now sit below variants in the detail card. Limited event claims remain separate. Ranch rotates the selected preview with reduced motion support and uses HUD cash icons and green income. Play verified Fox +$100/+10 Speed, disabled Claimed on reopen, Locked on an undiscovered card and camera motion. Removed the test profile override and saved locally. Approval pending.
+
+## Upgrade notices and Trail Shop
+
+Removed persistent upgrade hints, badges and purchase cards. Grouped notices last three seconds with a 15-second cooldown and per-tier session deduplication. Replaced the second-biome objective with an optional Trail Shop visit after two rescues. Play verified the $99/$100 threshold, stall completion without purchase, prior ownership with an unequipped trail, and a three-second grouped notice. Approval pending.
+
+## Treadmill fixes
+
+Removed click charging and its multiplier. Fixed a truncated HudLocale hint blocking client startup. Cold Play verified HUD, Index, Shop, Ranch, 23 eggs and 12 guardians. Level 1 test belt raised HUD Speed from 4 to 16 without input. Restored Profiles and saved locally.
+
 ## Textured sculpts: Volcanic roster and Medusa — implemented, approval pending
 
 - Nine smooth models with one painted texture each: Lava Lizard, Lava Snake, Fire Monkey, Lava Golem, Lava Wolf, Fire Horse, Phoenix, Fire Dragon and Medusa. Lizard, golem, wolf, horse, dragon and Medusa follow the developer references. Snake, monkey and Phoenix are original designs without a reference.

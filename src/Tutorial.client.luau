@@ -190,9 +190,12 @@ function goals.Drill()
     if U.menu=="Shop" and U.nextBuy and U.nextBuy.Parent then return {gui=U.nextBuy} end
     return {pos=W.ShopPad.Position,top=8}
 end
-function goals.Go()
-    local z=-C.entry(2)-12
-    return {pos=V(0,C.floorY(z)+1,z),top=11}
+function goals.Trail(pos)
+    if not W:FindFirstChild("TrailPad") or pos.Z<=2 or attr("Carry") or attr("Training") or U.menu
+        or (attr("Trails") or 0)>0 or N.less(attr("Cash") or "0",C.cost("Trail",1)) then
+        return {quiet=true}
+    end
+    return {pos=W.TrailPad.Position,top=8}
 end
 local captions={}
 for _,row in steps do captions[row[1]]=row[2] end
@@ -202,6 +205,8 @@ local function resolve(pos)
     if attr("Danger") then key="Run" goal=goals.Run(pos)
     elseif attr("Carry") and pos.Z>=0 and key~="Crack" and key~="Pick" and key~="Run"
         and #Http:JSONDecode(attr("Owned") or "[]")<C.RanchSlots[attr("Ranch")] then key="Place" goal=place()
+    elseif key=="Drill" and (pos.Z<=2 or attr("Training")) then
+        goal={quiet=true}
     else goal=goals[key](pos) end
     goal.caption=goal.quiet and "" or captions[goal.step or key] or ""
     return goal
@@ -233,7 +238,7 @@ local function run()
             nextGoal=now+.12
             goal=resolve(root.Position)
             U.goal=goal
-            U.guideHint(true,goal.progress)
+            U.guideHint(not goal.quiet,goal.progress)
         end
         local calm=U.reduced
         -- World marker.
@@ -291,57 +296,34 @@ local function run()
     end)
 end
 
--- Quiet "can afford" badges above the player's own upgrade signs. Drills and trails use the unlock card
--- (U.unlock) instead, once per item per session. Both wait until the guide is done.
-local function badge(adornee,offset)
-    local b=create("BillboardGui",gui,{Adornee=adornee,Size=UDim2.fromOffset(46,46),StudsOffset=offset,AlwaysOnTop=true,
-        LightInfluence=0,MaxDistance=140,Enabled=false})
-    local disc=create("Frame",b,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromScale(.9,.9),
-        BackgroundColor3=hex("ffd23f"),BorderSizePixel=0})
-    K.corner(disc,999)
-    K.stroke(disc,K.ink,3)
-    local text=K.text(disc,{Size=UDim2.fromScale(1,1),Text="!",TextColor3=K.ink})
-    text.FontFace=HUD.font
-    text.UIStroke.Enabled=false
-    TS:Create(disc,TweenInfo.new(.6,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Position=UDim2.fromScale(.5,.38)}):Play()
-    return b
-end
-local badges={
-    Mill={badge(pen:WaitForChild("MillBoard"),V(0,4.4,0)),function()
-        local m=attr("Mill")
-        return m<#C.Economy and C.cost("Mill",m+1)
-    end},
-    Ranch={badge(pen:WaitForChild("RanchBoard"),V(0,4.4,0)),function()
-        local r=attr("Ranch")
-        return r<#C.RanchSlots and C.cost("Ranch",r+1)
-    end},
+-- Group simultaneous offers and remember each tier even if the balance drops.
+local offers={
+    {"Drill","Drill",#C.Drills,"Drill upgrade available"},
+    {"Trail","Trails",#C.Trails,"Trail available"},
+    {"Mill","Mill",#C.Economy,"Treadmill upgrade available"},
+    {"Ranch","Ranch",#C.RanchSlots,"Ranch upgrade available"},
 }
-local unlocked={}
-local function offerUnlocks(cash)
-    for _,kind in {"Drill","Trail"} do
-        local index=kind=="Drill" and attr("Drill")+1 or attr("Trails")+1
-        local list=kind=="Drill" and C.Drills or C.Trails
-        local owned=kind=="Drill" and (attr("DrillSet") or ""):find('"'..index..'"') ~= nil
-        if list[index] and not owned and not unlocked[kind..index] and not N.less(cash,C.cost(kind,index)) then
-            unlocked[kind..index]=true
-            U.unlock(kind,index)
-            return
+local seen={}
+local function offerUnlocks()
+    local root=rootPart()
+    if not root or root.Position.Z<=2 or attr("Danger") or attr("Carry") or U.menu
+        or attr("Tutorial")<#steps or (guided() and U.goal and not U.goal.quiet) or U.toast.Text~="" then return end
+    local cash=attr("Cash") or "0"
+    local message
+    for _,row in offers do
+        local kind,key,limit,label=table.unpack(row)
+        local index=attr(key)+1
+        if index<=limit and seen[kind]~=index and not N.less(cash,C.cost(kind,index)) then
+            if kind=="Trail" and index==1 and (guided() or attr("VisitedTrailShop")) then continue end
+            seen[kind]=index
+            message=message and "Upgrades available" or label
         end
     end
+    if message then U.message(message,3) return true end
 end
 task.spawn(function()
     while true do
-        local cash=attr("Cash") or "0"
-        local busy=attr("Danger") or U.menu or guided()
-        -- The card covers the view, so it waits until the player is back on the plaza.
-        local char=p.Character
-        local root=char and char:FindFirstChild("HumanoidRootPart")
-        if not busy and root and root.Position.Z>2 then offerUnlocks(cash) end
-        for _,row in badges do
-            local price=row[2]()
-            row[1].Enabled=not busy and price~=nil and price~=false and not N.less(cash,price)
-        end
-        task.wait(.5)
+        task.wait(offerUnlocks() and 15 or .5)
     end
 end)
 

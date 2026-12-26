@@ -6,7 +6,7 @@ local C=require(game.ReplicatedStorage.Balance)
 local N=require(game.ReplicatedStorage.Amount)
 local Profiles={}
 local function defaults()
-    return {Version=1,Cash=0,Speed=0,Tier=1,Found={},Animals={},Runes={0,0,0,0,0,0},Rescues=0,Choices=0,Tutorial=1,Guide=2}
+    return {Version=1,Cash=0,Speed=0,Tier=1,Found={},Animals={},Runes={0,0,0,0,0,0},Rescues=0,Choices=0,Tutorial=1,Guide=2,FirstSpawnPending=true}
 end
 function Profiles.migrate(d)
     assert(d.Version==1 or d.Version==2 or d.Version==3)

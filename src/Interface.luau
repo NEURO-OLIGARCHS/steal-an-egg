@@ -135,7 +135,7 @@ local showing=false
 function U.training(active)
     if active==showing then return end
     showing=active
-    track.Visible=true
+    track.Visible=not U.awardActive
     shown=UDim2.new(.5,-166,0,U.stackBelow and 149 or 6)
     local slide=tween(track,.18,{Position=active and shown or hidden})
     if not active then
@@ -231,11 +231,11 @@ end
 local toastFrame
 U.toast,toastFrame=hintPill(96,"ffed64","ffd24a",10)
 local toastId=0
-function U.message(text)
+function U.message(text,duration)
     toastId+=1
     local id=toastId
     U.toast.Text=text
-    task.delay(2.1,function() if toastId==id then U.toast.Text="" end end)
+    task.delay(duration or 2.1,function() if toastId==id then U.toast.Text="" end end)
 end
 U.action=H.action(canvas,"Interact",nil,"Ranch",scale(.5,.8),252,56,24,function() end)
 U.action.Visible=false
@@ -358,45 +358,42 @@ local function reveal(card,i)
         TS:Create(sizeFx,TweenInfo.new(.32,Enum.EasingStyle.Back),{Scale=1}):Play()
     end)
 end
-local pending={}
-local playing=false
-function U.milestone(z,chime)
-    if not z then return end
-    table.insert(pending,z)
-    if playing then return end
-    playing=true
-    while #pending>0 do
-        local zone=table.remove(pending,1)
-        local banner=tile(canvas,"473578",0,0,388,86)
-        banner.ZIndex=14
-        banner.AnchorPoint=Vector2.new(.5,0)
-        banner.Position=UDim2.new(.5,0,0,-100)
-        icon(banner,"Speed",.02,.08,.2,.84)
-        label(banner,N.fmt(zone.recommended).." SPEED!",.23,.04,.73,.51,"ffea62")
-        label(banner,zone.name.."  •  Ready to explore",.19,.57,.79,.34,"acff92")
-        tween(banner,.32,{Position=UDim2.new(.5,0,0,89)})
-        chime("milestone")
-        if not U.reduced then
-            local colors={"ffcc27","fe659b","79f264","58efff","e496ff"}
-            for i=1,36 do
-                local dir=i%2==0 and 1 or -1
-                local chip=create("Frame",canvas,{BackgroundColor3=hex(colors[i%5+1]),BorderSizePixel=0,ZIndex=13,
-                    Position=UDim2.new(.5,dir*160,0,146),Size=offset(8,15)})
-                local x=dir*math.random(90,323)
-                tween(chip,.32,{Position=UDim2.new(.5,x,0,math.random(8,108)),Rotation=i*56})
-                task.delay(.33,function()
-                    TS:Create(chip,TweenInfo.new(math.random(74,115)/100,Enum.EasingStyle.Quad,Enum.EasingDirection.In),
-                        {Position=UDim2.new(.5,x*1.17,0,math.random(255,450)),Rotation=i*92,BackgroundTransparency=1}):Play()
-                    game.Debris:AddItem(chip,1.3)
-                end)
-            end
+do
+    local badge=H.box(canvas,"BiomeReady",offset(0,0),offset(332,40),H.navy,20,14)
+    badge.AnchorPoint=Vector2.new(.5,0)
+    badge.Visible=false
+    K.stroke(badge,hex("78ecc9"),2)
+    H.image(badge,H.icons.Star,offset(24,20),32,-10)
+    local title=label(badge,"",.135,.13,.82,.72,"a3ffdb")
+    local zoom=Instance.new("UIScale",badge)
+    local serial=0
+    function U.milestone(z,fx)
+        if not z then return end
+        serial+=1
+        local id=serial
+        local fresh=not U.awardActive
+        U.awardActive=true
+        track.Visible=false
+        fx.setTallyHidden(true)
+        title.Text=z.name.." unlocked!"
+        badge.Position=UDim2.new(.5,0,0,U.stackBelow and 149 or 6)
+        badge.Visible=true
+        zoom.Scale=U.reduced and 1 or .94
+        tween(zoom,.18,{Scale=1})
+        if fresh then
+            fx.sound("pluck",.055,1.08)
+            task.delay(.16,function() fx.sound("pluck",.038,1.35) end)
         end
-        task.wait(2.1)
-        tween(banner,.26,{Position=UDim2.new(.5,0,0,-100)})
-        task.wait(.3)
-        banner:Destroy()
+        task.delay(2.4,function()
+            if serial~=id then return end
+            if not U.reduced then tween(zoom,.14,{Scale=.94}) task.wait(.14) end
+            if serial~=id then return end
+            badge.Visible=false
+            U.awardActive=false
+            fx.setTallyHidden(false)
+            track.Visible=showing
+        end)
     end
-    playing=false
 end
 local function standings()
     local hall=workspace.Expedition:WaitForChild("Standings")
@@ -722,6 +719,10 @@ local function index(field,cw,ch,f)
         return
     end
     -- Selected pet panel.
+    local rewardsByPet={}
+    for i,r in C.Rewards do
+        if r.zone~=0 and #r.ids==1 then rewardsByPet[r.ids[1]]=i end
+    end
     local detailH=math.min(549,ch-28)
     local detail=create("Frame",field,{Name="Detail",Position=offset(leftW+12,math.floor((ch-detailH)/2)),
         Size=offset(detailW,detailH),BorderSizePixel=0,Rotation=1.7})
@@ -736,16 +737,17 @@ local function index(field,cw,ch,f)
         end
         local spec=C.Animals[id]
         local isKnown=found[tostring(id)]
-        local tint=isKnown and C.Colors[spec[4]] or "485c8c"
+        local tint=C.Colors[spec[4]]
         finish(detail,tint,16)
         H.foil(detail,hex(tint),not U.reduced)
         H.pattern(detail,15).ImageTransparency=.91
         label(detail,isKnown and spec[2] or "???",.05,.02,.9,.09)
-        if isKnown then rarityBadge(detail,spec[4],.19,.112,.62,.063)
-        else label(detail,"Undiscovered",.13,.115,.74,.055,"b8b0d8") end
-        local stage=create("Frame",detail,{Position=scale(.05,.185),Size=scale(.9,.42),BackgroundColor3=K.ink,BackgroundTransparency=.55,BorderSizePixel=0})
+        rarityBadge(detail,spec[4],.19,.112,.62,.063)
+        local rewardId=rewardsByPet[id]
+        local reward=C.Rewards[rewardId]
+        local stage=create("Frame",detail,{Position=scale(.05,.185),Size=scale(.9,reward and .315 or .42),BackgroundColor3=K.ink,BackgroundTransparency=.55,BorderSizePixel=0})
         K.corner(stage,14)
-        UI.Sunburst(stage,math.min(detailW-15,detailH*.43),{Transparency=.68,ZIndex=1})
+        UI.Sunburst(stage,math.min(detailW-15,detailH*(reward and .32 or .43)),{Transparency=.68,ZIndex=1})
         local model=require(R.Content.Models).clone(spec[1],true)
         if not stage.Parent or not detail.Parent then model:Destroy() return end
         local view=portrait(stage,model,false)
@@ -767,7 +769,7 @@ local function index(field,cw,ch,f)
                 model:PivotTo(CFrame.new(center)*CFrame.Angles(0,a,0)*CFrame.new(-center)*base)
             end)
         end
-        local stats=create("Frame",detail,{Position=scale(.05,.63),Size=scale(.9,.22),BackgroundColor3=K.ink,BackgroundTransparency=.35,BorderSizePixel=0})
+        local stats=create("Frame",detail,{Position=scale(.05,reward and .515 or .63),Size=scale(.9,reward and .175 or .22),BackgroundColor3=K.ink,BackgroundTransparency=.35,BorderSizePixel=0})
         K.corner(stats,12)
         local home,hint,event=origin(id)
         local place=event and "Event" or "Biome"
@@ -784,13 +786,13 @@ local function index(field,cw,ch,f)
         end
         -- Variant dots: lit when that mutation was ever found. Pointing at one names it.
         local summary=owned>0 and "Variants found" or "No variants yet"
-        local legend=label(detail,summary,.05,.945,.9,.045,"e8e2ff")
+        local legend=label(detail,summary,.05,reward and .756 or .945,.9,.045,"e8e2ff")
         local count=#C.Mutations-1
         local step=1/count
         for j=2,#C.Mutations do
             local m=C.Mutations[j]
             local lit=variants["a"..id.."m"..j]
-            local dot=create("TextButton",detail,{Name=m[1],Text="",AutoButtonColor=false,AnchorPoint=Vector2.new(.5,.5),Position=scale(.08+(j-2)*step*.84+step*.42,.91),
+            local dot=create("TextButton",detail,{Name=m[1],Text="",AutoButtonColor=false,AnchorPoint=Vector2.new(.5,.5),Position=scale(.08+(j-2)*step*.84+step*.42,reward and .726 or .91),
                 Size=offset(20,20),BackgroundColor3=lit and hex(m[3]) or hex("2b2638"),BorderSizePixel=0})
             local function name()
                 legend.Text=m[1]
@@ -805,6 +807,25 @@ local function index(field,cw,ch,f)
             K.corner(dot,999)
             K.stroke(dot,K.ink,2)
             if lit and j==5 then K.rainbow(create("UIGradient",dot,{})) end
+        end
+        if not reward then return end
+        local done=claims[reward.key]
+        local ready=isKnown and not done
+        local strip=create("Frame",detail,{Name="Rewards",Position=scale(.05,.81),Size=scale(.9,.069),
+            BackgroundColor3=K.ink,BackgroundTransparency=.22,BorderSizePixel=0})
+        K.corner(strip,10)
+        local side=math.floor(detailH*.061)
+        H.image(strip,H.icons.Cash,scale(.085,.5),side,-8)
+        H.image(strip,H.icons.Speed,scale(.575,.5),side,-8)
+        label(strip,"+$"..N.fmt(reward.cash),.16,.14,.32,.72,"9dff6e").AutoLocalize=false
+        label(strip,"+"..N.fmt(reward.speed),.65,.14,.32,.72,"64eaff").AutoLocalize=false
+        local b=UI.Button(detail,{Name="ClaimRewards",Text=done and "Claimed" or ready and "Claim Rewards" or "Locked",
+            Theme=ready and "green" or "gray",Style="Chunky",Size=Vector2.new(detailW*.9,detailH*.091),
+            Position=scale(.5,.938),TextSize=23,TextHeight=.72,TextThickness=2.6,ZIndex=8})
+        b.Active=ready==true
+        b.Selectable=b.Active
+        if ready then
+            Motion.BindButton(b,1.035,nil,function() signal:FireServer("Claim",rewardId) end)
         end
     end
     if zone==0 then
@@ -836,7 +857,7 @@ local function index(field,cw,ch,f)
     for i,id in roster do
         local spec=C.Animals[id]
         local isKnown=found[tostring(id)]
-        local card=button(f,"Card"..id,isKnown and C.Colors[spec[4]] or "304063",
+        local card=button(f,"Card"..id,C.Colors[spec[4]],
             offset(4+(i-1)%columns*cardW,top+4+math.floor((i-1)/columns)*(cardH+6)),offset(cardW-8,cardH),function() select(id) end)
         cards[id]=card
         H.pattern(card,12).ImageTransparency=.91
@@ -853,27 +874,10 @@ local function index(field,cw,ch,f)
             label(card,"?",.36,.2,.28,.3,"b8b0d8").ZIndex=5
         end
         label(card,isKnown and spec[2] or "???",.04,.605,.92,.17)
-        if isKnown then rarityBadge(card,spec[4],.045,.79,.91,.175)
-        else label(card,"Locked",.06,.8,.88,.15,"b8b0d8").UIStroke.Thickness=1.6 end
+        rarityBadge(card,spec[4],.045,.79,.91,.175)
     end
     local y=top+8+math.ceil(#roster/columns)*(cardH+6)
-    -- Zone rewards.
-    local stride=math.floor((leftW-8)/3)
-    local slot=0
-    for i,reward in C.Rewards do
-        if reward.zone~=zone then continue end
-        local complete=C.eligible(reward,found)
-        local done=claims[reward.key]
-        local btn=button(f,"Reward"..i,done and "4fb9ec" or complete and "76ef41" or "4b4560",offset(4+(slot%3)*stride,y+math.floor(slot/3)*58),offset(stride-8,52),function()
-            if not done and complete then signal:FireServer("Claim",i) end
-        end)
-        slot+=1
-        icon(btn,done and "Accept" or complete and "BlueGift" or "LockClosed",.03,.12,.22,.76)
-        label(btn,reward.name,.26,.04,.72,.44)
-        label(btn,done and "Claimed" or "$"..N.fmt(reward.cash).."  +"..N.fmt(reward.speed),.26,.48,.72,.44,"fff071")
-        if complete and not done and not U.reduced then K.shimmer(btn,.5,.7) end
-    end
-    f.CanvasSize=offset(0,y+math.ceil(slot/3)*58+6)
+    f.CanvasSize=offset(0,y+6)
     local chosen=U.indexPet
     if not chosen or not table.find(roster,chosen) then chosen=roster[1] end
     select(chosen)
@@ -958,19 +962,62 @@ local function runes(f,w,h)
         reveal(card,i-1)
     end
 end
-function U.discover(id)
-    local pet=C.Animals[id]
-    local toast=tile(canvas,C.Colors[pet[4]],math.floor(canvas.Size.X.Offset/2)-144,154,288,76)
-    local v=petView(toast,id)
-    v.Size=scale(.32,1)
-    v.Position=scale(0,0)
-    label(toast,"NEW DISCOVERY",.32,.08,.65,.36,"fffe85")
-    K.rarity(label(toast,pet[2],.32,.47,.65,.44),pet[4])
-    task.delay(1.15,function()
-        tween(toast,.43,{Position=UDim2.new(0,16,.18,95)})
-        tween(Instance.new("UIScale",toast),.45,{Scale=.01})
-        game.Debris:AddItem(toast,.46)
-    end)
+do
+    local notice=label(canvas,"New pet found! Claim your reward in the Index.",0,0,1,1)
+    notice.Name="Discovery"
+    notice.AnchorPoint=Vector2.new(.5,1)
+    notice.Size=UDim2.new(.94,0,0,36)
+    notice.ZIndex=22
+    notice.UIStroke.Thickness=3
+    notice.Visible=false
+    create("UITextSizeConstraint",notice,{MaxTextSize=28})
+    local card
+    function U.capture(id,isNew)
+        if card then card:Destroy() end
+        local pet=C.Animals[id]
+        local current=tile(canvas,C.Colors[pet[4]],0,0,96,98)
+        card=current
+        current.Name="CapturedPet"
+        current.AnchorPoint=Vector2.new(.5,1)
+        current.ZIndex=21
+        local zoom=Instance.new("UIScale",current)
+        local function layout()
+            local y=U.extra.Visible and U.extra.Position.Y.Offset-34 or U.action.Visible and U.action.Position.Y.Offset-34
+                or dock.Position.Y.Offset-dock.Size.Y.Offset-9
+            notice.Position=UDim2.new(.5,0,1,y)
+            notice.Size=offset(math.min(690,canvas.Size.X.Offset-(U.compact and 36 or 588)),34)
+            current.Position=UDim2.new(.5,0,1,y-(isNew and 40 or 0))
+        end
+        local hasReward=false
+        if isNew then
+            local claims=read("Claims")
+            for _,reward in C.Rewards do
+                if table.find(reward.ids,id) and not claims[reward.key] then hasReward=true break end
+            end
+        end
+        notice.Text=hasReward and "New pet found! Claim your reward in the Index." or "New pet added to the Index!"
+        notice.Visible=isNew
+        layout()
+        local follow=Run.RenderStepped:Connect(layout)
+        current.Destroying:Once(function() follow:Disconnect() end)
+        label(current,pet[2],.04,.025,.92,.235).ZIndex=3
+        if not U.reduced then
+            zoom.Scale=.7
+            TS:Create(zoom,TweenInfo.new(.24,Enum.EasingStyle.Back),{Scale=1}):Play()
+        end
+        task.delay(2.4,function()
+            if card~=current then return end
+            notice.Visible=false
+            if not U.reduced then tween(zoom,.17,{Scale=.01}) task.wait(.18) end
+            if card==current then current:Destroy() card=nil end
+        end)
+        local model=require(R.Content.Models).clone(pet[1],true)
+        if card~=current then model:Destroy() return end
+        local view=portrait(current,model,false)
+        view.Size=scale(.95,.73)
+        view.Position=scale(.025,.25)
+        view.ZIndex=2
+    end
 end
 local titles={Shop="Shop",Trails="Shop",Gift="7-Day Rewards",Index="Index",Settings="Settings",Runes="Choose a Rune"}
 local function settings(field)
@@ -1071,6 +1118,27 @@ function U.open(mode,keep,stall)
     if keep then f.CanvasPosition=keep end
 end
 layoutNav=H.navigation(canvas,U)
+do
+    local badge=create("Frame",canvas.Index,{Name="Unclaimed",AnchorPoint=Vector2.new(.5,.5),
+        Position=scale(.965,.05),Size=offset(37,37),BackgroundColor3=hex("ff2449"),BorderSizePixel=0,ZIndex=18,Visible=false})
+    K.corner(badge,999)
+    K.stroke(badge,hex("580d24"),3)
+    local count=label(badge,"",.06,.08,.88,.8)
+    count.ZIndex=19
+    count.UIStroke.Color=hex("580d24")
+    local function updateBadge()
+        local found,claims=read("Found"),read("Claims")
+        local n=0
+        for _,reward in C.Rewards do
+            if not claims[reward.key] and C.eligible(reward,found) then n+=1 end
+        end
+        count.Text=tostring(n)
+        badge.Visible=n>0
+    end
+    p:GetAttributeChangedSignal("Found"):Connect(updateBadge)
+    p:GetAttributeChangedSignal("Claims"):Connect(updateBadge)
+    updateBadge()
+end
 U.pulse=H.action(canvas,"Pulse","Bounce","Gift",scale(.9,.6),158,54,24,function() signal:FireServer("Bounce") end)
 U.pulse.Visible=false
 -- A dismissed offer would otherwise block every later rune until the player rejoins.
@@ -1294,68 +1362,7 @@ if game:GetService("RunService"):IsStudio() then
     choose(1)
     U.studioStatus=caption("Temporary session • No saves",14,278+math.ceil((#C.Mutations+1)/5)*42,312,21,"ffefac")
 end
--- Unlock card (developer reference): appears bottom right when the next drill or trail becomes affordable.
--- Purple header with close, portrait, "YOU CAN NOW BUY", name, price, BUY and a draining timer bar.
-local unlockCard
-function U.unlock(kind,index)
-    local trail=kind=="Trail"
-    local item=trail and C.Trails[index] or C.Drills[index]
-    if not item then return end
-    if unlockCard then unlockCard:Destroy() end
-    local card=create("Frame",canvas,{Name="Unlock",AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,70),
-        Size=offset(430,172),BackgroundColor3=K.ink,BorderSizePixel=0,ZIndex=20})
-    K.corner(card,18)
-    local cardPop=create("UIScale",card,{Scale=.6})
-    unlockCard=card
-    local function close()
-        if unlockCard==card then unlockCard=nil end
-        tween(cardPop,.16,{Scale=0})
-        task.delay(.17,function() card:Destroy() end)
-    end
-    local head=create("Frame",card,{Position=offset(4,4),Size=UDim2.new(1,-8,0,54)})
-    finish(head,"2fa1ff",15)
-    H.pattern(head,15)
-    label(head,"NEW "..(trail and "TRAIL" or "DRILL").." UNLOCKED!",.04,.14,.74,.72)
-    local x=button(head,"Close","ee4a5c",UDim2.new(1,-50,0,5),offset(44,44),close)
-    label(x,"X",.15,.1,.7,.8)
-    local body=create("Frame",card,{Position=offset(4,62),Size=UDim2.new(1,-8,1,-80),BackgroundColor3=hex("1f2440"),BorderSizePixel=0})
-    K.corner(body,14)
-    local rarity=trail and item[4] or C.drillTier(index)
-    local square=create("Frame",body,{Position=offset(8,6),Size=offset(80,80)})
-    finish(square,C.Colors[rarity],12)
-    if trail then icon(square,item[2],.08,.08,.84,.84)
-    else
-        local view=portrait(square,cutter(index),true)
-        view.Position=scale(0,0)
-        view.Size=scale(1,1)
-    end
-    local caption=label(body,"YOU CAN NOW BUY",.25,.08,.42,.2,"b8c2e0")
-    caption.TextXAlignment=Enum.TextXAlignment.Left
-    local name=label(body,item[1]..(trail and " Trail" or " Drill"),.25,.3,.44,.32,"6fc8ff")
-    name.TextXAlignment=Enum.TextXAlignment.Left
-    local cost=C.cost(kind,index)
-    icon(body,"CashIcon",.25,.66,.07,.26)
-    local price=label(body,N.fmt(cost),.33,.66,.3,.26,"9fe26f")
-    price.TextXAlignment=Enum.TextXAlignment.Left
-    local buy=button(body,"Buy","76f33c",UDim2.new(1,-128,.5,-24),offset(118,48),function()
-        local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
-        if root and root.Position.Z<0 then U.message("Return to the plaza to buy") return end
-        signal:FireServer(kind,index)
-        close()
-    end)
-    label(buy,"BUY",.1,.12,.8,.76)
-    if not U.reduced then K.shimmer(buy,.55,.8) end
-    local barBack=create("Frame",card,{Position=UDim2.new(0,10,1,-14),Size=UDim2.new(1,-20,0,7),BackgroundColor3=hex("3a3050"),BorderSizePixel=0})
-    K.corner(barBack,4)
-    local bar=create("Frame",barBack,{Size=scale(1,1),BackgroundColor3=hex("ff9a2e"),BorderSizePixel=0})
-    K.corner(bar,4)
-    TS:Create(cardPop,TweenInfo.new(.3,Enum.EasingStyle.Back),{Scale=1}):Play()
-    TS:Create(bar,TweenInfo.new(9,Enum.EasingStyle.Linear),{Size=scale(0,1)}):Play()
-    task.delay(9,function() if unlockCard==card then close() end end)
-end
--- Biome header (developer video): top centre, difficulty emoji and biome name in its colour, with the
--- recommended Speed below. The top-centre stack (header, unlock card, objective, toast) is laid out every
--- frame so nothing overlaps.
+-- Stack the biome header, objective and toast without overlap.
 local zoneFrame=create("Frame",canvas,{Name="Zone",AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,6),
     Size=offset(560,58),BackgroundTransparency=1,Visible=false})
 local function zoneRow(name,y,h)
@@ -1384,10 +1391,19 @@ function U.zoneBounds()
     local inset=game:GetService("GuiService"):GetGuiInset()
     return width*.5+14,zoneFrame.AbsolutePosition.Y+zoneFrame.AbsoluteSize.Y+inset.Y+6
 end
+local zoneTimer
 function U.zone(index)
+    if zoneTimer then
+        task.cancel(zoneTimer)
+        zoneTimer=nil
+    end
     local z=C.Zones[index]
     zoneFrame.Visible=z~=nil
     if not z then return end
+    zoneTimer=task.delay(3,function()
+        zoneTimer=nil
+        zoneFrame.Visible=false
+    end)
     K.face(face,C.difficulty(index)[2])
     zoneTitle.Text=z.name
     zoneTitle.TextColor3=hex(z.color)
@@ -1401,19 +1417,11 @@ game:GetService("RunService").RenderStepped:Connect(function()
     if U.menu then
         toastFrame.Position=UDim2.new(.5,0,0,4)
         zoneFrame.Position=UDim2.new(.5,0,0,-200)
-        if unlockCard then unlockCard.Visible=false end
         return
     end
     local y=U.stackBelow and 148 or 6
     zoneFrame.Position=UDim2.new(.5,0,0,y)
     if zoneFrame.Visible then y+=64 end
-    if unlockCard then
-        unlockCard.Visible=true
-        -- On narrow desktop windows the card would reach under the event pill.
-        if not U.stackBelow and canvas.Size.X.Offset<1110 then y=math.max(y,108) end
-        unlockCard.Position=UDim2.new(.5,0,0,y)
-        y+=unlockCard.Size.Y.Offset+8
-    end
     hintFrame.Position=UDim2.new(.5,0,0,math.max(showing and (U.stackBelow and 198 or 52) or 46,y))
     y=math.max(46,y)+(hintFrame.Visible and hintLook.height+4 or 0)
     toastFrame.Position=UDim2.new(.5,0,0,math.max(96,y))

@@ -1306,6 +1306,10 @@ end
 -- Each gain adds to the total and pulses it; the colour climbs with the treadmill level; it fades
 -- out once training pauses.
 local tally={total="0",last=0,id=0}
+function F.setTallyHidden(hidden)
+    tally.hidden=hidden
+    if tally.gui and tally.gui.Parent then tally.gui.Enabled=not hidden end
+end
 local function tallyColor(level)
     return hex(level>=13 and "ff7ad9" or level>=9 and "ffe825" or level>=5 and "7aff54" or "62ffff")
 end
@@ -1319,6 +1323,7 @@ function F.gain(amount,level)
         if g then g:Destroy() end
         g=Instance.new("BillboardGui")
         g.Name="SpeedTally"
+        g.Enabled=not tally.hidden
         g.RootLocalizationTable=HUD.locale
         g.Adornee=head
         g.Size=UDim2.fromOffset(200,56)

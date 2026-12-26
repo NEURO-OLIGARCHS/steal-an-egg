@@ -314,6 +314,8 @@ When a deposit spawns, it rolls a physical egg size that also skews the hatched 
 
 Size income scales from Normal ×1 through Big ×1.53, Large ×1.97 and Huge ×2.70 to ×4.14 for Giant, Titanic and Extra Giant. Legacy Small remains ×0.9. Model scales are 1.6, 2, 2.4, 2.8, 3.2 and 3.7 from Big to Extra Giant.
 
+Each resident's base income is multiplied by mutation and size together, then rounded to the nearest whole dollar per second (ties up). Ranch-wide bonuses apply to the sum. A normal-sized Frozen Fox earns $4/s from $3 × 1.20.
+
 ---
 
 ## 7. Drilling, hatching and the steal
@@ -623,6 +625,7 @@ The server owns damage, rolls, collection flags, cash, training, purchases, inve
 | Drill, DrillSet | Highest owned drill and the set of owned drill levels |
 | Ranch, Mill | Ranch level and treadmill level |
 | Trails, Trail | Unlocked trail count and equipped trail |
+| VisitedTrailShop | Optional visit after the drill upgrade, on the plaza with enough cash. Owning a trail also satisfies the guide. |
 | Animals | Ranch residents |
 | Bag | Pack (up to 48) |
 | Found, Variants | Discovered species and species-mutation pairs |
