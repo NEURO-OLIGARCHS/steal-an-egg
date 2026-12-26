@@ -98,7 +98,7 @@ function H.action(parent,name,text,theme,center,w,h,max,callback)
         if v:IsA("Frame") and v:FindFirstChild("UICorner") then v.UICorner.CornerRadius=UDim.new(0,r-4) end
     end
     UI.Stroke(b,ink,2)
-    if name=="Index" then
+    if name=="Index" or name=="HoldDrill" then
         -- Interface drives this button's scale only while rewards are available.
         b.Activated:Connect(callback)
     else
@@ -131,7 +131,8 @@ function H.navigation(canvas,U)
         for i,b in controls do
             local right=i==#controls
             local x=right and w-111 or 111
-            local y=(vertical and .4 or .45)*h+(right and 0 or i-#controls/2)*81
+            local y=(vertical and .39 or .45)*h+(right and 0 or i-#controls/2)*81
+            if U.phone and not vertical and not right then y=math.max(y,183+(i-1)*80) end
             b.Position=px(x,y)
             b.ButtonScale.Scale=1
         end
@@ -169,7 +170,7 @@ local phases={
     active={size=V(258,68),disc=58,rim=0,name={58,5,130,27,21},timer={190,5,62,28,22},detail={58,31,192,17,14},bar=true},
 }
 function H.event(canvas,U)
-    local outer=H.box(canvas,"Event",UDim2.new(1,-16-U.gear,0,11),px(236,46))
+    local outer=H.box(canvas,"Event",UDim2.new(1,-26-U.gear,0,11),px(236,46))
     outer.AnchorPoint=V(1,0)
     outer.Visible=false
     local fit=UI.new("UIScale",{Name="Fit"},outer)
@@ -235,7 +236,7 @@ function H.event(canvas,U)
             else TS:Create(outer,TweenInfo.new(.3,Enum.EasingStyle.Back),{Size=size}):Play() end
         end
         -- Short phone screens shrink the whole HUD, so the pill takes the free space beside the gear.
-        fit.Scale=U.stackBelow and 1.18 or 1
+        fit.Scale=U.stackBelow and 1.08 or 1
         local seconds=math.max(0,math.ceil(left))
         if look.bar then fill.Size=scale(math.clamp(left/(e.length or 120),0,1),1) end
         if seconds==shown then return end

@@ -45,9 +45,58 @@ local function texture(star)
     masks[key]=Content.fromObject(img)
     return masks[key]
 end
+-- A rolling bank of overlapping, cel-shaded lobes. The lower edge dissolves
+-- first so a cloud can skim the ground without a hard billboard seam.
+local lobes={
+    {-.62,.14,.33},{.6,.18,.34},{.29,-.13,.46},
+    {-.25,-.2,.51},{.05,.2,.44},{-.44,.29,.26},{.48,.37,.22},
+}
+local function cloud(x,y)
+    local value,alpha=1,0
+    for _,q in lobes do
+        local u,v=(x-q[1])/q[3],(y-q[2])/q[3]
+        local r=u*u+v*v
+        if r<1 then
+            local shade=u*.38+v-.36*math.sqrt(1-r)
+            value=1-.23*smooth((shade+.04)*15)-.16*smooth((shade-.5)*12)
+            alpha=math.max(alpha,smooth((1-r)*12))
+        end
+    end
+    return value,alpha*(1-smooth((y-.18)*2.1))
+end
+-- Broken, tapering brush strokes around the leading edge of the pressure wave.
+local function sweep(x,y)
+    local a=math.atan2(y,x)
+    local r=math.sqrt(x*x+y*y)+.018*math.sin(9*a)+.014*math.sin(17*a)
+    local edge=.82+.03*math.sin(23*a)
+    local w=.075+.049*math.sin(5*a)+.038*math.sin(11*a)
+    local band=math.max(0,w-math.abs(r-edge))
+    local arc=.035*math.sin(3*a)-math.abs(r-.6-.07*math.sin(3*a+1))
+    local flecks=.03*math.sin(21*a)-math.abs(r-.934)
+    local spikes=.035*(r-.55)-math.abs(math.sin(7*a+.18*math.sin(3*a)))*.095
+    return 1,smooth(math.max(band,arc,flecks,math.min(spikes,.99-r))*75)
+end
+local function bake(key,n,paint)
+    local size=Vector2.new(n,n)
+    local ok,img=pcall(function() return game.AssetService:CreateEditableImage({Size=size}) end)
+    if not ok or not img then return end
+    local pixels=buffer.create(n*n*4)
+    for y=0,n-1 do
+        for x=0,n-1 do
+            local light,a=paint((x+.5)*2/n-1,(y+.5)*2/n-1)
+            buffer.writeu32(pixels,4*(y*n+x),math.round(light*255)*65793+math.round(a*255)*16777216)
+        end
+    end
+    img:WritePixelsBuffer(Vector2.zero,size,pixels)
+    masks[key]=Content.fromObject(img)
+end
 function FX.warm()
     texture(true)
     texture(false)
+    task.wait()
+    bake("Dust",80,cloud)
+    task.wait()
+    bake("Sweep",160,sweep)
 end
 local function image(parent,star,color,scale)
     local img=Instance.new("ImageLabel")
@@ -155,6 +204,98 @@ function FX.ring(pos,radius,color,life)
     end
     tween(pivot,life,{CFrame=CF(pos)*A(0,2.1,0)})
     Debris:AddItem(pivot,life+.04)
+end
+local mobile=game:GetService("UserInputService").TouchEnabled
+local rng=Random.new()
+local function sprite(host,mask,color,offset)
+    local gui=Instance.new("BillboardGui")
+    gui.LightInfluence=0
+    gui.MaxDistance=90
+    gui.StudsOffsetWorldSpace=offset
+    gui.ClipsDescendants=false
+    gui.Size=UDim2.fromScale(.1,.1)
+    local img=Instance.new("ImageLabel")
+    img.BackgroundTransparency=1
+    img.AnchorPoint=Vector2.one*.5
+    img.Position=UDim2.fromScale(.5,.5)
+    img.Size=UDim2.fromScale(1,1)
+    img.ImageContent=mask
+    img.ImageColor3=color
+    img.Parent=gui
+    gui.Parent=host
+    return gui,img
+end
+local function scatter(gui,img,to,width,life,spin)
+    local rise=life*.29
+    tween(gui,life,{StudsOffsetWorldSpace=to})
+    tween(gui,rise,{Size=UDim2.fromScale(width,width)})
+    tween(img,life,{Rotation=spin})
+    task.delay(rise,function()
+        if not gui.Parent then return end
+        local tail=TweenInfo.new(life-rise,Enum.EasingStyle.Quad,Enum.EasingDirection.In)
+        TS:Create(img,tail,{ImageTransparency=1,Size=UDim2.fromScale(.16,.16)}):Play()
+    end)
+end
+function FX.glints(center,color,count,grow)
+    local pivot=part(center)
+    local k=math.min(2.85,grow)
+    count=math.min(count,mobile and 5 or 8)
+    local phase=rng:NextNumber(0,6.28)
+    for i=1,count do
+        local angle=phase+6.283*i/count
+        local dir=workspace.CurrentCamera.CFrame:VectorToWorldSpace(V(math.sin(angle),math.cos(angle),-.18))
+        local gui,img=sprite(pivot,texture(true),i%2==0 and white or color:Lerp(white,.4),dir*1.35*k)
+        scatter(gui,img,dir*rng:NextNumber(2.5,4.2)*k,rng:NextNumber(.52,1.14)*k,.43,42)
+    end
+    Debris:AddItem(pivot,.46)
+end
+local smoke=Content.fromUri("rbxasset://textures/particles/smoke_main.dds")
+local function puff(host,color,from,to,width,life)
+    local gui,img=sprite(host,masks.Dust or smoke,color,from)
+    img.Rotation=rng:NextNumber(-12,12)
+    img.ImageTransparency=.05
+    scatter(gui,img,to,width,life,img.Rotation+(to.X<0 and -1 or 1)*rng:NextNumber(9,29))
+end
+function FX.dust(host,color,scale,normal,count)
+    for i=1,count do
+        local angle=6.283*i/count
+        local dir=V(math.sin(angle),rng:NextNumber(.23,.94),math.cos(angle))
+        local offset=(normal*.92+dir)*scale
+        puff(host,color:Lerp(white,.86),offset*.12,offset,scale*rng:NextNumber(.86,1.41),.32)
+    end
+end
+function FX.slam(pos,radius,color)
+    local pivot=part(pos+V(0,.14,0))
+    pivot.Name="ShellLanding"
+    local phase=rng:NextNumber(0,6.28)
+    pivot.CFrame*=A(0,phase,0)
+    Debris:AddItem(pivot,.76)
+    if masks.Sweep then
+        local surface=Instance.new("SurfaceGui")
+        surface.Face=Enum.NormalId.Top
+        surface.CanvasSize=Vector2.new(256,256)
+        surface.LightInfluence=0
+        surface.Brightness=1.6
+        surface.Parent=pivot
+        local img=Instance.new("ImageLabel")
+        img.BackgroundTransparency=1
+        img.Size=UDim2.fromScale(1,1)
+        img.ImageContent=masks.Sweep
+        img.Parent=surface
+        pivot.Size=V(.43,.01,.43)*radius
+        tween(pivot,.48,{Size=V(2.3,.01,2.3)*radius,CFrame=pivot.CFrame*A(0,1.3,0)})
+        TS:Create(img,TweenInfo.new(.48,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{ImageTransparency=1}):Play()
+    else
+        FX.ring(pos+V(0,.2,0),radius,white,.48)
+    end
+    local count=mobile and 8 or 10
+    for i=1,count do
+        local angle=phase+6.283*i/count
+        local dir=V(math.sin(angle),0,math.cos(angle))*radius
+        local width=radius*rng:NextNumber(.58,.8)
+        local to=dir*rng:NextNumber(.81,1.08)+V(0,width*.24,0)
+        puff(pivot,hex("fffaf3"),dir*.17,to,width,rng:NextNumber(.51,.68))
+    end
 end
 function FX.land(pos,radius)
     FX.ring(pos+V(0,.15,0),radius*1.65,hex("fff3dc"),.52)

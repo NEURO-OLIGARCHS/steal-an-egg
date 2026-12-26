@@ -93,7 +93,7 @@ highlight.DepthMode=Enum.HighlightDepthMode.Occluded
 highlight.Enabled=false
 highlight.Parent=workspace
 local arrow=Instance.new("ImageLabel",U.gui)
-arrow.Image=R.Library.Icons:GetAttribute("Up")
+arrow.Image=""
 arrow.BackgroundTransparency=1
 arrow.Size=UDim2.fromOffset(36,36)
 arrow.AnchorPoint=Vector2.new(.5,.5)
@@ -102,37 +102,41 @@ local direction=Instance.new("TextLabel",arrow)
 direction.Size=UDim2.fromScale(1,1)
 direction.FontFace=HUD.font
 direction.Text="▲"
-direction.TextColor3=hex("ffea60")
+direction.TextColor3=hex("963CFF")
 direction.BackgroundTransparency=1
 direction.TextScaled=true
-Instance.new("UIStroke",direction).Thickness=2
+local border=Instance.new("UIStroke",direction)
+border.Thickness=3
+border.Color=Color3.new(1,1,1)
 local routeGoal
 local paths=game:GetService("PathfindingService")
 local route=Instance.new("Folder",workspace)
 route.Name="ObjectiveRoute"
 local ground=RaycastParams.new()
 ground.RespectCanCollide=true
-local pieces={}
-local function ribbon(i)
-    if pieces[i] then return pieces[i] end
-    local core=Instance.new("Part")
-    core.Name="Ribbon"
-    core.Anchored=true
-    core.CanCollide=false
-    core.CanQuery=false
-    core.CanTouch=false
-    core.CastShadow=false
-    core.Material=Enum.Material.Neon
-    core.Color=hex("ffbc1f")
-    core.Transparency=1
-    local edge=core:Clone()
-    edge.Name="Glow"
-    edge.Material=Enum.Material.SmoothPlastic
-    edge.Color=hex("d3760e")
-    edge.Parent=core
-    core.Parent=route
-    pieces[i]={core=core,edge=edge}
-    return pieces[i]
+-- Pool flat arrows. Rotate the top surface artwork to follow the path tangent.
+local arrows={}
+local function floorArrow(i)
+    if arrows[i] then return arrows[i] end
+    local part=Instance.new("Part")
+    part.Name="Step"
+    part.Size=V(2.65,.025,2.85)
+    part.Anchored=true
+    part.CanCollide=false
+    part.CanQuery=false
+    part.CanTouch=false
+    part.CastShadow=false
+    part.Transparency=1
+    local surface=Instance.new("SurfaceGui")
+    surface.Face=Enum.NormalId.Top
+    surface.LightInfluence=0
+    surface.CanvasSize=Vector2.new(96,96)
+    surface.Parent=part
+    local icon=F.guideArrow(surface)
+    icon.Rotation=90
+    part.Parent=route
+    arrows[i]={part=part,icon=icon,face=surface,fallback=icon:FindFirstChild("TextLabel")}
+    return arrows[i]
 end
 -- Round within the agent's clearance and resample by arc length.
 local function bake(waypoints)
@@ -173,6 +177,7 @@ local function bake(waypoints)
 end
 local goal,nodes,blocked
 local horizon=140
+local spacing=3.95
 local busy=false
 local nextPlan,version,opacity,progress,phase=0,0,0,0,0
 local dirty=false
@@ -218,58 +223,40 @@ local function plan(pos,target,now)
         nodes=result
         goal=target
         dirty=false
-        phase=(phase+progress)%9
+        phase=(phase+progress)%spacing
         progress=0
         opacity=0
     end)
 end
--- Pool the traveling lights separately from the stationary ribbon. Their
--- phase stays in world distance as the player advances past each segment.
-local lights={}
-local function flow(first,total)
-    local cursor=math.ceil((progress+phase)/9)
-    for i=0,6 do
-        local k=cursor+i
-        local slot=k%7+1
-        local s=k*9-phase
-        local j=math.floor(s/1.35)+1
-        local light=lights[slot]
-        if not light then
-            -- Two short bars form an arrowhead that slides along the ribbon.
-            local left=Instance.new("Part")
-            left.Name="Flow"
-            left.Size=V(.34,.16,1.25)
-            left.Material=Enum.Material.Neon
-            left.Color=hex("fff3a0")
-            left.CanQuery=false
-            left.CanCollide=false
-            left.CanTouch=false
-            left.CastShadow=false
-            left.Anchored=true
-            left.Transparency=1
-            local right=left:Clone()
-            right.Parent=left
-            left.Parent=route
-            light={left=left,right=right}
-            lights[slot]=light
-        end
+-- Phase is measured along the path, independent of player speed.
+local function flow()
+    local first=math.floor((progress+phase)/spacing)
+    for i=1,16 do
+        local k=first+i
+        local step=floorArrow(k%16+1)
         if nodes then
-            light.fade=0
-            if j>=first and j<first+total and (nodes[j+1]-nodes[j]).Magnitude<2.6 then
-                local t=s/1.35-j+1
-                local point=nodes[j]:Lerp(nodes[j+1],t)+V(0,.07,0)
-                -- Blend the heading into the next segment so the arrow turns smoothly.
-                local heading=(nodes[j+1]-nodes[j]):Lerp((nodes[j+2] or nodes[j+1]*2-nodes[j])-nodes[j+1],t)
-                local cf=CFrame.lookAlong(point,heading.Magnitude>.01 and heading or V(0,0,-1))
-                light.left.CFrame=cf*CFrame.new(-.36,0,.2)*CFrame.Angles(0,-.72,0)
-                light.right.CFrame=cf*CFrame.new(.36,0,.2)*CFrame.Angles(0,.72,0)
-                light.fade=math.clamp((s-progress-2)/3,0,1)*math.clamp((56-s+progress)/12,0,1)
-                    *math.clamp((#nodes-j-1)/2,0,1)
+            local distance=k*spacing-phase
+            local ahead=distance-progress
+            local j=math.floor(distance/1.35)+1
+            step.alpha=0
+            if nodes[j+1] and (nodes[j+1]-nodes[j]).Magnitude<2.6 then
+                local t=distance/1.35-j+1
+                local point=nodes[j]:Lerp(nodes[j+1],t)
+                local tangent=(nodes[j+1]-nodes[j]):Lerp((nodes[j+2] or nodes[j+1]*2-nodes[j])-nodes[j+1],t)
+                if tangent.Magnitude>.01 then
+                    step.part.CFrame=CFrame.lookAlong(point,tangent)
+                    step.alpha=math.clamp((ahead-1)/3,0,1)*math.clamp((62-ahead)/10,0,1)
+                        *math.clamp(((#nodes-1)*1.35-distance-1)/3,0,1)
+                end
             end
         end
-        local alpha=(light.fade or 0)*opacity
-        light.left.Transparency=1-alpha
-        light.right.Transparency=1-alpha
+        local alpha=(step.alpha or 0)*opacity
+        step.face.Enabled=alpha>.02
+        step.icon.ImageTransparency=1-alpha
+        if step.fallback then
+            step.fallback.TextTransparency=1-alpha
+            step.fallback.TextStrokeTransparency=1-alpha
+        end
     end
 end
 local function updateRoute(pos,target,dt)
@@ -305,38 +292,8 @@ local function updateRoute(pos,target,dt)
     local show=target and nodes and not dirty
     opacity=math.clamp(opacity+(show and 5 or -6)*dt,0,1)
     if opacity==0 and route.Parent==nil then return end
-    phase=(phase-dt*(U.reduced and 3.5 or 7.5))%63
-    local first=math.floor(progress/1.35)+1
-    local total=nodes and math.min(46,#nodes-first) or 0
-    flow(first,total)
-    for i=1,46 do
-        local piece=ribbon((i+first-2)%46+1)
-        local core,edge=piece.core,piece.edge
-        if i<=total then
-            local j=i+first-1
-            local a,b=nodes[j],nodes[j+1]
-            local length=(b-a).Magnitude
-            if piece.node~=a or piece.dest~=b then
-                piece.node,piece.dest=a,b
-                if length>.01 and length<2.6 then
-                    core.Size=V(.32,.055,length+.09)
-                    edge.Size=V(.63,.03,length+.11)
-                    core.CFrame=CFrame.lookAt((a+b)*.5,b)
-                    edge.CFrame=core.CFrame*CFrame.new(0,-.038,0)
-                end
-            end
-            local s=(j-.5)*1.35
-            local ahead=s-progress
-            piece.fade=length>.01 and length<2.6 and math.clamp((ahead-1.6)/3,0,1)*math.clamp((60-ahead)/12,0,1) or 0
-            piece.s=s
-        elseif nodes then
-            piece.fade=0
-        end
-        local alpha=opacity*(piece.fade or 0)
-        local wave=(.5+.5*math.cos(((piece.s or 0)+phase)*math.pi*2/9))^3
-        core.Transparency=1-alpha*(.4+.6*wave)
-        edge.Transparency=1-alpha*(.39+.34*wave)
-    end
+    if not U.reduced then phase=(phase-dt*3.1)%(spacing*16) end
+    flow()
     route.Parent=opacity>0 and workspace or nil
 end
 -- routed keeps the ground ribbon independent of the screen arrow. The first-session guide marks its
@@ -344,7 +301,7 @@ end
 local routed=false
 local function guide(root,goal,marked)
     routeGoal=goal
-    direction.Visible=not arrow.IsLoaded
+    direction.Visible=true
     local cam=workspace.CurrentCamera
     local rel=goal-root.Position
     local x=rel:Dot(cam.CFrame.RightVector)
@@ -352,7 +309,7 @@ local function guide(root,goal,marked)
     local angle=math.atan2(x,z)
     arrow.Rotation=math.deg(angle)
     arrow.Position=UDim2.fromScale(.5+math.sin(angle)*.15,.46-math.cos(angle)*.19)
-    routed=rel.Magnitude>10 and not U.menu
+    routed=(rel*V(1,0,1)).Magnitude>(marked and U.goal.deposit and C.Range or 7) and not U.menu
     local _,seen=cam:WorldToViewportPoint(goal)
     arrow.Visible=routed and not (marked and seen)
 end
@@ -377,16 +334,21 @@ local function interact()
     elseif active=="Place" and placeSpot then signal:FireServer(active,subject,placeSpot)
     elseif active then signal:FireServer(active,subject) end
 end
-U.action.InputBegan:Connect(function(input)
+local function beginHold(input)
+    if holder then return end
     if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
-        holder=input
+        if active=="Mine" then holder=input end
         interact()
     end
-end)
-U.action.Activated:Connect(function() held=false end)
+end
+U.action.InputBegan:Connect(beginHold)
+U.drill.InputBegan:Connect(beginHold)
+local function releaseHold()
+    held,holder=false,nil
+end
 Input.InputBegan:Connect(function(key,consumed)
     if Run:IsStudio() and key.KeyCode==Enum.KeyCode.F4 then
-        held=false
+        releaseHold()
         U.toggleStudio()
         return
     end
@@ -400,9 +362,10 @@ Input.InputBegan:Connect(function(key,consumed)
 end)
 Input.InputEnded:Connect(function(key)
     -- Lifting the movement or camera finger must not stop a drill held by another one.
-    if key==holder or key.UserInputType==Enum.UserInputType.MouseButton1 or key.KeyCode==Enum.KeyCode.E or key.KeyCode==Enum.KeyCode.ButtonX then held=false end
+    if key==holder or (not holder and (key.UserInputType==Enum.UserInputType.MouseButton1 or key.KeyCode==Enum.KeyCode.E or key.KeyCode==Enum.KeyCode.ButtonX)) then releaseHold() end
 end)
-Input.WindowFocusReleased:Connect(function() held=false end)
+Input.WindowFocusReleased:Connect(releaseHold)
+Input:GetPropertyChangedSignal("PreferredInput"):Connect(releaseHold)
 signal.OnClientEvent:Connect(function(event,a,b,...)
     if Run:IsStudio() and event=="Studio" then U.studioStatus.Text=a return end
     if event=="Secured" then
@@ -410,8 +373,7 @@ signal.OnClientEvent:Connect(function(event,a,b,...)
         F.secured()
         U.capture(a,b)
     elseif event=="Pet" then F.pet(a,b)
-    elseif event=="Bounce" and a==p then
-        U.message("Bounced! Recover your animal")
+
     elseif event=="Hit" then
         local _,hp,_,_,_,duration=...
         if a==p and hp=="0" then revealing=os.clock()+duration+.25 end
@@ -759,11 +721,16 @@ local function tagScale()
     local screen=workspace.CurrentCamera.ViewportSize
     return math.clamp(math.min(screen.X,screen.Y)/680,.62,1)
 end
+local function tagSize(gui,size,factor)
+    local view=workspace.CurrentCamera.ViewportSize
+    local k=gui:IsDescendantOf(W.Fossils) and math.min(1,view.X/view.Y*.88,670/view.Y) or 1
+    return UDim2.new(size.X.Scale*k,size.X.Offset*factor,size.Y.Scale*k,size.Y.Offset*factor)
+end
 local function sizeTags()
     local factor=tagScale()
     for gui,original in tags do
         if gui.Parent then
-            gui.Size=UDim2.new(original.X.Scale,original.X.Offset*factor,original.Y.Scale,original.Y.Offset*factor)
+            gui.Size=tagSize(gui,original,factor)
         else
             tags[gui]=nil
         end
@@ -788,7 +755,7 @@ local function remember(gui)
         local size=gui.Size
         tags[gui]=size
         local factor=tagScale()
-        gui.Size=UDim2.new(size.X.Scale,size.X.Offset*factor,size.Y.Scale,size.Y.Offset*factor)
+        gui.Size=tagSize(gui,size,factor)
     end
 end
 for _,gui in W:GetDescendants() do remember(gui) end
@@ -859,7 +826,7 @@ local function placeEggLabel(camera,gui,focal,headerWidth,headerBottom)
     local point=camera:WorldToViewportPoint(base+V(0,lift,0))
     local drop=0
     local push=math.clamp(point.Z-5,0,gui:GetAttribute("Reach"))
-    if point.Z>0 and point.Z<60 then
+    if point.Z>0 and (point.Z<60 or headerWidth==math.huge) then
         -- The caption is drawn closer to the camera, so it covers more pixels.
         local depth=math.max(1,point.Z-push)
         local mid=camera.ViewportSize*.5
@@ -869,7 +836,10 @@ local function placeEggLabel(camera,gui,focal,headerWidth,headerBottom)
         local limit=6
         if headerWidth and math.abs(x)<headerWidth+math.max(labelWidth(gui)*.5,h) then limit=headerBottom+6 end
         local over=limit-(y-(gui:FindFirstChild("Luck") and .76 or .47)*h)
-        if over>0 then drop=math.min(over*depth/focal,lift+base.Y-gui.Parent.Parent:GetPivot().Position.Y-2.5) end
+        if over>0 then
+            local dy=over*depth/math.max(1,focal*camera.CFrame.UpVector.Y-(limit-mid.Y)*camera.CFrame.LookVector.Y)
+            drop=math.min(dy,lift+base.Y-gui.Parent.Parent:GetPivot().Position.Y-2.5)
+        end
     end
     local offset=V(0,lift-math.max(0,drop),0)
     if (gui.StudsOffsetWorldSpace-offset).Magnitude>.02 then gui.StudsOffsetWorldSpace=offset end
@@ -892,15 +862,38 @@ local function layoutLabels()
             table.insert(taken,{point=point,w=labelWidth(gui),h=gui.Size.Y.Offset})
         end
     end
+    local focus=U.goal and U.goal.deposit
+    if focus and focus.Parent and not U.menu then
+        local marker=focus:FindFirstChild("Marker")
+        local info=marker and marker:FindFirstChild("Info")
+        if info then
+            local extra=math.clamp(camera.ViewportSize.Y*.054,22,44)+10
+            local safe=game:GetService("GuiService"):GetGuiInset()
+            placeEggLabel(camera,info,focal,math.huge,math.max(headerBottom or 0,safe.Y)+extra)
+        end
+    end
     local target=typeof(subject)=="Instance" and subject.Parent==W.Fossils and subject:FindFirstChild("Marker")
-    if target and target:FindFirstChild("Info") then placeEggLabel(camera,target.Info,focal,headerWidth,headerBottom) end
+    if target and target.Parent~=focus and target:FindFirstChild("Info") then placeEggLabel(camera,target.Info,focal,headerWidth,headerBottom) end
     if not refresh then return end
     nextLayout=os.clock()+.12
+    local inset=game:GetService("GuiService"):GetGuiInset()
+    local function reserve(o)
+        if not o or not o.Visible then return end
+        local size=o.AbsoluteSize
+        local pt=o.AbsolutePosition+size*.5+inset
+        table.insert(taken,{point=V(pt.X,pt.Y,0),w=size.X+10,h=size.Y+6})
+    end
+    if not U.menu then
+        for _,name in {"Wallet","Event","Settings","Index","Shop","Ranch","Hotbar","Drop","Interact","Secondary"} do
+            reserve(U.gui.HUD:FindFirstChild(name))
+        end
+        reserve(U.drill)
+    end
     local visible={}
     for gui in tags do
         if gui.Name~="Info" or not gui.Parent then continue end
         local marker=gui.Parent
-        if gui:GetAttribute("Lift") and (camera.CFrame.Position-marker.Position).Magnitude<gui.MaxDistance+20 then
+        if marker.Parent~=focus and gui:GetAttribute("Lift") and (camera.CFrame.Position-marker.Position).Magnitude<gui.MaxDistance+20 then
             placeEggLabel(camera,gui,focal,headerWidth,headerBottom)
         end
         local anchor=marker.Position+gui.StudsOffsetWorldSpace+camera.CFrame:VectorToWorldSpace(gui.StudsOffset)
@@ -912,6 +905,7 @@ local function layoutLabels()
             local priority=distance
             local w,h=gui.Size.X.Offset,gui.Size.Y.Offset
             if model==subject then priority=-500
+            elseif model==focus then priority=-450
             elseif model:GetAttribute("Expires") then priority-=340
             elseif model:GetAttribute("LuckBoost") then priority-=160 end
             if model.Parent==W.Fossils then
@@ -947,6 +941,8 @@ local function layoutLabels()
                 break
             end
         end
+        -- Never suppress the active HP bar when a guardian passes behind it.
+        if item.priority==-500 then free=true end
         item.gui.Enabled=free
         if free then table.insert(taken,item) end
     end
@@ -1231,6 +1227,9 @@ local function frame(dt)
     local root=char and char:FindFirstChild("HumanoidRootPart")
     local h=char and char:FindFirstChildOfClass("Humanoid")
     if not root or not h or h.Health<=0 or not attr("Tier") then
+        releaseHold()
+        U.drill.Visible=false
+        U.action.Visible=false
         if runner then release(runner) end
         movement(nil,nil,false,dt)
         arrow.Visible=false
@@ -1239,7 +1238,7 @@ local function frame(dt)
     end
     local pos=root.Position
     transition(pos.Z<0 and C.zoneAt(pos.Z) or 0)
-    U.pulse.Visible=pos.Z<0 and not attr("Carry")
+
     local carry=attr("Carry")
     local home=W.Pens:FindFirstChild(tostring(attr("Pen")))
     local mill=home and home:FindFirstChild("Mill")
@@ -1264,7 +1263,8 @@ local function frame(dt)
     nearPet=nil
     active=nil
     subject=nil
-    local guided=(attr("Tutorial") or 99)<=#C.Tutorial.steps
+    local stage=attr("Tutorial") or 99
+    local guided=stage<=#C.Tutorial.steps
     local hint="Cross the red line • Find an egg!"
     U.hint.TextColor3=hex("ffffff")
     if carry then
@@ -1275,14 +1275,14 @@ local function frame(dt)
         else
             local pen=W.Pens:FindFirstChild(tostring(attr("Pen")))
             local gate=pen and pen:FindFirstChild("Gate")
-            hint=pos.Z<0 and "Select the drill to excavate" or "Bring "..C.Animals[carry][2].." to your ranch"
+            hint=pos.Z<0 and "Select the drill to excavate" or ""
             if gate then
-                guide(root,gate.Position)
+                if stage<=4 then guide(root,gate.Position) end
                 if pen:FindFirstChild("Lawn") and (pos-pen.Lawn.Position).Magnitude<42 then
                     arrow.Visible,routed=false,false
                     local animal={carry,1,attr("CarrySize") or 2}
                     local list=game.HttpService:JSONDecode(attr("Owned") or "[]")
-                    local mode=Input.PreferredInput
+                    local mode=U.console and Enum.PreferredInput.Gamepad or Input.PreferredInput
                     local spot
                     if mode==Enum.PreferredInput.KeyboardAndMouse then
                         local m=Input:GetMouseLocation()
@@ -1343,11 +1343,13 @@ local function frame(dt)
         end
     end
     -- First-session guide: Tutorial finds the live goal of the step, this draws its caption and the way there.
-    if guided and U.goal and not U.goal.quiet then
-        local aim=U.goal
-        hint=aim and aim.caption or ""
+    local aim=U.goal
+    local captionKey
+    if aim and (guided or aim.ranch) and not aim.quiet then
+        hint=aim.caption or ""
+        captionKey=aim.hintKey
         arrow.Visible,routed=false,false
-        if aim and aim.pos then guide(root,aim.pos,true) end
+        if aim.pos and not aim.ranch and not (aim.deposit and active=="Mine") then guide(root,aim.pos,true) end
     end
     if Run:IsStudio() and pos.Z>=0 and not carry and not onBelt then
         local loose=nearest(W.Hatchlings,pos,9.7)
@@ -1363,20 +1365,27 @@ local function frame(dt)
             subject=tonumber(pet.Name:match("_(%d+)$"))
         end
     end
-    U.hint.Text=(os.clock()<revealing or U.toast.Text~="") and "" or hint
-    local touch=Input.PreferredInput==Enum.PreferredInput.Touch
+    U.showHint(hint,captionKey or hint,U.menu~=nil or os.clock()<revealing or U.toast.Text~="")
+    local touch=not U.console and Input.PreferredInput==Enum.PreferredInput.Touch
     local pickTarget=active=="Pick" and subject or nearPet
     showPickup(not touch and not U.menu and not carry and pickTarget or nil,active=="Pick" and "E" or "Q")
     U.extra.Visible=touch and not U.menu and not carry and nearPet~=nil
     U.extraText.Text="Pick up"
-    U.action.Visible=active~=nil and not U.menu and not (active=="Pick" and not touch)
-    U.verb.Text=(Input.PreferredInput==Enum.PreferredInput.Touch and "" or "[E]  ")..(active=="Mine" and "Hold to drill" or active=="Pick" and "Pick up" or active=="Pet" and "Pet animal" or "Place animal")
+    local drill=touch and active=="Mine" and not U.menu
+    U.drill.Visible=drill
+    U.action.Visible=active~=nil and not drill and not U.menu and not (active=="Pick" and not touch)
+    U.verb.Text=(touch and "" or (U.console or Input.PreferredInput==Enum.PreferredInput.Gamepad) and "[X]  " or "[E]  ")..(active=="Mine" and "Hold to drill" or active=="Pick" and "Pick up" or active=="Pet" and "Pet animal" or "Place animal")
     local target=active=="Mine" and subject or nil
+    U.mining=target
     if target~=targeted then showHP(targeted,false) showHP(target,true) targeted=target end
     local target=typeof(subject)=="Instance" and F.outline(subject) or nil
     if highlight.Adornee~=target then highlight.Adornee=target end
     highlight.Enabled=highlight.Adornee~=nil and not U.menu
-    if U.menu or active~="Mine" then held=false end
+    if U.menu or active~="Mine" then releaseHold() end
+    if U.drillDown.Visible~=(held and drill) then
+        U.drillDown.Visible=held and drill
+        U.drill.ButtonScale.Scale=U.drillScale*(held and .94 or 1)
+    end
     if (held or U.auto and active=="Mine" and not U.menu) and os.clock()-lastShot>=.082 then
         lastShot=os.clock()
         signal:FireServer("Mine",subject)

@@ -1,5 +1,17 @@
 # Progress
 
+## Adaptive controls and first-session guide
+
+Added safe-area HUD spacing, touch hold beside Jump, menu touch-control suppression, gamepad prompts and space for two future rewards shortcuts. Removed the Bounce button and server action. The existing Crack step now reads “Drill it!”. Based on keyframes from the supplied 09.46 clip, the route uses moving #963CFF arrows with white rims, a pulsing destination and a downward marker. Step IDs and completion rules are unchanged.
+
+Studio emulation covered iPhone 7 and 17 Pro, iPad A16, Windows and Xbox One. Tested touch hold and release, E and X damage, portrait rotation, Shop, Index and Ranch. Verified marker and path removal in reach, then a temporary client Run transition and return. Physical devices, simultaneous touch gestures and a complete new-player run remain unverified. Play stopped, simulator restored, eight mirrors verified and saved locally. Approval pending.
+
+## Drill impacts and shell opening
+
+Client-only wrist and ore recoil, load-sensitive motor pitch, directional chips, eased HP numbers and trailing damage bar through zero. Three landings throw shaded dust and broken ground rings. Rare shells charge through a color sequence before cracking. Server timing, rewards, animal entrance and backdrop unchanged.
+
+Studio Play used temporary Hit events and HP changes at 677×338 with touch controls. Verified a single-hit ×1 and repeated-hit ×50, three landings each, 0 / 160 on the last hit, motor playback, transient cleanup and camera reset. Across 601 frames each, 60 FPS with p95 17.79 ms and 18.04 ms respectively. Physical phones and multiplayer not tested. Play stopped, three source mirrors verified, saved locally. Approval pending.
+
 ## Jungle luck floor
 
 Common weights fade from ×4 to zero at ×25 for both Jungle deposits and shell sizes, including repeat substitutions. BalanceCheck passed. Studio server sampled 10,000 rolls each at ×3 and ×30. Chicken counts were 1,579 and zero. Minimum base income at ×30 was $5/s. Play stopped, HatchRoll verified and saved locally. Approval pending.

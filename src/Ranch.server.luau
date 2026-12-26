@@ -144,7 +144,7 @@ function tutorial(p,s)
     local f=s.tut or {}
     s.tut=f
     local met={
-        function() return f.cracked or d.Rescues>0 or #d.Animals>0 end,
+        function() return f.cracked or s.carry~=nil or d.Rescues>0 or #d.Animals>0 end,
         function() return s.carry~=nil or d.Rescues>0 end,
         function() return d.Rescues>0 end,
         function() return #d.Animals>0 end,
@@ -154,8 +154,7 @@ function tutorial(p,s)
         function() return d.Drill>=2 end,
         function() return d.Trails>0 or d.VisitedTrailShop end,
     }
-    -- Older sessions could reach the trail hint by rescuing twice without buying a drill.
-    if d.Tutorial==steps and d.Drill<2 then d.Tutorial=steps-1 end
+    -- Saved progress is monotonic. Drops and catches only change the live target.
     while d.Tutorial<=steps and met[d.Tutorial]() do
         if d.Tutorial==4 then d.FirstResident=d.Animals[1][1] end
         d.Tutorial+=1
@@ -686,25 +685,7 @@ local function purchase(p,s,kind,index)
     if upgrade then signal:FireAllClients("Upgrade",p,kind,s.slot) end
     notify(p,(kind=="Mill" and "Treadmill" or kind)..(upgrade and " upgraded!" or " equipped!"),upgrade and "upgrade" or "coin")
 end
-local function bounce(root,speed,from)
-    if root:CanSetNetworkOwnership() then root:SetNetworkOwner(nil) end
-    local h=root.Parent:FindFirstChildOfClass("Humanoid")
-    h:ChangeState(Enum.HumanoidStateType.Freefall)
-    local anchor=Instance.new("Attachment",root)
-    local impulse=Instance.new("LinearVelocity")
-    impulse.Attachment0=anchor
-    -- Push away from the source when known, otherwise toward the plaza.
-    local away=from and (root.Position-from)*V(1,0,1)
-    away=away and away.Magnitude>.1 and away.Unit or V(-root.Position.X*.15/speed,0,1)
-    impulse.VectorVelocity=away*speed+V(0,20,0)
-    impulse.MaxForce=root.AssemblyMass*950
-    impulse.Parent=root
-    task.delay(.18,function()
-        impulse:Destroy()
-        anchor:Destroy()
-        if root.Parent and root:CanSetNetworkOwnership() then root:SetNetworkOwnershipAuto() end
-    end)
-end
+
 local function studioAction(p,s,command,value,mutation)
     if clock()<(s.nextTest or 0) then return end
     s.nextTest=clock()+.1
@@ -761,33 +742,7 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
     if not root or not s.last or (root.Position-s.last).Magnitude>math.min(math.max(8,s.speed*.12),s.credit+2) then return end
     local d=s.profile.data
     if type(action)~="string" then return end
-    if action=="Bounce" and root.Position.Z< -3 and not s.carry and s.selected==0 and clock()>=(s.pulse or 0) then
-        local best,nearest=C.Bounce.distance,nil
-        for other,state in states do
-            local target=character(other)
-            if not target or not state.carry or target.Position.Z>=-3 or clock()<state.deadline or clock()<(state.shield or 0) then continue end
-            local delta=target.Position-root.Position
-            if delta.Magnitude<best and delta.Unit:Dot(root.CFrame.LookVector)>.25 then
-                best=delta.Magnitude
-                nearest=other
-            end
-        end
-        if nearest then
-            local victim=states[nearest]
-            local pos=character(nearest).Position
-            s.pulse=clock()+C.Bounce.cooldown
-            victim.shield=clock()+C.Bounce.protection
-            local kept=victim.carryInfo and victim.carryInfo.private
-            spawnAnimal(victim.carry,V(pos.X,C.floorY(pos.Z),pos.Z),victim.zone,nil,nil,nil,{regrab=true,private=kept})
-            clearCarry(nearest,victim)
-            if victim.profile.data.Tutorial==3 then victim.profile.data.Tutorial=2 tutorial(nearest,victim) end
-            victim.knockUntil=clock()+.55
-            character(nearest):SetAttribute("KnockUntil",victim.knockUntil)
-            bounce(character(nearest),C.Bounce.kick,root.Position)
-            signal:FireAllClients("Bounce",nearest,root.Position)
-        end
-        return
-    end
+
     if action=="Mine" then mine(p,s,root,arg) return end
     if action=="Pick" and typeof(arg)=="Instance" then pick(p,s,root,arg) return end
     if action=="Drop" then
@@ -799,7 +754,7 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
             life=math.clamp(info.untilTime-clock(),12,C.Lifetime)})
         watch(s.zone,m,spot,clock())
         clearCarry(p,s)
-        if d.Tutorial==3 then d.Tutorial=2 end
+        -- Keep the rescue step. The client can guide recovery without rewinding progress.
         stats(p,s)
         return
     end
@@ -888,7 +843,7 @@ local function capture(p,s,i,z,now,from)
     local model=spawnAnimal(s.carry,spot,i,p,nil,C.Chase.catchLock,{regrab=true,private=s.carryInfo and s.carryInfo.private})
     clearCarry(p,s)
     local d=s.profile.data
-    if d.Tutorial==3 then d.Tutorial=2 tutorial(p,s) end
+
     s.knockUntil=now+C.Fling.flight
     root:SetAttribute("KnockUntil",s.knockUntil)
     -- Immediate knockback: the runner's own client applies the launch the moment Caught arrives, so

@@ -67,34 +67,42 @@ local function read(k)
     return Http:JSONDecode(p:GetAttribute(k) or "[]")
 end
 local gui=create("ScreenGui",p.PlayerGui,{Name="Excavation",ResetOnSpawn=false,DisplayOrder=4,ZIndexBehavior=Enum.ZIndexBehavior.Sibling})
+gui.ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
+gui.SafeAreaCompatibility=Enum.SafeAreaCompatibility.None
+gui.ClipToDeviceSafeArea=true
 gui.RootLocalizationTable=H.locale
 local canvas=create("Frame",gui,{Name="HUD",BackgroundTransparency=1})
 local sizing=Instance.new("UIScale",canvas)
 local U={gui=gui}
-local layoutNav
+local layoutNav,placeDrill,fitHints
 local input=game:GetService("UserInputService")
 local function resize()
     local size=gui.AbsoluteSize
-    -- Short landscape phones need larger touch targets. The taller stack only applies with the Gift button.
-    U.phone=input.TouchEnabled and size.Y<420
-    local s=math.clamp(math.min(size.X/700,size.Y/(U.phone and not C.GiftEnabled and 540 or 610)),.3,1.38)
+    U.console=game:GetService("GuiService"):IsTenFootInterface()
+    local pad=U.console and Vector2.new(math.floor(size.X*.035),math.floor(size.Y*.028)) or Vector2.zero
+    size-=pad*2
+    canvas.Position=offset(pad.X,pad.Y)
+    U.phone=input.TouchEnabled and math.min(size.X,size.Y)<440
+    local s=math.clamp(math.min(size.X/750,size.Y/(U.phone and 555 or 650)),.25,1.38)
     sizing.Scale=s
     local w,h=size.X/s,size.Y/s
     canvas.Size=offset(w,h)
     local vertical=w<h
     U.portrait=vertical
     U.compact=input.TouchEnabled or size.Y<520 or w<1010
-    U.stackBelow=U.compact and w<1210
+    U.stackBelow=w<985
+    if placeDrill then task.defer(placeDrill) end
+    if fitHints then fitHints() end
     if layoutNav then
         layoutNav(w,h,vertical)
         U.wallet.Position=offset(16,U.compact and 13 or h-149)
         U.action.Position=UDim2.new(.5,0,1,-127)
         U.extra.Position=UDim2.new(.5,0,1,-187)
-        U.pulse.Position=UDim2.new(1,-104,.45,U.phone and 72 or 79)
-        U.drop.Position=U.pulse.Position
+        U.drop.Position=UDim2.new(1,-111,.45,82)
     end
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+input:GetPropertyChangedSignal("PreferredInput"):Connect(resize)
 resize()
 local N=require(R.Amount)
 local wallet,cashValue,cashRate,cashPill,speedValue,speedRate=H.wallet(canvas)
@@ -188,8 +196,8 @@ local function hintPill(y,tint,edge,z)
     local look={height=44,letter=12}
     function look.fit()
         local available=canvas.Size.X.Offset
-        if not U.stackBelow and not U.menu then available-=820 end
-        outer.Size=offset(math.clamp(utf8.len(t.Text)*look.letter+62,248,math.clamp(available,345,610)),look.height)
+        if not U.stackBelow and not U.menu then available-=720 end
+        outer.Size=offset(math.clamp(utf8.len(t.Text)*look.letter+62,248,math.clamp(available,254,610)),look.height)
     end
     t:GetPropertyChangedSignal("Text"):Connect(function()
         local text=t.Text
@@ -205,7 +213,7 @@ local function hintPill(y,tint,edge,z)
 end
 local hintFrame,hintLook
 U.hint,hintFrame,hintLook=hintPill(46,"ffffff","7fd8ff",5)
--- First-session guide: the same pill, larger, gold and with an optional progress bar.
+-- The objective shares the top lane with the biome and training counters.
 local hintBar=create("Frame",U.hint.Parent,{Name="Progress",AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,22,1,-7),
     Size=UDim2.new(1,-44,0,7),BackgroundColor3=H.ink,BorderSizePixel=0,Visible=false})
 K.corner(hintBar,4)
@@ -217,7 +225,7 @@ function U.guideHint(on,progress)
         guiding=on
         hintLook.height,hintLook.letter=on and 58 or 44,on and 17 or 12
         U.hint.UITextSizeConstraint.MaxTextSize=on and 29 or 20
-        U.hint.Parent.UIStroke.Color=hex(on and "ffd24a" or "7fd8ff")
+        U.hint.Parent.UIStroke.Color=hex(on and "963CFF" or "7fd8ff")
         hintLook.fit()
     end
     local bar=on and progress~=nil
@@ -227,8 +235,48 @@ function U.guideHint(on,progress)
         hintFill.Size=scale(progress or 0,1)
     elseif bar then tween(hintFill,.2,{Size=scale(progress,1)}) end
 end
+-- A caption may be obscured by a menu or toast. Resume the same lifetime
+-- when it clears instead of starting another announcement every frame.
+local hintKey,started
+local seenHints={}
+local function fadeHint(a)
+    local inner=U.hint.Parent
+    hintFrame.BackgroundTransparency=a
+    inner.BackgroundTransparency=a
+    inner.UIStroke.Transparency=.2+.8*a
+    U.hint.TextTransparency=a
+    local stroke=U.hint:FindFirstChildOfClass("UIStroke")
+    if stroke then stroke.Transparency=a end
+    hintBar.BackgroundTransparency=a
+    hintFill.BackgroundTransparency=a
+end
+function U.showHint(text,key,blocked)
+    if blocked or text=="" then
+        if U.hint.Text~="" then U.hint.Text="" end
+        return
+    end
+    local now=os.clock()
+    if key~=hintKey then
+        hintKey=key
+        started=seenHints[key] or now
+        seenHints[key]=started
+    end
+    local age=now-started
+    if age>=3.3 then
+        if U.hint.Text~="" then U.hint.Text="" end
+        return
+    end
+    if U.hint.Text~=text then U.hint.Text=text end
+    local t=math.clamp((age-2.85)/.45,0,1)
+    fadeHint(t*t*(3-2*t))
+end
 local toastFrame
-U.toast,toastFrame=hintPill(96,"ffed64","ffd24a",10)
+local toastLook
+U.toast,toastFrame,toastLook=hintPill(96,"ffed64","ffd24a",10)
+fitHints=function()
+    hintLook.fit()
+    toastLook.fit()
+end
 local toastId=0
 function U.message(text,duration)
     toastId+=1
@@ -238,6 +286,56 @@ function U.message(text,duration)
 end
 U.action=H.action(canvas,"Interact",nil,"Ranch",scale(.5,.8),252,56,24,function() end)
 U.action.Visible=false
+-- Reserve the space next to the stock jump button in physical GUI pixels.
+U.drill=H.action(gui,"HoldDrill",nil,"Ranch",scale(.8,.75),100,80,24,function() end)
+U.drill.Visible=false
+U.drill.Selectable=false
+H.pattern(U.drill.Face,16).ImageTransparency=.68
+H.text(U.drill,"Hold","HOLD",offset(5,6),offset(90,22),17)
+H.text(U.drill,"Drill","DRILL",offset(4,25),offset(92,35),27)
+U.drillDown=H.box(U.drill,"Pressed",offset(13,62),offset(74,5),hex("ffffff"),3,12)
+U.drillDown.Visible=false
+local jump
+local function bindJump(button)
+    if button.Name~="JumpButton" or not button:IsA("GuiObject") then return end
+    jump=button
+    button:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeDrill)
+    button:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeDrill)
+    placeDrill()
+end
+placeDrill=function()
+    local size=gui.AbsoluteSize
+    local small=math.min(size.X,size.Y)<490
+    local diameter=small and 70 or 104
+    local x,y=size.X-diameter*.5-26,size.Y-diameter*.5-35
+    if jump and jump.Parent and jump.AbsoluteSize.X>0 then
+        local center=jump.AbsolutePosition-gui.AbsolutePosition+jump.AbsoluteSize*.5
+        x,y=center.X,center.Y
+        diameter=jump.AbsoluteSize.X
+    end
+    local factor=math.clamp(diameter/100,.73,1.12)
+    local half=50*factor
+    local dx=x-diameter*.5-half-14
+    local dy=y-diameter*.28
+    if size.X<size.Y then
+        dx=x
+        dy=y-diameter*.5-40*factor-16
+    end
+
+    U.drill.Position=offset(math.clamp(dx,half+6,math.max(half+6,size.X-half-6)),
+        math.clamp(dy,half+6,math.max(half+6,size.Y-half-6)))
+    U.drillScale=factor
+    U.drill.ButtonScale.Scale=factor*(U.drillDown.Visible and .94 or 1)
+end
+local touchGui=p.PlayerGui:FindFirstChild("TouchGui")
+if touchGui then
+    local button=touchGui:FindFirstChild("JumpButton",true)
+    if button then bindJump(button) end
+end
+p.PlayerGui.DescendantAdded:Connect(bindJump)
+U.drill:GetPropertyChangedSignal("Visible"):Connect(function()
+    if U.drill.Visible then placeDrill() end
+end)
 U.extra=H.action(canvas,"Secondary",nil,"Index",scale(.5,.7),222,54,24,function() if U.secondary then U.secondary() end end)
 U.extra.Visible=false
 U.extraText=H.text(U.extra,"Verb","",offset(9,3),offset(204,40),24)
@@ -258,8 +356,9 @@ local function hotbar()
     local count=danger and 1 or math.clamp(#bag+1,3,9)
     local tier=attr("Tier") or 1
     local width=canvas.Size.X.Offset
-    local stride=math.min(83,math.floor((width-(U.compact and (U.portrait and 26 or 322) or 568))/count))
-    dock.Position=UDim2.new(.5,0,1,U.portrait and count>4 and -174 or -9)
+    local margin=U.portrait and 36 or U.compact and math.min(width*.55,460/sizing.Scale) or 568
+    local stride=math.min(83,math.floor((width-margin)/count))
+    dock.Position=UDim2.new(.5,0,1,U.portrait and -math.ceil((count>3 and 210 or 14)/sizing.Scale) or -12)
     U.action.Position=UDim2.new(.5,0,1,dock.Position.Y.Offset-118)
     U.extra.Position=UDim2.new(.5,0,1,dock.Position.Y.Offset-178)
     dock.Size=offset(count*stride,math.min(78,stride))
@@ -308,7 +407,18 @@ local shade=create("ScreenGui",p.PlayerGui,{Name="MenuShade",ResetOnSpawn=false,
     ScreenInsets=Enum.ScreenInsets.None})
 create("Frame",shade,{Size=scale(1,1),BackgroundColor3=overlay.BackgroundColor3,BackgroundTransparency=overlay.BackgroundTransparency,BorderSizePixel=0})
 overlay.BackgroundTransparency=1
-overlay:GetPropertyChangedSignal("Visible"):Connect(function() shade.Enabled=overlay.Visible end)
+local guiService=game:GetService("GuiService")
+local savedControls
+overlay:GetPropertyChangedSignal("Visible"):Connect(function()
+    shade.Enabled=overlay.Visible
+    if overlay.Visible and savedControls==nil then
+        savedControls=guiService.TouchControlsEnabled
+        guiService.TouchControlsEnabled=false
+    elseif not overlay.Visible and savedControls~=nil then
+        guiService.TouchControlsEnabled=savedControls
+        savedControls=nil
+    end
+end)
 local drillButtons={}
 function U.close()
     if U.window then
@@ -443,6 +553,7 @@ local function shop(f,w,h,trail)
     f.ScrollingDirection=Enum.ScrollingDirection.X
     local purchases=read(trail and "TrailSet" or "DrillSet")
     local sprites,portraits
+    local options={}
     if trail then
         sprites=require(R.Content.TrailIcons)
         portraits=require(R.RanchPortraits).new()
@@ -472,8 +583,9 @@ local function shop(f,w,h,trail)
             K.corner(chip,999)
             label(chip,gain,.05,.06,.9,.88,"9fe26f")
         end
-        if i==(unlocked or 0)+1 and not owned then
-            local badge=create("Frame",card,{AnchorPoint=Vector2.new(.5,.5),Position=scale(.85,.005),Size=offset(58,26),Rotation=8,BackgroundColor3=K.active,BorderSizePixel=0,ZIndex=3})
+        local badge
+        if i>unlocked and not owned then
+            badge=create("Frame",card,{AnchorPoint=Vector2.new(.5,.5),Position=scale(.85,.005),Size=offset(58,26),Rotation=8,BackgroundColor3=K.active,BorderSizePixel=0,ZIndex=3})
             finish(badge,"9fe26f",999)
             label(badge,"NEXT",.08,.08,.84,.84).ZIndex=4
         end
@@ -502,7 +614,7 @@ local function shop(f,w,h,trail)
             if not owned and N.less(attr("Cash") or "0",C.cost(kind,i)) then return end
             if i~=equipped then signal:FireServer(kind,i) end
         end)
-        if i==(unlocked or 0)+1 and not owned then U.nextBuy=buy end
+        if badge then options[i]={badge=badge,buy=buy} end
         if not owned and i~=equipped then
             local lock=create("ImageLabel",buy,{Name="PriceLock",BackgroundTransparency=1,
                 Image=H.icons.Lock,ScaleType=Enum.ScaleType.Fit,
@@ -527,6 +639,20 @@ local function shop(f,w,h,trail)
             update()
         end
     end
+    -- The server allows direct purchases. Track the highest affordable rank,
+    -- even if income changes while the player is browsing the store.
+    local function recommend()
+        local cash=attr("Cash") or "0"
+        local best
+        for i=#list,unlocked+1,-1 do
+            if options[i] and not N.less(cash,C.cost(kind,i)) then best=i break end
+        end
+        for i,option in options do option.badge.Visible=i==(best or unlocked+1) end
+        U.nextBuy=best and options[best].buy
+        U.buyOffset=best and math.max(0,best-2)*width*U.windowScale
+    end
+    table.insert(drillButtons,recommend)
+    recommend()
     f.CanvasPosition=Vector2.new(math.max(0,unlocked-1)*width*U.windowScale,0)
     -- Page arrows on the field edges for mouse users.
     local field=f.Parent
@@ -732,7 +858,7 @@ local function index(field,cw,ch,f,focusReward)
     end
     if hasEvent then page(0,"Limited","8a3fbf") end
     tabs.CanvasSize=offset(x+4,0)
-    tabs.CanvasPosition=Vector2.new(math.max(0,focus-leftW*.6)*U.windowScale,0)
+    tabs.CanvasPosition=Vector2.new(math.max(0,focus-leftW+8)*U.windowScale,0)
     f.Position=offset(8,62)
     f.Size=offset(leftW,ch-70)
     f.ScrollingDirection=Enum.ScrollingDirection.Y
@@ -1076,6 +1202,7 @@ function U.open(mode,keep,stall)
     if attr("Danger") and isRanch then U.message("Return safely before making changes") return end
     U.close()
     U.menu=mode
+    U.drill.Visible=false
     if not keep then U.toast.Text="" end
     overlay.Visible=true
     overlay.Parent=gui
@@ -1219,8 +1346,9 @@ do
     p:GetAttributeChangedSignal("FirstResident"):Connect(updateBadge)
     updateBadge()
 end
-U.pulse=H.action(canvas,"Pulse","Bounce","Gift",scale(.9,.6),158,54,24,function() signal:FireServer("Bounce") end)
-U.pulse.Visible=false
+-- Two future shortcuts fit between the event panel and Ranch.
+local shortcuts=H.box(canvas,"RewardSlots",UDim2.new(1,-204,0,122),offset(184,76))
+shortcuts.Visible=false
 -- Put the carried animal down. The server allows it C.DropDelay seconds after the pickup.
 local nextDrop=0
 local function dropWait()
@@ -1244,7 +1372,7 @@ local function dropControl()
     if not carrying then dropLook=nil return end
     local wait=math.ceil(dropWait())
     local mode=input.PreferredInput
-    local text=wait>0 and tostring(wait) or mode==Enum.PreferredInput.Touch and "" or mode==Enum.PreferredInput.Gamepad and "B" or "G"
+    local text=wait>0 and tostring(wait) or U.console and "B" or mode==Enum.PreferredInput.Touch and "" or mode==Enum.PreferredInput.Gamepad and "B" or "G"
     if text==dropLook then return end
     dropLook=text
     UI.Recolor(U.drop,wait>0 and "gray" or "yellow")
@@ -1254,7 +1382,9 @@ local function dropControl()
     dropVerb.Size=offset(text~="" and 100 or 140,42)
 end
 input.InputBegan:Connect(function(key,consumed)
-    if not consumed and (key.KeyCode==Enum.KeyCode.G or key.KeyCode==Enum.KeyCode.ButtonB) then drop() end
+    if consumed then return end
+    if key.KeyCode==Enum.KeyCode.ButtonB and U.menu then U.close() return end
+    if key.KeyCode==Enum.KeyCode.G or key.KeyCode==Enum.KeyCode.ButtonB then drop() end
 end)
 -- Event pill. U.eventChanged(id,phase,event) runs on every change of the event or of its phase ("next",
 -- "soon", "active"); U.eventWarning(id) runs once when the last ten seconds begin. U.event keeps the current state.
@@ -1424,7 +1554,13 @@ K.captionPair(prompt,zoneSpeed,.76,1.92)
 shoe.Image="rbxassetid://98292714980053"
 local zonePop=create("UIScale",zoneFrame,{})
 function U.zoneBounds()
-    if not zoneFrame.Visible or U.menu then return end
+    if U.menu then return end
+    if hintFrame.Visible or toastFrame.Visible then
+        local bottom=toastFrame.Visible and toastFrame or hintFrame
+        local inset=game:GetService("GuiService"):GetGuiInset()
+        return math.max(hintFrame.AbsoluteSize.X,toastFrame.AbsoluteSize.X)*.5+10,bottom.AbsolutePosition.Y+bottom.AbsoluteSize.Y+inset.Y+5
+    end
+    if not zoneFrame.Visible then return end
     local width=math.max(face.TextBounds.X+zoneTitle.TextBounds.X,prompt.TextBounds.X+zoneSpeed.TextBounds.X+shoe.AbsoluteSize.X)
     local inset=game:GetService("GuiService"):GetGuiInset()
     return width*.5+14,zoneFrame.AbsolutePosition.Y+zoneFrame.AbsoluteSize.Y+inset.Y+6
@@ -1457,12 +1593,14 @@ game:GetService("RunService").RenderStepped:Connect(function()
         zoneFrame.Position=UDim2.new(.5,0,0,-200)
         return
     end
-    local y=U.stackBelow and 148 or 6
+    local y=U.stackBelow and 148 or 9
+    zoneFrame.Size=offset(math.min(560,canvas.Size.X.Offset-(U.stackBelow and 40 or 720)),58)
+    if showing or U.awardActive then y+=50 end
     zoneFrame.Position=UDim2.new(.5,0,0,y)
     if zoneFrame.Visible then y+=64 end
-    hintFrame.Position=UDim2.new(.5,0,0,math.max(showing and (U.stackBelow and 198 or 52) or 46,y))
-    y=math.max(46,y)+(hintFrame.Visible and hintLook.height+4 or 0)
-    toastFrame.Position=UDim2.new(.5,0,0,math.max(96,y))
+    hintFrame.Position=UDim2.new(.5,0,0,y)
+    y+=hintFrame.Visible and hintLook.height+9 or 0
+    toastFrame.Position=UDim2.new(.5,0,0,y)
 end)
 resize()
 refresh()

@@ -38,11 +38,10 @@ Steal an Egg is a multiplayer collect-and-escape game. Players leave a safe plaz
 
 | Action | Keyboard and mouse | Gamepad | Touch |
 | --- | --- | --- | --- |
-| Drill, interact, place | Hold E or hold left mouse | X | Action button |
+| Drill, interact, place | Hold E or hold left mouse | Hold X | Hold Drill next to Jump, tap other actions |
 | Pick up a loose creature | Q (E when no deposit is nearby) | Y | Action button |
 | Select drill or pack slot | 1 is the drill, 2–9 are pack slots | — | Hotbar |
 | Auto drill | Settings → Auto drill | Settings | Settings |
-| Bounce an opposing carrier | HUD Bounce | HUD | HUD |
 | Toggle Slow Mode | Settings → Slow mode | Settings | Settings |
 | Reduce effects | Settings → Effects | Settings | Settings |
 | Open menus | Index, Shop, Ranch and Settings | HUD | HUD |
@@ -375,7 +374,6 @@ Reduced FX limits decorative effects while keeping the same server timing. A ski
 - Pickup wakes the biome guardian, which targets the nearest active carrier from its biome: Idle → Alert → Chase → Attack → Recovery → Return. Only the target hears the chase music.
 - A catch drops the creature where the carrier was caught and knocks the carrier toward safety with the biome's `kick`. The drop gets a fresh 35 s lifetime and a 4 s reservation for the original owner. Carriers never lose health.
 - After a pickup, a 3 s grace period protects the carrier.
-- Bounce: an empty-handed player in the field can knock a carrier within 9 studs in front of them. The dropped creature becomes free for anyone. Cooldown 8 s, victim protection 5 s.
 
 ### Extraction
 
@@ -545,7 +543,7 @@ The luck event reuses regular species and their Index claims. Starfall remains i
 | Element | Contents |
 | --- | --- |
 | HUD left | Index, Shop. Gift (empty 7-day rewards window) stays hidden until C.GiftEnabled |
-| HUD right | Ranch, Settings gear (auto drill, slow mode, effects), contextual Bounce |
+| HUD right | Ranch, Settings gear (auto drill, slow mode, effects), contextual Drop and touch drill hold, space for daily rewards and slots |
 | Counters and hotbar | Cash, income per second and Speed at lower left or upper left on compact displays. Bottom hotbar for drill and up to 8 pack animals |
 | Index | Biome discovery cards and one cash and Speed claim per species |
 | Ranch | Income including Harvest, wrapped residents, scrolling pack, sort and special filter, Equip Best, confirmed quick sell. The selected 3D card shows base earnings with mutation and size, lock, Equip/Unequip and confirmed Sell. Portrait screens put the card below the grid |
@@ -553,7 +551,7 @@ The luck event reuses regular species and their Index claims. Starfall remains i
 | Trail shop | 20 independently purchasable trails |
 | Upgrade signs | RanchBoard and MillBoard SurfaceGuis on each ranch |
 | World labels | Deposit name, rarity and HP bar. Loose pets show an hourglass with a cyan countdown that turns red for the last ten seconds, colored rarity and green income per second. Ranch residents use the same style without a timer. Drop odds stay hidden |
-| Feedback | Damage lanes, speed gain slide-in, milestones, discoveries, notifications, route ribbon toward objectives |
+| Feedback | Damage lanes, speed gain slide-in, milestones, discoveries, notifications, moving violet arrows with white outlines and a pulsing target circle |
 | Standings | Physical boards for peak cash, Speed and playtime with a personal row |
 
 ---
@@ -581,7 +579,7 @@ The luck event reuses regular species and their Index claims. Starfall remains i
 | | HatchFX | Egg aura, reveal rays, flash, ground rings, pet lift and landing dust |
 | | Motion | Effects, sounds, drilling feedback, hatch sequence, guardians, residents, pets, gains |
 | | Library | Curated meshes, portraits, mineral models, icons and scenery |
-| ServerScriptService | Ranch (Script) | Authoritative loop: profiles, movement credit, mining, rolls, pickup, extraction, ranch, purchases, claims, Bounce, income, training |
+| ServerScriptService | Ranch (Script) | Authoritative loop: profiles, movement credit, mining, rolls, pickup, extraction, ranch, purchases, claims, income, training |
 | | HatchRoll | Luck, species, mutation and size draws |
 | | Guardians | Guardian state machine and targeting |
 | | Roaming | Server-planned resident walks |
@@ -601,7 +599,6 @@ A single RemoteEvent, `ReplicatedStorage.ExpeditionSignal`, carries all traffic.
 | Mine | Deposit model | Range, cooldown, empty hands, field only |
 | Pick | Creature model | Reservation, range, lifetime |
 | Slow | — | Toggle Slow Mode |
-| Bounce | — | Field only, empty hands, cooldown |
 | Select | Pack index | 0 selects the drill |
 | Pet | Resident index | Plaza only, within 10 studs, 2 s cooldown |
 | Lock, Sell, Bulk, Trade | Pack index + revision | Stale revisions are rejected |
@@ -611,7 +608,7 @@ A single RemoteEvent, `ReplicatedStorage.ExpeditionSignal`, carries all traffic.
 | Drill, Trail | Level | Plaza only |
 | Mill, Ranch | Board + level | Caller owns the board, level is next and cash is sufficient |
 
-**Server → client:** `Hit`, `Alert`, `Caught`, `Bounce`, `Secured`, `Milestone`, `Gain`, `Upgrade`, `Pet`, `Message`.
+**Server → client:** `Hit`, `Alert`, `Caught`, `Secured`, `Milestone`, `Gain`, `Upgrade`, `Pet`, `Message`.
 
 **Player attributes** mirror state for the UI: `Speed`, `Effective`, `Slow`, `Power`, `Cash`, `Tier`, `Drill`, `Income`, `Pen`, `Selected`, `Mill`, `Ranch`, `Trail`, `Trails`, `Revision`, `Danger`, `Pursued`, `Training`, plus JSON attributes `DrillSet`, `TrailSet`, `Found`, `Variants`, `Owned`, `Bag`, `Claims`.
 

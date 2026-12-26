@@ -597,21 +597,25 @@ function Ore.attach(m,ratio)
     return s
 end
 
-local function crumble(s,t)
+local function crumble(s,t,kick)
+    kick=kick or 0
     for _,r in s.rocks do
         local a=smooth(((1-s.hp)*1.32-r.order)/(#s.rocks==1 and 1.24 or .39))
-        if a~=r.last then
+        if a~=r.last or kick~=s.lastKick then
             r.last=a
             local v=r.part
             v.Transparency=a
             local off=r.dir*(.83*a)+V(0,.27*sin(pi*a)-1.4*a*a,0)
-            v.CFrame=s.origin*(r.base+off*s.k)*A(a*.4,0,-r.dir.X*a*.52)
+            local jolt=kick*(1-a)
+            off+=(r.dir*.21+V(0,-.17,0))*jolt
+            v.CFrame=s.origin*(r.base+off*s.k)*A(a*.4+jolt*.037,0,-r.dir.X*(a*.52+jolt*.085))
         end
         if r.lava then
             r.lava.Color3=H("ff5010"):Lerp(H("ffdf47"),.5+.5*sin(t*3+r.order*9))
             r.lava.Transparency=a+(1-a)*(.18+.15*sin(t*4+r.order*7))
         end
     end
+    s.lastKick=kick
 end
 
 local function animate(s,t)
@@ -730,12 +734,15 @@ function Ore.step(s,m,now,d,reduced)
         record(s,v.Parent,v)
         s.damage=nil
     end
+    if active and s.target<(s.previous or s.hp) then s.hit=now end
+    s.previous=s.target
+    local kick=0
+    if s.hit and active and now-s.hit<.19 then
+        local u=(now-s.hit)/.19
+        kick=sin(.35+u*6)*(1-u)^2*1.42
+    end
     if s.home and near then
-        if s.target<(s.previous or s.hp) then s.hit=now end
-        s.previous=s.target
-        local u=math.min(1,(now-(s.hit or -1))/.26)
-        local kick=sin(pi*u)*(1-u)
-        local pose=s.home*CF(0,s.k*(.083*sin(t*2.2)-.35*kick),0)*A(0,.056*sin(t*1.6),.028*sin(2*t)+.18*kick)
+        local pose=s.home*CF(0,s.k*(.083*sin(t*2.2)-.31*kick),0)*A(0,.056*sin(t*1.6),.028*sin(2*t)+.145*kick)
         s.model.Heart:PivotTo(frame*pose)
         s.focus=pose.Position
         s.lift=pose.Position-s.home.Position
@@ -745,9 +752,9 @@ function Ore.step(s,m,now,d,reduced)
         s.hp+=(s.target-s.hp)*(1-math.exp(-11*dt))
         if math.abs(s.hp-s.target)<.001 then s.hp=s.target end
     end
-    if s.damage~=s.hp or (active and s.id==25 and now>=(s.shineAt or 0)) then
+    if s.damage~=s.hp or kick~=s.lastKick or (active and s.id==25 and now>=(s.shineAt or 0)) then
         s.damage=s.hp
-        crumble(s,t)
+        crumble(s,t,kick)
     end
     if not active then return end
     animate(s,t)

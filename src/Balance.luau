@@ -177,7 +177,7 @@ C.DropDelay=3
 -- Steps advance on the server from real actions (see Ranch tutorial()).
 -- Until the first rescue the guardian is slower and pickup protection covers a direct run home.
 C.Tutorial={firstChase=.8,grace=5,steps={
-    {"Crack","Crack it!"},
+    {"Crack","Drill it!"},
     {"Pick","Grab it!"},
     {"Run","RUN!"},
     {"Place","Place it!"},
@@ -676,7 +676,7 @@ function C.bulkSafe(a)
     -- Cogpup was Epic. Keep it protected from bulk sale for returning players.
     return a[1]~=90 and not a[4] and a[2]==1 and C.sizeRank(a[3])<=1 and C.Animals[a[1]][4]<4 and (not a[5] or a[5]=="")
 end
-C.Bounce={kick=36,distance=9,cooldown=8,protection=5}
+
 -- Developer request (video reference): a guardian catch launches the runner high and far back toward
 -- the plaza. Horizontal and vertical launch speed scale with the zone's kick; flight lifts the
 -- movement checks for its duration.

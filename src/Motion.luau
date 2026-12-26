@@ -133,6 +133,7 @@ local rubble=sample("Rubble",9125869138,0,.49)
 local shatter=sample("Break",9125392745,.49,1.38)
 task.spawn(function() game:GetService("ContentProvider"):PreloadAsync(mining:GetChildren()) end)
 local motorUntil,nextCrack,nextBreak=0,0,0
+local lastBite,motorStage=0,0
 local tails={}
 local function strike(source,volume,pitch)
     local snd=source:Clone()
@@ -157,7 +158,7 @@ local function drill(now,dt)
     local live=now<motorUntil
     local target=live and .083 or 0
     motor.Volume+=(target-motor.Volume)*(1-math.exp(-dt*(live and 29 or 24)))
-    motor.PlaybackSpeed=.84+.012*math.sin(now*13)
+    motor.PlaybackSpeed=.87+.018*motorStage-.105*math.exp(-23*(now-lastBite))+.012*math.sin(now*13)
     if not live and motor.Volume<.003 then motor:Stop() end
 end
 local function stageFor(hp,maximum)
@@ -170,6 +171,7 @@ end
 local function contact(player,point,stage,advanced)
     local now=os.clock()
     if player==p then
+        lastBite,motorStage=now,stage
         if stage==4 then motorUntil=0 else
             motorUntil=now+.34
             if not motor.IsPlaying then
@@ -194,7 +196,7 @@ local function contact(player,point,stage,advanced)
     end
     return false
 end
-local function chips(pos,count,tint,broken,k)
+local function chips(pos,count,tint,broken,k,floor,normal)
     local color=hex(tint)
     for i=1,count do
         local size=rand:NextNumber(.12,broken and .65 or .3)*k
@@ -213,30 +215,26 @@ local function chips(pos,count,tint,broken,k)
         shard.Size=V(size*.63,size,size*1.35)
         shard.CFrame=CF(start)*A(angle,.8,angle*.3)
         shard.Parent=workspace
-        local offset=direction*rand:NextNumber(.65,broken and 4.3 or 1.8)
-        local peak=start+offset*.55+V(0,rand:NextNumber(.45,broken and 3.3 or 1.6),0)
-        local fall=CF(start+offset-V(0,math.min(start.Y-.1,4),0))*A(angle+4,2,angle)
-        tween(shard,.18,{CFrame=CF(peak)*A(angle+2,1.5,angle)})
-        task.delay(.18,function()
+        local offset=(broken and direction or direction*.76+normal)*rand:NextNumber(.65,broken and 4.3 or 1.8)
+        local rise=rand:NextNumber(.4,broken and 3.3 or 1.6)
+        local up=math.sqrt(rise/55)
+        local down=math.sqrt(math.max(.1,start.Y+rise-floor)/55)
+        local peak=start+offset*(up/(up+down))+V(0,rise,0)
+        local fall=CF(start+offset+V(0,floor-start.Y,0))*A(angle+4,2,angle)
+        tween(shard,up,{CFrame=CF(peak)*A(angle+2,1.5,angle)})
+        task.delay(up,function()
             if shard.Parent then
-                TS:Create(shard,TweenInfo.new(.3,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{CFrame=fall,Transparency=1}):Play()
+                TS:Create(shard,TweenInfo.new(down,Enum.EasingStyle.Quad,Enum.EasingDirection.In),
+                    {CFrame=fall,Size=shard.Size*.17,Transparency=1}):Play()
             end
         end)
-        Debris:AddItem(shard,.52)
+        Debris:AddItem(shard,up+down+.06)
     end
     local dust=part(pos,"ffffff")
     dust.Transparency=1
-    local e=Instance.new("ParticleEmitter",dust)
-    e.Texture="rbxasset://textures/particles/smoke_main.dds"
-    e.Lifetime=NumberRange.new(.28,.55)
-    e.Rate=0
-    e.Speed=NumberRange.new(2,broken and 12 or 6)
-    e.Size=NumberSequence.new(.35,broken and 4.5 or 2.25)
-    e.Transparency=NumberSequence.new(.48,1)
-    e.Color=ColorSequence.new(color:Lerp(hex("fff1db"),.66))
-    e.SpreadAngle=Vector2.new(110,110)
-    e:Emit(F.reduced and 2 or broken and 15 or 4)
-    Debris:AddItem(dust,1)
+    FX.dust(dust,color,math.min(k,1.65)*(broken and 1.65 or count>=5 and 1.3 or .92),
+        broken and Vector3.zero or normal,F.reduced and 1 or broken and 6 or 2)
+    Debris:AddItem(dust,.4)
 end
 local actors={}
 local guards={}
@@ -730,23 +728,81 @@ local function luckRow(gui,number,y,h)
     K.captionPair(value,word,.44,.17,clover)
     return row,value,word
 end
+-- Only actively changing labels need decimal interpolation. Keep exact strings
+-- at both ends, including deposits whose HP exceeds floating point precision.
+local draining={}
+local function showDamage(bar,from,hp,maximum)
+    local ratio=math.clamp(N.ratio(hp,maximum),0,1)
+    local color=hex(ratio>.2 and "22baff" or "ff6654")
+    local target=UDim2.fromScale(ratio,1)
+    local suffix=" / "..N.fmt(maximum)
+    local fill=bar.Fill
+    local trail=bar:FindFirstChild("Damage")
+    if not from or not N.less(hp,from) or not bar.Visible or F.reduced then
+        draining[bar]=nil
+        fill.Size=target
+        fill.BackgroundColor3=color
+        if trail then trail.Size=target end
+        bar.Value.Text=N.fmt(hp)..suffix
+        return
+    end
+    if not trail then
+        trail=fill:Clone()
+        trail.Name="Damage"
+        trail.BackgroundColor3=hex("ffcc72")
+        trail.Parent=bar
+        fill.ZIndex=2
+    end
+    tween(fill,.135,{Size=target,BackgroundColor3=color})
+    tween(trail,.31,{Size=target})
+    local current=draining[bar] and draining[bar].shown or from
+    draining[bar]={at=os.clock(),shown=current,from=current,loss=N.sub(current,hp),hp=hp,suffix=suffix}
+end
+-- The server removes the model on the lethal tick. Retain the last visible
+-- bar geometry only, so a streamed-out stone cannot trigger a false break.
+local tracked={}
+local function finishBar(pos,id)
+    if not tracked.template or tracked.id~=id or (tracked.pos-pos).Magnitude>1 or os.clock()-tracked.at>.32 then return end
+    local pivot=part(tracked.anchor,"ffffff")
+    pivot.Name="LastHit"
+    pivot.Transparency=1
+    local gui=Instance.new("BillboardGui")
+    gui.Size=tracked.size
+    gui.StudsOffset=tracked.offset
+    gui.LightInfluence=0
+    gui.AlwaysOnTop=true
+    local bar=tracked.template:Clone()
+    bar.Visible=true
+    bar.Parent=gui
+    gui.Parent=pivot
+    showDamage(bar,nil,tracked.hp,tracked.maximum)
+    showDamage(bar,tracked.hp,"0",tracked.maximum)
+    Debris:AddItem(pivot,.27)
+    tracked.id=nil
+end
 function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,deadline,size,mutation,rarity,eggSize,maw,special,twin)
     if player~=p and (workspace.CurrentCamera.CFrame.Position-pos).Magnitude>100 then return end
     local tint=C.Rocks[id][6]
-    local k=(1+(C.Rocks[id][2]-1)*.056)*C.EggSizes[eggSize][3]*1.15
+    local k=(1+(C.Rocks[id][2]-1)*.056)*C.sizesFor(id)[eggSize][3]*1.15
     local actor=actors[player]
     local point=pos
+    local normal=Vector3.zAxis
     if actor then
         local delta=actor.root.Position-pos
-        if delta.Magnitude>.1 then point=pos+delta.Unit*(2.85*k) end
+        if delta.Magnitude>.1 then
+            normal=delta.Unit
+            point=pos+normal*(2.85*k)
+        end
         actor.untilTime=os.clock()+.31
         actor.impact=os.clock()
         actor.target=point
     end
     local maximum=C.eggHP(id,eggSize)
+    if tracked.id==id and (tracked.pos-pos).Magnitude<1 then maximum=tracked.maximum end
     local stage=stageFor(hp,maximum)
     local skin=special and Ore.skin(special,C.Rocks[id][7])
     local advanced=stage>0 and (stage==4 or stage>stageFor(N.add(hp,damage),maximum))
+    if actor then actor.force=crit and 1.55 or stage==4 and 1.4 or advanced and 1.16 or .85 end
     local audible=contact(player,point,stage,advanced)
     -- Contact punch: the nearest dressed egg squashes briefly, harder on a crit.
     for _,fx in eggFx do
@@ -758,10 +814,10 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     end
     if player==p and not F.reduced then
         -- Every local hit throws a few chips from the contact point and ticks (drilling reference).
-        chips(point,crit and 8 or 3,tint,crit,k*(crit and 1 or .8))
+        if not advanced then chips(point,crit and 6 or 3,tint,false,k,pos.Y-2,normal) end
         if os.clock()-lastTick>.07 then
             lastTick=os.clock()
-            F.sound("tap",crit and .09 or .05,rand:NextNumber(1.08,1.3))
+            F.sound("tap",crit and .09 or advanced and .068 or .05,1.05+stage*.055+rand:NextNumber(-.04,.04))
         end
     end
     if crit and not F.reduced then
@@ -817,9 +873,13 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     if echo then burst(pos,"62ffff",8) end
     if advanced then
         local origin=stage==4 and pos+V(0,2.7*k-2,0) or point
-        chips(origin,F.reduced and 2 or stage==4 and 21 or 3+stage,tint,stage==4,k)
+        chips(origin,F.reduced and 2 or stage==4 and 16 or 4+stage,tint,stage==4,k,pos.Y-2,normal)
+        if stage==4 then
+            flare(origin,math.min(3.35,2.4*k),hex(tint):Lerp(hex("b8faff"),.62),false)
+        end
     end
     if hp~="0" then return end
+    if player==p then finishBar(pos,id) end
     -- The hatch uses the baked voxel egg when it is ready, otherwise the part egg.
     local meshes=require(R.EggMesh)
     local egg=skin and Ore.shell(skin) or Ore.shell(id,maw) or (not Ore.has(id) and meshes.build(id)) or require(R.EggArt).egg(id)
@@ -905,26 +965,6 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     local light=Instance.new("PointLight",dot)
     light.Range=12
     light.Brightness=0
-    local function ripple(strength)
-        if F.reduced then return end
-        halo(base+V(0,.18,0),V(0,1,0),V(1,0,0),4.6*strength*math.sqrt(scale),fortune,.52,true)
-        for i=1,14 do
-            local angle=i*math.pi/7
-            local dir=V(math.cos(angle),0,math.sin(angle))
-            local cf=CF(base+dir*1.1+V(0,.15,0))*A(0,-angle,0)
-            local w=part(cf.Position,fortune:ToHex(),V(.16,.11,1))
-            w.CFrame=cf
-            tween(w,.38,{CFrame=cf+dir*(2.65*strength),Size=V(.07,.04,2*strength),Transparency=1})
-            Debris:AddItem(w,.4)
-            if i%2==0 then
-                local puff=part(cf.Position,"fff3cc",V(.6,.52,.62))
-                puff.Shape=Enum.PartType.Ball
-                puff.Transparency=.28
-                tween(puff,.43,{Position=cf.Position+dir*2.35+V(0,.47,0),Size=V(1.3,1,1.3),Transparency=1})
-                Debris:AddItem(puff,.46)
-            end
-        end
-    end
     local start=deadline-duration
     local pulse=Instance.new("UIScale",text)
     text.AnchorPoint=Vector2.new(.5,.5)
@@ -932,6 +972,18 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     -- Camera shake for the finder: strength follows the luck stage and spikes on each step.
     local shake,kick=0,0
     local grade=math.clamp(math.max(((rarity or 1)-1)/5,power*.16,steps*.1),0,1)
+    -- Vertex paint multiplies Part.Color. Add light over the painted surface
+    -- during the charge, keeping its relief and the original shard palette.
+    local shellLight
+    if (exceptional or grade>=.6) and not F.reduced then
+        shellLight=Instance.new("Highlight")
+        shellLight.Name="ShellCharge"
+        shellLight.DepthMode=Enum.HighlightDepthMode.Occluded
+        shellLight.FillTransparency=1
+        shellLight.OutlineTransparency=1
+        shellLight.Adornee=egg
+        shellLight.Parent=dot
+    end
     local shakeName="ExpeditionHatchShake"
     local cameraActive=screen and not F.reduced
     local impactTime
@@ -956,7 +1008,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         task.delay(math.max(0,duration-2.3),function() F.sound("riser",mega and .22 or .14,1) end)
     end
     local nextBeat,nextPop=1,1
-    local beats={.025,.61,1.23}
+    local beats={.14,.65,1.13,1.59}
     local pops={.96,1.31,1.61,1.86,2.07,2.24,2.38,2.49}
     local charged=false
     local orbit={}
@@ -984,6 +1036,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
     local breakAt,last
     local function crack(cf,stretch,grow,hue,power)
         breakAt=true
+        if shellLight then shellLight:Destroy() shellLight=nil end
         for _,q in cracks do q[1]:Destroy() end
         table.clear(cracks)
         local center=cf.Position
@@ -1003,7 +1056,6 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
             hatchImpact(center,base,(5.8+grade*4.8)*math.sqrt(grow),color,grade)
         end
         halo(base+V(0,.23,0),V(0,1,0),V(1,0,0),7.2*math.sqrt(grow),glow,.72,true)
-        ripple(1.45+power*.19)
         burst(center,hue:ToHex(),17+power*4)
         if exceptional and not F.reduced then
             local level=math.log(luck/25)/math.log(C.MaxLuck/25)
@@ -1058,13 +1110,13 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
                 if k>=3 then F.sound("coin",.035+k*.003,.9+k*.05) end
                 if k>=7 then F.sound("pluck",.07+k*.004,.9+k*.07) F.sound("swoosh",.09,1.2+k*.03) end
             end
-            if not F.reduced then
-                ripple(1+k*.12)
-                burst(dot.Position,fortune:ToHex(),math.floor(6+k*3))
+            -- Keep the counter clear. Step glints originate on the shell.
+            if not F.reduced and last then
+                FX.glints(last[1].Position,fortune,math.min(14,4+k),last[3])
             end
             if screen and not F.reduced then
-                screenFlash(screen,fortune,math.min(.42,.06+k*.035))
-                punch(-1.5-k*.35,.07,.24)
+                screenFlash(screen,fortune,math.min(.19,.035+k*.016))
+                punch(-1.2-k*.23,.07,.24)
             end
             kick=math.min(3,.6+k*.35)
             local name=C.LuckNames[value]
@@ -1074,14 +1126,9 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
                 tierPop.Scale=.2
                 TS:Create(tierPop,TweenInfo.new(.3,Enum.EasingStyle.Back),{Scale=1}):Play()
             end
-            -- Every step pops a shockwave ring and sparks around the egg.
-            if not F.reduced and k>=2 then
-                halo(base+V(0,.25,0),V(0,1,0),V(1,0,0),(4+k*.9)*math.sqrt(scale),fortune,.5,true)
-                if k>=5 then burst(dot.Position-V(0,1.5,0),Color3.fromHSV(rand:NextNumber(),.7,1):ToHex(),10+k*3) end
-            end
-            if value==luck and exceptional then
-                ripple(2)
-                burst(dot.Position,fortune:ToHex(),luck>=C.MaxLuck and 48 or 30)
+            if exceptional and stage==steps+1 and last and not F.reduced then
+                halo(base+V(0,.25,0),V(0,1,0),V(1,0,0),8*math.sqrt(scale),fortune,.56,true)
+                flare(last[1].Position,last[3]*1.75,fortune,false)
             end
         end
         if stage>=rainbowStep then
@@ -1092,15 +1139,20 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         local tickPulse=math.max(0,1-(sec-lastTick)/.095)
         pulse.Scale=1+(F.reduced and 0 or (.32+(exceptional and .16 or 0))*math.sin(beat*math.pi)+.065*tickPulse)
         local intensity=math.max((stage-1)*.6,power*math.clamp((sec-1.82)/1.48,0,1))
-        if beats[nextBeat] and sec>=beats[nextBeat] then
-            ripple(1.16-nextBeat*.1)
+        if nextBeat<=3 and sec>=beats[nextBeat] then
+            if not F.reduced and sec-beats[nextBeat]<.24 then
+                local radius=math.min(10,(5.65+nextBeat*.6+grade*1.42)*math.sqrt(scale))
+                FX.slam(base+away*smooth((sec-.54)/1.8),radius,fortune)
+                halo(base+V(0,.23,0),Vector3.yAxis,Vector3.xAxis,radius*.92,hex("fffdfa"),.34,true)
+                kick=math.max(kick,.44+grade*.34)
+            end
             if audible then
                 if nextBeat==1 then
                     F.sound("air",.052,1.28)
                 else
                     local pitch=.83+nextBeat*.04+rand:NextNumber(-.02,.02)
-                    F.sound("impact",.34,pitch)
-                    F.sound("tap",.051,pitch*.76)
+                    F.sound("impact",.24+grade*.06,pitch)
+                    strike(rubble,.069+grade*.027,1.32-.09*nextBeat)
                     lastSound=sec
                 end
             end
@@ -1129,12 +1181,19 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
             nextPop+=1
         end
         local jump,squash=0,0
-        for i,b in beats do
-            local u=(sec-b)/(({.585,.62,.47})[i])
+        for i=1,3 do
+            local u=(sec-beats[i])/(beats[i+1]-beats[i])
             if u>=0 and u<1 then
-                jump=4*u*(1-u)*(2.54-i*.43)*math.sqrt(scale)
-                squash=math.sin(math.pi*u)*.18-.27*math.exp(-u*14)-.21*math.exp((u-1)*15)
+                local flight=math.clamp((u-.11)/.89,0,1)
+                jump=4*flight*(1-flight)*(2.82-i*.46+grade*.49)*math.sqrt(scale)
+                squash=.16*math.sin(2*math.pi*flight)*math.sin(math.pi*flight)
+                    -.29*(1-smooth(u/.26))-.29*smooth((u-.88)/.12)
             end
+        end
+        if sec<beats[1] then
+            squash=-.29*smooth(sec/beats[1])
+        elseif sec>=beats[4] then
+            squash=-.29*(1-smooth((sec-beats[4])/.18))
         end
         local build=smooth((sec-.64)/2.16)
         local charge=smooth((sec-2.28)/.52)
@@ -1156,7 +1215,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         local stretch=V(1-squash*.48+.11*windup,1+squash-.19*windup,1-squash*.48+.11*windup)*grow
         -- Keep the rotated eyelids concentric with the globe throughout the lift.
         if witch then stretch=Vector3.one*grow end
-        local tilt=math.sin(sec*9.3)*(.17-.1*charge)+math.sin(sec*42)*.045*build*(1-windup)
+        local tilt=math.sin((sec-.14)*6.32)*(.25-.18*build)+math.sin(sec*42)*.045*build*(1-windup)
         local lift=smooth((sec-1.8)/.85)*(exceptional and 1.48 or .68)
         -- Jitter grows with luck: from x8 the egg rattles, from x50 it convulses.
         local fx=math.min(#C.Luck,stage+boost)
@@ -1164,16 +1223,20 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         shake=rattle*(.5+charge)
         kick=math.max(0,kick-4.8*(now-previousFrame))
         previousFrame=now
-        local jitter=V(rand:NextNumber(-1,1),rand:NextNumber(-.5,.5),rand:NextNumber(-1,1))*rattle*.16*scale
+        local jitter=V(math.sin(sec*54),.5*math.sin(sec*43),math.cos(sec*38))*rattle*.105*scale
         local cf=CF(base+away*swell+jitter+V(0,2*stretch.Y+jump+lift+.34*math.max(0,1-sec*10),0))*
-            A(rand:NextNumber(-1,1)*rattle*.09,.17*id+sec*.87+build*2.7+rattle*sec*4,(F.reduced and 0 or tilt)+rand:NextNumber(-1,1)*rattle*.12)
+            A(math.cos(sec*33)*rattle*.075,.17*id+sec*.87+build*2.7+hold*grade*4,(F.reduced and 0 or tilt)+math.sin(sec*49)*rattle*.1)
         if exceptional and not F.reduced then
-            -- Cycle through the x50 reference colours as the shell charges.
-            hue=hue:Lerp(Color3.fromHSV((sec*.57)%1,.75,1),math.clamp((fx-4)/5,0,1)*.82)
+            -- Gold, coral, ice blue and pink before the last hot white pulse.
+            local cycle=hex("ffdb43"):Lerp(hex("ff544c"),smooth((sec-1.82)/.32))
+                :Lerp(hex("28caff"),smooth((sec-2.22)/.31)):Lerp(hex("ff44dd"),smooth((sec-2.87)/.31))
+                :Lerp(hex("ffea53"),smooth((sec-3.38)/.3))
+            hue=hue:Lerp(cycle,smooth((sec-1.33)/.49)*.94)
         end
         if not breakAt and sec>=2.44 and sec<3.69 and now>=nextFlare then
             nextFlare=now+(exceptional and .315 or .41)
             flare(cf.Position,grow*1.95,hue,false)
+            if exceptional and not F.reduced then FX.glints(cf.Position,hue,12,grow) end
         end
         if not risen and sec>=2.45 then
             risen=true
@@ -1213,6 +1276,13 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
             if glow>.15 and q[1].Material~=Enum.Material.Neon then q[1].Material=Enum.Material.Neon end
         end
         if not egg.Parent and not breakAt then egg.Parent=workspace end
+        if shellLight then
+            local glow=smooth((sec-1.42)/.62)
+            shellLight.FillColor=hue:Lerp(hex("fffce8"),flash)
+            shellLight.OutlineColor=hue:Lerp(hex("ffffff"),.73)
+            shellLight.FillTransparency=1-glow*(.42+.18*charge+.25*flash)
+            shellLight.OutlineTransparency=1-glow*(.71+.21*charge)
+        end
         -- Above the egg, but slid down its axis when the top would leave the screen.
         local top=cf.Position+V(0,stretch.Y*1.72+.65,0)
         if screen then
@@ -1731,15 +1801,22 @@ local function updateActor(player,now,dt)
         pitch=math.clamp(math.atan2(d.Y-.8,math.max(1,Vector2.new(d.X,d.Z).Magnitude)),-.61,.14)
         yaw=math.clamp(math.atan2(-d.X,math.max(1,-d.Z)),-.27,.48)
     end
-    local recoil=math.exp(-24*(now-(a.impact or -1)))
-    if not F.reduced then hand+=V(0,math.sin(now*73)*a.rpm*.009,.135*recoil+math.cos(now*53)*a.rpm*.015) end
+    -- Fast kick, recoil through the wrist, then a smaller push back into the cut.
+    local age=now-(a.impact or -1)
+    local recoil=0
+    if not F.reduced then
+        if age<.19 then
+            recoil=(a.force or 1)*math.sin(age*33+.32)*math.exp(-11*age)*(1-math.max(0,(age-.15)/.04))
+        end
+        hand+=V(-.045*recoil,.092*recoil+math.sin(now*73)*a.rpm*.014,.46*recoil+math.cos(now*53)*a.rpm*.022)
+    end
     if a.handTarget then a.handTarget.Position=hand end
     -- IK guides the pose. Bind the grip to the animated hand, including rig and stride offsets.
     local wrist=a.wrist and a.wrist.Position or root.CFrame*hand
     local follow=math.clamp(velocity.X*.004,-.12,.12)
     local grip=CF(wrist)*root.CFrame.Rotation*A(0,yaw*a.rpm+.075*inspect-.07*walk-follow,0)
-        *A(-.102+pitch*a.rpm+.12*inspect-.27*raise-.07*walk+.058*rise+.015*math.sin(2.8*t-.7)+.035*recoil,
-            -.018+.038*swing,-.09-.12*inspect-.065*swing)
+        *A(-.102+pitch*a.rpm+.12*inspect-.27*raise-.07*walk+.058*rise+.015*math.sin(2.8*t-.7)+.125*recoil,
+            -.018+.038*swing,-.09-.12*inspect-.065*swing-.064*recoil)
     local pos=grip*CF(0,1.08*.70,-1.98*.70)
     a.model:PivotTo(pos)
     a.model.Rotor:PivotTo(pos*A(0,0,a.spin))
@@ -1794,7 +1871,7 @@ local function updateActor(player,now,dt)
             sparks.SpreadAngle=Vector2.new(38,38)
             sparks.Acceleration=V(0,-30,0)
             sparks.Lifetime=NumberRange.new(.18,.36)
-            sparks.Rate=55
+            sparks.Rate=28
             sparks.Size=NumberSequence.new(.28,0)
             c.Parent=a.model
             a.contact=c
@@ -1807,9 +1884,13 @@ local function updateActor(player,now,dt)
             if on then
                 local tip=(pos*CF(0,0,-1.875)).Position
                 local back=tip-a.target
-                c.CFrame=CF(a.target,a.target+(back.Magnitude>.05 and back.Unit or V(0,1,0)))*A(-math.pi/2,0,0)
+                c.CFrame=CF(a.target,a.target+(back.Magnitude>.05 and back.Unit or V(0,1,0)))*A(math.pi/2,0,0)
                 q.light.Color=tint
-                q.light.Brightness=1.4+.6*math.sin(now*40)
+                q.light.Brightness=1.1+.36*math.sin(now*40)+math.max(0,recoil)*2
+                if q.last~=a.impact then
+                    q.last=a.impact
+                    q.sparks:Emit(4)
+                end
                 q.glow.Color=ColorSequence.new(hex("ffffff"),tint)
                 q.sparks.Color=ColorSequence.new(hex("fff6d8"),tint)
             end
@@ -2588,8 +2669,64 @@ local function updateEggs(now,travel)
     end
 end
 -- Highlights draw over billboards, so authored eggs rely on the caption and HP bar.
+-- One rounded, outlined arrow for the floor trail and the floating destination.
+local guideMask
+function F.guideArrow(parent)
+    if guideMask==nil then
+        local size=Vector2.new(96,96)
+        local ok,img=pcall(function() return game.AssetService:CreateEditableImage({Size=size}) end)
+        guideMask=false
+        if ok and img then
+            local pixels=buffer.create(96*96*4)
+            for y=0,95 do
+                for x=0,95 do
+                    local u=math.abs(x-47.5)
+                    -- Signed distances to the triangular head and rectangular stem.
+                    local d=math.min(math.max((u*.99+10-y)*.71,y-49),math.max(u-19,40-y,y-85))
+                    local edge=math.clamp((d-1)*.52,0,1)
+                    local alpha=math.clamp(7.5-d,0,1)
+                    local r=math.round(150+105*edge)
+                    local g=math.round(60+195*edge)
+                    buffer.writeu32(pixels,4*(96*y+x),r+256*g+16711680+16777216*math.round(255*alpha))
+                end
+            end
+            img:WritePixelsBuffer(Vector2.zero,size,pixels)
+            guideMask=Content.fromObject(img)
+        end
+    end
+    local icon=Instance.new("ImageLabel")
+    icon.BackgroundTransparency=1
+    icon.Size=UDim2.fromScale(1,1)
+    if guideMask then
+        icon.ImageContent=guideMask
+    else
+        local fallback=Instance.new("TextLabel")
+        fallback.BackgroundTransparency=1
+        fallback.Size=icon.Size
+        fallback.Text="⬆"
+        fallback.TextScaled=true
+        fallback.TextColor3=hex("963CFF")
+        fallback.TextStrokeColor3=hex("ffffff")
+        fallback.TextStrokeTransparency=0
+        fallback.Parent=icon
+    end
+    icon.Parent=parent
+    return icon
+end
+function F.guideTarget(m)
+    local deposit=deposits[m]
+    return deposit and deposit.ore and deposit.ore.model or m
+end
 function F.outline(m)
     local deposit=deposits[m]
+    if deposit and deposit.hp and deposit.bar.Visible and deposit.bar.Parent then
+        local info=deposit.bar.Parent
+        if not tracked.template then tracked.template=deposit.bar:Clone() end
+        tracked.anchor=info.Parent.Position+info.StudsOffsetWorldSpace
+        tracked.size,tracked.offset=info.Size,info.StudsOffset
+        tracked.pos,tracked.id=m:GetPivot().Position+V(0,2,0),m:GetAttribute("Kind")
+        tracked.hp,tracked.maximum,tracked.at=deposit.hp,deposit.maximum,os.clock()
+    end
     return not (deposit and deposit.ore) and m or nil
 end
 local previews={}
@@ -2676,8 +2813,9 @@ local function fossil(m)
         if not hp then return end
         maximum=m:GetAttribute("MaxHP") or maximum
         local ratio=N.ratio(hp,maximum)
-        marker.Info.Bar.Value.Text=N.fmt(hp).." / "..N.fmt(maximum)
-        tween(marker.Info.Bar.Fill,.13,{Size=UDim2.fromScale(ratio,1),BackgroundColor3=hex(ratio>.2 and "22baff" or "ff6654")})
+        deposit.bar=marker.Info.Bar
+        showDamage(deposit.bar,deposit.hp,hp,maximum)
+        deposit.hp,deposit.maximum=hp,maximum
         if deposit.concept then
             deposit.ratio=math.clamp(ratio,0,1)
             if deposit.ore then deposit.ore.target=deposit.ratio end
@@ -2797,6 +2935,16 @@ function F.step(dt)
     end
     updateEggs(now,travel)
     eventMood(now,dt,camera.CFrame.Position)
+    for bar,state in draining do
+        if not bar.Parent then draining[bar]=nil continue end
+        local u=math.clamp((now-state.at)/.135,0,1)
+        local value=u==1 and state.hp or N.sub(state.from,N.scale(state.loss,math.floor(1000*u*(2-u)),1000))
+        if value~=state.shown then
+            state.shown=value
+            bar.Value.Text=N.fmt(value)..state.suffix
+        end
+        if u==1 then draining[bar]=nil end
+    end
     for frame,hit in hits do
         if now>=hit.expires then
             hits[frame]=nil

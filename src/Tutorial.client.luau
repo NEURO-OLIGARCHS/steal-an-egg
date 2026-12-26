@@ -20,7 +20,7 @@ local W=workspace:WaitForChild("Expedition")
 local V,CF,hex=Vector3.new,CFrame.new,Color3.fromHex
 local create=K.create
 local steps=C.Tutorial.steps
-local gold=hex("ffd53d")
+local violet=hex("963CFF")
 local function attr(k) return p:GetAttribute(k) end
 while attr("Tutorial")==nil or attr("Pen")==nil do task.wait(.2) end
 local function rootPart()
@@ -53,7 +53,7 @@ local function settle()
     cam.CameraType=Enum.CameraType.Custom
 end
 
--- One chunky arrow pointing down: a gold body in front of a slightly larger dark plate.
+-- One chunky arrow pointing down: a violet face with a white rim.
 local function buildArrow()
     local m=Instance.new("Model")
     m.Name="GuideArrow"
@@ -63,7 +63,7 @@ local function buildArrow()
             Size=size,CFrame=cf,Color=hex(color)})
         return part
     end
-    for _,layer in {{0,.95,"ffcf2e"},{.17,.62,"a8430a"}} do
+    for _,layer in {{0,.95,"963CFF"},{.14,.78,"ffffff"}} do
         local grow,depth,color=unpack(layer)
         local w,h=2.7+grow*3.4,1.5+grow*1.7
         local tip=-grow*1.15
@@ -75,30 +75,33 @@ local function buildArrow()
     m.WorldPivot=CF()
     return m
 end
--- Soft spotlight: a glow on the ground and a faint light shaft. Two static textures, no dynamic light.
-local halo="rbxasset://textures/particles/forcefield_glow_main.dds"
-local function buildSpot()
-    local part=create("Part",nil,{Name="GuideSpot",Anchored=true,CanCollide=false,CanQuery=false,CanTouch=false,CastShadow=false,
-        Transparency=1,Size=V(12,.1,12)})
-    local floor=create("SurfaceGui",part,{Face=Enum.NormalId.Top,CanvasSize=Vector2.new(256,256),LightInfluence=0,Brightness=1.6,MaxDistance=260})
-    local glow=create("ImageLabel",floor,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromScale(1,1),
-        BackgroundTransparency=1,Image=halo,ImageColor3=gold,ImageTransparency=.2})
-    local a,b=Instance.new("Attachment",part),Instance.new("Attachment",part)
-    b.Position=V(0,17,0)
-    create("Beam",part,{Attachment0=a,Attachment1=b,FaceCamera=true,Width0=7,Width1=7,Segments=1,Texture=halo,TextureLength=1,
-        TextureMode=Enum.TextureMode.Stretch,LightEmission=1,LightInfluence=0,Color=ColorSequence.new(gold),Transparency=NumberSequence.new(.55)})
-    return part,glow
+-- A flat landing pool, with the same silhouette as the moving trail above it.
+local function destination()
+    local spot=create("Part",nil,{Name="GuideSpot",Anchored=true,CanCollide=false,CanQuery=false,CanTouch=false,
+        CastShadow=false,Transparency=1,Size=V(10,.04,10)})
+    local floor=create("SurfaceGui",spot,{Face=Enum.NormalId.Top,CanvasSize=Vector2.new(160,160),LightInfluence=0})
+    local pool=create("Frame",floor,{AnchorPoint=Vector2.one*.5,Position=UDim2.fromScale(.5,.5),
+        BackgroundColor3=violet,BackgroundTransparency=.34,BorderSizePixel=0})
+    create("UICorner",pool,{CornerRadius=UDim.new(1,0)})
+    local rim=K.stroke(pool,hex("ffffff"),5)
+    local board=create("Frame",gui,{Name="GuideArrow",BackgroundTransparency=1,Visible=false,AnchorPoint=Vector2.one*.5})
+    local arrow=F.guideArrow(board)
+    arrow.Rotation=180
+    return spot,pool,rim,board,arrow
 end
 
 -- HUD glow: a rounded frame around the button, soft rings outside it and the same arrow beside it.
 local ring=create("Frame",gui,{Name="Spotlight",BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Visible=false})
 K.corner(ring,18)
 local ringScale=create("UIScale",ring,{})
-K.stroke(ring,gold,4)
+K.stroke(ring,hex("ffffff"),7)
+local rim=create("Frame",ring,{BackgroundTransparency=1,Size=UDim2.fromScale(1,1)})
+K.corner(rim,18)
+K.stroke(rim,violet,4)
 for i=1,5 do
     local soft=create("Frame",ring,{BackgroundTransparency=1,Size=UDim2.fromScale(1,1)})
     K.corner(soft,18)
-    K.stroke(soft,gold,4+i*5).Transparency=.82
+    K.stroke(soft,violet,4+i*5).Transparency=.82
 end
 local pointer=create("ViewportFrame",gui,{Name="Pointer",BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),
     Size=UDim2.fromOffset(74,74),Ambient=hex("d8d0ff"),LightColor=hex("fff3d2"),LightDirection=V(-.4,-1,-.8),Visible=false})
@@ -116,8 +119,10 @@ local egg
 local function eligible(m)
     local owner=m:GetAttribute("OwnerId")
     return m.Parent==W.Fossils and m:GetAttribute("Zone")==1 and (not owner or owner==p.UserId)
+        and m:GetAttribute("HP")~="0" and m:FindFirstChild("Marker")~=nil
 end
 local function crack(pos)
+    if U.mining and eligible(U.mining) then egg=U.mining end
     if not egg or not eligible(egg) then
         local best=math.huge
         egg=nil
@@ -133,7 +138,7 @@ local function crack(pos)
     local marker=egg:FindFirstChild("Marker")
     local info=marker and marker:FindFirstChild("Info")
     -- Lift is the caption height Motion gives this egg. The arrow floats above the caption.
-    return {step="Crack",pos=at,top=(marker and marker.Position.Y or at.Y+7)+(info and info:GetAttribute("Lift") or 0)+3.6}
+    return {step="Crack",pos=at,deposit=egg,top=(marker and marker.Position.Y or at.Y+7)+(info and info:GetAttribute("Lift") or 0)+3.6}
 end
 local function hatchling(pos)
     local folder=W:FindFirstChild("Hatchlings")
@@ -204,42 +209,96 @@ function goals.Trail(pos)
 end
 local captions={}
 for _,row in steps do captions[row[1]]=row[2] end
+local residents=0
+local function countResidents()
+    residents=#Http:JSONDecode(attr("Owned") or "[]")
+end
+p:GetAttributeChangedSignal("Owned"):Connect(countResidents)
+countResidents()
+local function fullRanch(pos)
+    local tier=attr("Ranch")
+    if not tier or tier>=#C.RanchSlots or residents<C.RanchSlots[tier] or pos.Z<=0
+        or attr("Danger") or attr("Training") or U.menu then return end
+    local board=pen:FindFirstChild("RanchBoard")
+    if not board or (pos-board.Position).Magnitude>72 then return end
+    return {ranch=true,model=board,pos=board.Position,top=board.Position.Y+board.Size.Y*.5+.65,
+        caption="Ranch full • Upgrade at the sign or swap",hintKey="capacity"..tier}
+end
+-- Visiting the stall completes the final step. Keep its first purchase
+-- highlighted for this visit only, without requiring the optional purchase.
+local visiting=false
 local function resolve(pos)
-    local key=steps[attr("Tutorial")][1]
+    local row=steps[attr("Tutorial")]
+    local key=row and row[1]
+    if U.menu=="Shop" or U.menu=="Trails" then
+        local trail=U.menu=="Trails"
+        local needs=trail and attr("Trails")==0 or not trail and attr("Drill")<2
+        if needs and U.nextBuy and pos.Z>=0 and (row or (trail and visiting)) then
+            return {gui=U.nextBuy,shop=true,quiet=true}
+        end
+        if key=="Trail" and not trail and not N.less(attr("Cash"),C.cost("Trail",1)) then
+            local window=U.gui:FindFirstChild("Menu")
+            return {gui=window and window:FindFirstChild("TrailsTab",true),shop=true,quiet=true}
+        end
+        return {quiet=true}
+    end
+    local ranch=fullRanch(pos)
+    if ranch then return ranch end
+    if not key or U.menu or (attr("Danger") and key~="Run") then return {quiet=true} end
     local goal
-    if attr("Danger") then key="Run" goal=goals.Run(pos)
-    elseif attr("Carry") and pos.Z>=0 and key~="Crack" and key~="Pick" and key~="Run"
-        and #Http:JSONDecode(attr("Owned") or "[]")<C.RanchSlots[attr("Ranch")] then key="Place" goal=place()
+    if key=="Run" and not attr("Danger") then
+        -- Recover a lost animal without replaying the completed pickup lesson.
+        goal=goals.Pick(pos)
+        goal.recovery=true
     elseif key=="Drill" and (pos.Z<=2 or attr("Training")) then
         goal={quiet=true}
     else goal=goals[key](pos) end
-    goal.caption=goal.quiet and "" or captions[goal.step or key] or ""
+    local display=goal.step or key
+    goal.hintKey="lesson"..display
+    goal.caption=(goal.quiet or goal.recovery or display=="Crack" and key~="Crack") and "" or captions[display] or ""
     return goal
+end
+
+-- Project the same pushed billboard and size offset used for the deposit.
+-- The arrow tip stays above its highest visible row at every camera distance.
+local function eggPoint(cam,m,size)
+    local marker=m:FindFirstChild("Marker")
+    local info=marker and marker:FindFirstChild("Info")
+    if not info or not info.Enabled then return end
+    local anchor=marker.Position+info.StudsOffsetWorldSpace+cam.CFrame:VectorToWorldSpace(info.StudsOffset)
+    local pt,inside=cam:WorldToScreenPoint(anchor)
+    if not inside or pt.Z<=0 then return end
+    local focal=cam.ViewportSize.Y/(2*math.tan(math.rad(cam.FieldOfView)*.5))
+    local h=info.Size.Y.Offset+info.Size.Y.Scale*focal/pt.Z
+    local top=info:FindFirstChild("Luck") and 0 or info.Title.Position.Y.Scale
+    return pt.X,pt.Y-(.5+info.SizeOffset.Y-top)*h-size*.5-5
 end
 
 -- Drives every marker while the guide runs. Goals refresh a few times a second, motion every frame.
 local function run()
-    local arrow=buildArrow()
-    local spot,glow=buildSpot()
-    local outline=create("Highlight",nil,{Name="GuideOutline",FillColor=gold,OutlineColor=hex("fff3b0"),FillTransparency=.82,
+    local spot,pool,rim,board,arrow=destination()
+    local outline=create("Highlight",nil,{Name="GuideOutline",FillColor=violet,OutlineColor=hex("ffffff"),FillTransparency=.82,
         DepthMode=Enum.HighlightDepthMode.Occluded,Enabled=false})
     outline.Parent=workspace
     local goal,nextGoal,current,born={},0,nil,0
-    local scale=1
-    local conn
-    conn=Run.PreRender:Connect(function(dt)
+    local weight,previous=0,nil
+    local wasGuided=guided()
+    local scrolled,visitedAt
+    Run.PreRender:Connect(function(dt)
         local now=os.clock()
         local root=rootPart()
-        if not guided() then
-            conn:Disconnect()
-            for _,v in {arrow,spot,outline,ring,pointer} do v:Destroy() end
-            U.goal=nil
-            U.guideHint(false)
+        if wasGuided and not guided() then
+            wasGuided=false
+            visitedAt=attr("VisitedTrailShop") and attr("Trails")==0 and now or nil
+            nextGoal=0
             F.chime("milestone")
             U.message("You're ready!")
-            return
         end
-        if root and now>=nextGoal then
+        if visitedAt then
+            if U.menu=="Trails" and attr("Trails")==0 then visiting=true
+            elseif visiting or now-visitedAt>1 then visiting,visitedAt=false,nil end
+        end
+        if root and (now>=nextGoal or goal.deposit and not eligible(goal.deposit)) then
             nextGoal=now+.12
             goal=resolve(root.Position)
             U.goal=goal
@@ -248,49 +307,83 @@ local function run()
         local calm=U.reduced
         -- World marker.
         local pos=goal.pos
-        local shown=root~=nil and pos~=nil and not goal.quiet and not U.menu
-        if shown then
-            local at=goal.at or pos
-            local far=((pos-root.Position)*V(1,0,1)).Magnitude
-            shown=goal.model~=nil or goal.step=="Crack" or far>7
-            local target=V(at.X,goal.top,at.Z)
-            if not current or (current-target).Magnitude>45 then current,born=target,now end
-            current=current:Lerp(target,1-math.exp(-11*dt))
-            -- Keep the arrow readable from a distance, and let it pop in.
-            local want=math.clamp((workspace.CurrentCamera.CFrame.Position-current).Magnitude/42,.85,2.6)
-                *TS:GetValue(math.clamp((now-born)/.3,.05,1),Enum.EasingStyle.Back,Enum.EasingDirection.Out)
-            if math.abs(want-scale)>.03 then scale=math.max(.05,want) arrow:ScaleTo(scale) end
-            local bob=calm and 0 or (.5+.5*math.sin(now*4.2))^1.6*1.5
-            arrow:PivotTo(CF(current+V(0,bob*scale,0))*CFrame.Angles(0,calm and 0 or now*1.7,0))
-            spot.CFrame=CF(current.X,goal.floor or C.floorY(math.min(0,at.Z))+.3,current.Z)
-            local pulse=calm and .9 or .86+.14*math.sin(now*3)
-            glow.Size=UDim2.fromScale(pulse,pulse)
-        else current=nil end
-        arrow.Parent=shown and workspace or nil
-        spot.Parent=shown and workspace or nil
-        -- ExpeditionClient outlines a target within reach by itself.
-        local host=shown and goal.model
-        if host and host:IsA("Model") and (host:GetPivot().Position-root.Position).Magnitude<11 then host=nil end
-        outline.Adornee=host or nil
-        outline.Enabled=host~=nil and host~=false
-        if outline.Enabled and not calm then outline.FillTransparency=.8+.14*math.sin(now*4) end
+        local visible=root and pos and not goal.quiet and not U.menu
+            and (goal.ranch or ((pos-root.Position)*V(1,0,1)).Magnitude>(goal.deposit and C.Range or 7))
+        local key=goal.deposit or goal.model or goal.step or attr("Tutorial")
+        local changing=previous~=nil and key~=previous
+        local show=visible and not changing
+        weight=math.clamp(weight+(show and 6 or -9)*dt,0,1)
+        if weight==0 then
+            previous,current=nil,nil
+            outline.Adornee=nil
+            outline.Enabled=false
+            spot.Parent=nil
+            board.Visible=false
+        else
+            if show then
+                local at=goal.at or pos
+                local floor=goal.floor or C.floorY(math.min(0,at.Z))+.24
+                local target=V(at.X,floor,at.Z)
+                if not current then current,born,previous=target,now,key end
+                current=current:Lerp(target,1-math.exp(-14*dt))
+                spot.CFrame=CF(current)
+                local host=goal.model or (goal.deposit and F.guideTarget(goal.deposit))
+                outline.Adornee=host
+                outline.Enabled=host~=nil
+                local cam=workspace.CurrentCamera
+                local point,inside=cam:WorldToScreenPoint(current+V(0,goal.top-floor,0))
+                local size=math.clamp(cam.ViewportSize.Y*.054,22,44)
+                local x,y=point.X,point.Y-size*.5
+                if goal.deposit then
+                    x,y=eggPoint(cam,goal.deposit,size)
+                    inside=x~=nil
+                end
+                local _,bottom=U.zoneBounds()
+                local minY=math.max(0,(bottom or 0)-game:GetService("GuiService"):GetGuiInset().Y)+size*.5
+                board.Visible=inside and y>=minY and x>=size*.5 and x<=gui.AbsoluteSize.X-size*.5
+                if board.Visible then
+                    board.Position=UDim2.fromOffset(x,y)
+                    board.Size=UDim2.fromOffset(size,size)
+                end
+            end
+            local pulse=calm and .5 or .5+.5*math.sin(now*4.6)
+            local fade=weight*weight*(3-2*weight)
+            arrow.ImageTransparency=1-fade
+            if arrow:FindFirstChild("TextLabel") then
+                arrow.TextLabel.TextTransparency=1-fade
+                arrow.TextLabel.TextStrokeTransparency=1-fade
+            end
+            local radius=(.84+.1*pulse)*(.75+.25*fade)
+            pool.Size=UDim2.fromScale(radius,radius)
+            pool.BackgroundTransparency=1-fade*(.53+.15*pulse)
+            rim.Transparency=1-.93*fade
+            outline.FillTransparency=1-fade*(.14+.15*pulse)
+            outline.OutlineTransparency=1-fade
+            spot.Parent=workspace
+        end
         -- HUD marker.
         local target=goal.gui
-        if U.menu=="Shop" and (not target or target~=U.nextBuy) then
-            -- Nothing left to do in here.
-            local window=U.gui:FindFirstChild("Menu")
-            target=window and window:FindFirstChild("Close",true)
-        end
         local lit=target~=nil and target.Parent~=nil and target:IsDescendantOf(gui.Parent)
-            and (U.menu==nil or U.menu=="Shop")
+            and (not U.menu or goal.shop==true)
+        if lit and target==U.nextBuy and U.scroll then
+            local scroll=U.scroll
+            if scrolled~=target then
+                scrolled=target
+                scroll.CanvasPosition=Vector2.new(U.buyOffset,0)
+            end
+            local left=target.AbsolutePosition.X-scroll.AbsolutePosition.X
+            lit=left>=0 and left+target.AbsoluteSize.X<=scroll.AbsoluteSize.X+1
+        end
         ring.Visible,pointer.Visible=lit,lit
         if not lit then return end
+        local side=math.clamp(gui.AbsoluteSize.Y*.12,38,70)
+        pointer.Size=UDim2.fromOffset(side,side)
         local size=target.AbsoluteSize
         local at=target.AbsolutePosition-gui.AbsolutePosition+size*.5
         ring.Position=UDim2.fromOffset(at.X,at.Y)
         ring.Size=UDim2.fromOffset(size.X+10,size.Y+10)
         ringScale.Scale=calm and 1 or 1.02+.025*math.sin(now*5)
-        local reach=43+(calm and 0 or 9*(.5+.5*math.sin(now*5)))
+        local reach=side*.58+(calm and 0 or 6*(.5+.5*math.sin(now*5)))
         if goal.side=="right" then
             pointer.Rotation=90
             pointer.Position=UDim2.fromOffset(at.X+size.X*.5+reach,at.Y)
@@ -333,13 +426,8 @@ task.spawn(function()
     end
 end)
 
-if guided() then
-    if attr("Tutorial")==1 then
-        while not rootPart() do task.wait() end
-        settle()
-    end
-    run()
-else
-    ring:Destroy()
-    pointer:Destroy()
+if attr("Tutorial")==1 then
+    while not rootPart() do task.wait() end
+    settle()
 end
+run()

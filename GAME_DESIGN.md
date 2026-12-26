@@ -26,7 +26,7 @@ At 40Qa Speed, field movement reaches 483.63 studs/s. The cap at 200Qa is 515.95
 
 Twelve consecutive zones span 5,060 studs, growing from 182 to 704 with larger increases in later biomes. They start with 9–31 fossils each (223 total), with luck rolled independently at spawn. Sites are scattered with 24 studs of clearance within each biome. Jungle sites are at least 65.47 studs from the red line. A beginner fossil stays in rotation near the approach. Guardians start nearer the return path. Regeneration starts after 15 seconds and staggers simultaneous losses at four-second intervals.
 
-Each guardian prioritizes the nearest active carrier from its zone. Idle → Alert → Chase → Attack → Recovery → Return. The attack drops the animal where the carrier was caught and applies a brief physical impulse toward safety. The carrier keeps health. The drop has a fresh 35-second lifetime and a four-second reservation. A pickup has 3 seconds of grace. A returning guardian can turn back after recovery. Bounce can dislodge a nearby opposing carrier outside safety with an eight-second cooldown and five seconds of target protection.
+Each guardian prioritizes the nearest active carrier from its zone. Idle → Alert → Chase → Attack → Recovery → Return. The attack drops the animal where the carrier was caught and applies a brief physical impulse toward safety. The carrier keeps health. The drop has a fresh 35-second lifetime and a four-second reservation. A pickup has 3 seconds of grace. A returning guardian can turn back after recovery.
 
 | Biome | Base income per animal | Recommended speed | Base walk | Base guardian speed | Reach | Recovery |
 | --- | --- | --- | --- | --- | --- | --- |
