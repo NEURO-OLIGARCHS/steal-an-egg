@@ -441,10 +441,16 @@ local function shop(f,w,h,trail)
     local width=math.ceil((w-8)/math.clamp(math.floor(w/206),2,4))
     f.CanvasSize=offset(#list*width+18,0)
     f.ScrollingDirection=Enum.ScrollingDirection.X
+    local purchases=read(trail and "TrailSet" or "DrillSet")
+    local sprites,portraits
+    if trail then
+        sprites=require(R.Content.TrailIcons)
+        portraits=require(R.RanchPortraits).new()
+        f.Destroying:Once(function() portraits:destroy() end)
+    end
     for i,item in list do
         local rarity=trail and item[4] or C.drillTier(i)
-        local locked=trail and i>unlocked+1
-        local owned=(trail and i<=unlocked) or (not trail and read("DrillSet")[tostring(i)])
+        local owned=purchases[tostring(trail and item[2] or i)]
         local card=tile(f,C.Colors[rarity],11+(i-1)*width,16,width-16,h-39)
         H.foil(card,hex(rarity==1 and "81cfde" or C.Colors[rarity]),false)
         local rays=UI.Sunburst(card,width-18,{Position=scale(.5,.4),Transparency=.49,ZIndex=1})
@@ -459,7 +465,8 @@ local function shop(f,w,h,trail)
         K.rarity(rarityLabel(plate,rarity,.05,.06,.9,.88),rarity,true)
         -- Upgrade size against what is equipped now, so a step up reads at a glance.
         if i>equipped and (not trail or equipped>0) then
-            local gain=trail and string.format("%.2fx vs now",item[3]/(equipped>0 and list[equipped][3] or 1))
+            local ratio=trail and item[3]/list[equipped][3]
+            local gain=trail and (ratio>=1000 and N.fmt(math.floor(ratio)) or string.format("%.3g",ratio)).."x vs now"
                 or "x"..string.format("%.1f",N.ratio(item[2],list[equipped][2])).." damage"
             local chip=create("Frame",card,{Position=scale(.14,.535),Size=scale(.72,.07),BackgroundColor3=K.ink,BackgroundTransparency=.25,BorderSizePixel=0})
             K.corner(chip,999)
@@ -470,25 +477,33 @@ local function shop(f,w,h,trail)
             finish(badge,"9fe26f",999)
             label(badge,"NEXT",.08,.08,.84,.84).ZIndex=4
         end
-        if trail then icon(card,item[2],.06,.22,.88,.38)
+        if trail then
+            local art=portraits:static(card,item[1],1,sprites)
+            if not art then
+                art=icon(card,"TrailWhite",0,0,1,1)
+                art.ImageColor3=hex(item[5])
+            end
+            art.Name="TrailIcon"
+            art.ZIndex=1
+            art.Size=scale(.95,.36)
+            art.Position=scale(.025,.229)
         else
             local view=portrait(card,cutter(i),true)
             view.Position=scale(.01,.22)
             view.Size=scale(.98,.39)
         end
-        if locked then icon(card,"LockClosed",.69,.39,.26,.22) end
         icon(card,trail and "Speed" or "Power",.065,.61,.21,.14)
-        label(card,trail and "×"..item[3].." Gain" or N.fmt(item[2]).." DMG",.28,.615,.69,.14,"fff984")
+        label(card,trail and "×"..N.fmt(item[3]).." Speed" or N.fmt(item[2]).." DMG",.28,.615,.69,.14,"fff984")
         local price="$"..N.fmt(C.cost(kind,i))
         local text=i==equipped and "Equipped" or owned and "Equip" or price
-        local theme=locked and "gray" or i==equipped and "Ranch" or owned and "Index" or "green"
+        local theme=i==equipped and "Ranch" or owned and "Index" or "green"
         local buy=H.action(card,"Action",text,theme,scale(.5,.876),width-40,69,28,function()
             if p.Character and p.Character.PrimaryPart and p.Character.PrimaryPart.Position.Z<0 then U.message("Return to the plaza to buy") return end
-            if not owned and not locked and N.less(attr("Cash") or "0",C.cost(kind,i)) then return end
-            if locked then U.message("Unlock "..list[unlocked+1][1].." first") elseif i~=equipped then signal:FireServer(kind,i) end
+            if not owned and N.less(attr("Cash") or "0",C.cost(kind,i)) then return end
+            if i~=equipped then signal:FireServer(kind,i) end
         end)
         if i==(unlocked or 0)+1 and not owned then U.nextBuy=buy end
-        if not owned and not locked and i~=equipped then
+        if not owned and i~=equipped then
             local lock=create("ImageLabel",buy,{Name="PriceLock",BackgroundTransparency=1,
                 Image=H.icons.Lock,ScaleType=Enum.ScaleType.Fit,
                 Position=scale(.045,.16),Size=scale(.2,.68)})
@@ -750,27 +765,36 @@ local function index(field,cw,ch,f,focusReward)
         local stage=create("Frame",detail,{Position=scale(.05,.185),Size=scale(.9,reward and .315 or .42),BackgroundColor3=K.ink,BackgroundTransparency=.55,BorderSizePixel=0})
         K.corner(stage,14)
         UI.Sunburst(stage,math.min(detailW-15,detailH*(reward and .32 or .43)),{Transparency=.68,ZIndex=1})
-        local model=require(R.Content.Models).clone(spec[1],true)
-        if not stage.Parent or not detail.Parent then model:Destroy() return end
-        local view=portrait(stage,model,false)
-        view.Size=scale(1,1)
-        view.Position=scale(0,0)
-        -- The stage is taller than a card, so pull the camera back to fit the whole body.
-        local focus=model:GetBoundingBox().Position
-        local cam=view.CurrentCamera
-        cam.CFrame=CFrame.lookAt(focus+(cam.CFrame.Position-focus)*1.55,focus)
-        if not isKnown then
-            view.ImageColor3=hex("1c1730")
-            label(stage,"?",.38,.3,.24,.4)
-        else
-            local base=model:GetPivot()
-            local center=model:GetBoundingBox().Position
-            spin=Run.RenderStepped:Connect(function()
-                if not stage.Parent then spin:Disconnect() return end
-                local a=U.reduced and 0 or os.clock()*.8
-                model:PivotTo(CFrame.new(center)*CFrame.Angles(0,a,0)*CFrame.new(-center)*base)
-            end)
+        -- Build the interactive panel immediately. Only the current selection needs a live model.
+        local placeholder=thumbnails:static(stage,spec[1],1)
+        if placeholder and not isKnown then placeholder.ImageColor3=hex("1c1730") end
+        if not isKnown then label(stage,"?",.38,.3,.24,.4).ZIndex=6 end
+        local function preview()
+            if not stage.Parent or not detail.Parent then return end
+            local model=require(R.Content.Models).clone(spec[1],true)
+            if not stage.Parent or not detail.Parent then model:Destroy() return end
+            if placeholder and not require(R.Content.Models).visible(model) then model:Destroy() return end
+            if placeholder then placeholder:Destroy() end
+            local view=portrait(stage,model,false)
+            view.Size=scale(1,1)
+            view.Position=scale(0,0)
+            -- The stage is taller than a card, so pull the camera back to fit the whole body.
+            local focus=model:GetBoundingBox().Position
+            local cam=view.CurrentCamera
+            cam.CFrame=CFrame.lookAt(focus+(cam.CFrame.Position-focus)*1.55,focus)
+            if not isKnown then
+                view.ImageColor3=hex("1c1730")
+            else
+                local base=model:GetPivot()
+                local center=model:GetBoundingBox().Position
+                spin=Run.RenderStepped:Connect(function()
+                    if not stage.Parent then spin:Disconnect() return end
+                    local a=U.reduced and 0 or os.clock()*.8
+                    model:PivotTo(CFrame.new(center)*CFrame.Angles(0,a,0)*CFrame.new(-center)*base)
+                end)
+            end
         end
+        if isKnown or not placeholder then task.defer(preview) end
         local stats=create("Frame",detail,{Position=scale(.05,reward and .515 or .63),Size=scale(.9,reward and .175 or .22),BackgroundColor3=K.ink,BackgroundTransparency=.35,BorderSizePixel=0})
         K.corner(stats,12)
         local home,hint,event=origin(id)
@@ -850,7 +874,9 @@ local function index(field,cw,ch,f,focusReward)
     local cards={}
     local function select(id)
         U.indexPet=id
+        if not detail.Parent then return end
         for cid,card in cards do
+            if not card.Parent then continue end
             card.UIStroke.Color=cid==id and K.white or K.ink
             card.UIStroke.Thickness=cid==id and 4 or 3
         end
@@ -892,8 +918,8 @@ end
 local boards={}
 local function mount(face)
     if not (face.Name=="MillBoard" or face.Name=="RanchBoard") or boards[face] then return end
-    local kind=face:GetAttribute("Kind")
-    if not kind then return end
+    if not face:IsA("BasePart") or not face:IsDescendantOf(workspace) then return end
+    local kind=face.Name=="MillBoard" and "Mill" or "Ranch"
     local ranch=kind=="Ranch"
     local limit=ranch and #C.RanchSlots or #C.Economy
     local record={}
@@ -911,7 +937,7 @@ local function mount(face)
         tier.UIStroke.Thickness=7
         local buy=button(sign,"Buy","82ff23",scale(.09,.595),scale(.82,.343),function()
             -- The pen folder is the source of truth; the board's Slot attribute can be stale in the saved place.
-            if tostring(attr("Pen"))~=face.Parent.Name then U.message("Visit your own ranch to upgrade") return end
+            if not face.Parent or tostring(attr("Pen"))~=face.Parent.Name then U.message("Visit your own ranch to upgrade") return end
             local level=face:GetAttribute("Level")
             if level and level<limit then signal:FireServer(kind,level+1) end
         end)
@@ -924,7 +950,7 @@ local function mount(face)
     local function refreshBoard()
         local level=face:GetAttribute("Level") or 1
         local max=level>=limit
-        for _,row in record do
+        for _,row in ipairs(record) do
             -- Name the gain, not just the level: slots for the ranch, Speed per step for the mill.
             local function worth(l) return ranch and C.RanchSlots[l].." slots" or "+"..N.fmt(C.training(l,attr("Trail") or 0)).." Speed" end
             -- Level 0: a new player has no treadmill yet.
@@ -934,18 +960,24 @@ local function mount(face)
             row[4].Text=max and "MAX" or "$"..N.fmt(C.cost(kind,level+1))
         end
     end
-    local conn=face:GetAttributeChangedSignal("Level"):Connect(refreshBoard)
+    record.refresh=refreshBoard
+    record.level=face:GetAttributeChangedSignal("Level"):Connect(refreshBoard)
     refreshBoard()
-    face.AncestryChanged:Connect(function()
-        if face:IsDescendantOf(workspace) then return end
-        conn:Disconnect()
-        for _,row in record do row[1]:Destroy() end
-        boards[face]=nil
-    end)
+end
+local function unmount(face)
+    local record=boards[face]
+    if not record then return end
+    boards[face]=nil
+    record.level:Disconnect()
+    for _,row in ipairs(record) do row[1]:Destroy() end
 end
 task.spawn(function()
     local pens=workspace:WaitForChild("Expedition"):WaitForChild("Pens")
     pens.DescendantAdded:Connect(mount)
+    pens.DescendantRemoving:Connect(unmount)
+    p:GetAttributeChangedSignal("Trail"):Connect(function()
+        for _,record in boards do record.refresh() end
+    end)
     for _,pen in pens:GetChildren() do
         for _,v in pen:GetChildren() do mount(v) end
     end
@@ -1282,7 +1314,7 @@ local function refresh()
         elseif U.menu then U.open(U.menu,U.scroll.CanvasPosition,U.stall) end
     end)
 end
-for _,k in {"Revision","Bag","DrillSet","Tier","Trail","Selected","Danger","Owned","Claims","Mill","Ranch","Found","Carry"} do
+for _,k in {"Revision","Bag","DrillSet","TrailSet","Tier","Trail","Selected","Danger","Owned","Claims","Mill","Ranch","Found","Carry"} do
     p:GetAttributeChangedSignal(k):Connect(refresh)
 end
 -- Counters change with every cracked egg, so only an open achievement page follows them.

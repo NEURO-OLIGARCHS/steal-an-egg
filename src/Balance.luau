@@ -103,19 +103,27 @@ C.EventTier,C.GuardianTier,C.SecretTier=16,17,18
 -- Retain the original physical scale for placement, height and reach.
 function C.petGrade(rarity) return math.clamp(rarity,1,7) end
 -- One coordinate system for terrain, triggers, spawns and projected routes.
+local depths={182,204,244,290,338,388,438,490,542,594,646,704}
+local entries={0}
+for i,d in depths do entries[i+1]=entries[i]+d end
+-- BalanceCheck also projects hypothetical biomes past the live route.
+local growth=depths[#depths]-depths[#depths-1]
 function C.zoneDepth(i)
-    return 182+22*(i-1)
+    return depths[i] or depths[#depths]+growth*(i-#depths)
 end
 function C.entry(i)
-    return (i-1)*(C.zoneDepth(1)+C.zoneDepth(i-1))/2
+    if entries[i] then return entries[i] end
+    local extra=i-#entries
+    return entries[#entries]+extra*(C.zoneDepth(#entries)+C.zoneDepth(i-1))/2
 end
 C.RouteLength=C.entry(#C.Zones+1)
--- Four 106-stud terraces, each with a 64-stud ramp eased at both ends.
+C.Terrace=depths[12]/4
+-- Keep the eased 64-stud ramps and extend the flat landings.
 function C.floorY(z)
     local depth=math.clamp(-z-C.entry(12),0,C.zoneDepth(12))
-    local d=depth%106
+    local d=depth%C.Terrace
     local rise=math.min(d,8)*.5+math.clamp(d-8,0,48)+math.clamp(d-56,0,8)*.5
-    return 12*(math.floor(depth/106)+rise/56)
+    return 12*(math.floor(depth/C.Terrace)+rise/56)
 end
 function C.zoneAt(z)
     for i=2,#C.Zones do
@@ -127,15 +135,16 @@ end
 C.RouteScale=220/168
 C.Nodes=9
 function C.siteCount(zone)
-    if zone==12 then return 12 end
-    return math.max(C.Nodes,math.round(C.zoneDepth(zone)*C.Nodes/220))
+    return math.max(C.Nodes,math.round(C.zoneDepth(zone)/23))
 end
 C.FossilSpacing=24
 C.FirstDepth=50*C.RouteScale
 C.SignRange=16
 C.StartSpeed=18
-C.SpeedSlope=7.5
-C.SpeedCap=132
+-- Course units before the longitudinal scale. The live cap matches F4 at 200.
+C.SpeedCap=200*1.97
+C.MaxSpeedTarget="200000000000000000"
+C.MaxEggHP="780000000000000"
 -- One background track for the whole map ("Marimba Sunshine", Creator Store, DistrokidOfficial).
 -- Alternatives verified to load: 97559387448648 Azure Island, 112135643561867 Calmed Down Mind Adventuring.
 C.Music={asset=86098854099019,volume=.12}
@@ -151,13 +160,13 @@ C.Grace=3
 -- A fresh hatchling hops, hovers and lands; it cannot be picked up meanwhile.
 C.HatchLock=1.75
 C.Chase={margin=1.05,near=14,pull=.012,cap=.3,lead=.25,shadow=3,catchLock=3,stun=.6,returnBoost=2.2,
-    base=.985,drive=.17,curve=.7,starter=.94,guard=11,ring=17}
+    base=.96,drive=.22,curve=.7,starter=.94,guard=11,ring=17}
 -- Pursuit of a slower runner. lack is 0 at the recommended speed and 1 at the previous biome's.
 -- A runner just short of the target can still slip away from a good start. A slow one is run down.
 function C.chaseTop(zone,walk)
     local need=C.walk(C.Zones[zone].recommended,0)
     local before=zone>1 and C.walk(C.Zones[zone-1].recommended,0) or C.StartSpeed
-    local lack=math.clamp((need-walk)/(need-before),0,1)
+    local lack=math.clamp((need-walk)/math.max(1,need-before),0,1)
     if lack==0 then return 0 end
     return walk*(C.Chase.base+C.Chase.drive*lack^C.Chase.curve)*(zone==1 and C.Chase.starter or 1)
 end
@@ -217,7 +226,7 @@ function C.spawnRate(zone,hatch)
             mining+=math.max(0,hits-1)*C.Tick*shell[2]/100/#z.nodes
         end
     end
-    local travel=2*(89+(C.entry(zone)+C.zoneDepth(zone)/2)/C.RouteScale)/C.walk(z.recommended,0)
+    local travel=C.roundTrip(z.recommended,C.entry(zone)+C.zoneDepth(zone)/2)
     local cycle=travel+mining+(hatch or C.Hatch)+C.HatchLock+C.Encounter.overhead
     local supply=math.min(C.siteCount(zone)/C.Respawn,(C.Nodes-1)/C.Refill)
     return 60*math.min(supply,C.Encounter.players/cycle),cycle
@@ -327,41 +336,40 @@ C.Sounds={impact=9119319842,tap=9120917813,air=9113070119,wood=85627339784091,pl
 -- Base mutation chance before luck.
 C.BaseOdds=4
 
--- Drill order: legacy base rate, damage, HP, belt gain per tick, next drill price, mill price.
+-- Reference income, damage, HP, belt gain per tick, NEXT drill price, mill price.
 local ranks={
-    {3,5,25,2,100,0},
+    {3,5,25,2,75,0},
     {5,12,72,5,250,2500},
-    {15,30,180,12,850,95000},
-    {70,75,375,60,6500,550000},
-    {150,200,1000,400,24000,2000000},
-    {240,500,2500,1250,110000,15000000},
-    {1650,1200,6000,4000,700000,80000000},
-    {3600,2800,14000,10000,5500000,180000000},
-    {14000,10000,50000,25000,50000000,450000000},
-    {65000,50000,300000,50000,210000000,900000000},
-    {320000,250000,1500000,100000,600000000,2500000000},
-    {700000,2000000,12000000,400000,2000000000,5500000000},
-    {1600000,10000000,60000000,1500000,16500000000,15000000000},
-    {8000000,50000000,300000000,8000000,85000000000,29000000000},
-    {40000000,250000000,1500000000,36000000,450000000000,60000000000},
-    {200000000,1250000000,7500000000,200000000,2350000000000,250000000000},
-    {1000000000,6250000000,37500000000,1200000000,12000000000000,900000000000},
+    {15,30,180,18,850,450000},
+    {70,90,375,110,6500,14000000},
+    {150,275,1000,600,45000,580000000},
+    {240,900,2500,2300,185000,17000000000},
+    {2000,3600,24000,10000,1400000,460000000000},
+    {4000,16000,108000,24000,5500000,3000000000000},
+    {44000,190000,1400000,50000,240000000,10000000000000},
+    {1000000,2000000,16000000,105000,8000000000,65000000000000},
+    {20000000,21000000,180000000,210000,260000000000,220000000000000},
+    {400000000,230000000,2000000000,400000,7500000000000,"1300000000000000"},
+    {7000000000,2400000000,22000000000,750000,180000000000000,"4500000000000000"},
+    {110000000000,25000000000,240000000000,1400000,"4000000000000000","28000000000000000"},
+    {1800000000000,270000000000,2700000000000,2500000,"90000000000000000","100000000000000000"},
+    {26000000000000,2800000000000,30000000000000,4000000,"1800000000000000000","450000000000000000"},
+    {350000000000000,26000000000000,390000000000000,7500000,"38000000000000000000","1600000000000000000"},
 }
--- Discovery awards retain each biome's previous range (2x peak unless specified).
--- Base dollars/s are keyed by permanent ID.
+-- Discovery awards and normal resident income by permanent species ID.
 local economy={
     jungle={cash=100,speed=10,peak=16,rates={[15]=3,[42]=5,[43]=15,[44]=47,[45]=2,[16]=150,[82]=3,[83]=5}},
     valley={cash=1500,speed=50,peak=32,rates={[17]=70,[46]=100,[47]=150,[48]=180,[49]=320,[18]=2500,[84]=150,[85]=895}},
-    plush={cash=35000,speed=500,rates={[19]=1650,[50]=2100,[51]=2800,[52]=3600,[53]=8500,[20]=18500,[86]=1650,[87]=3600}},
-    cursed={cash=250000,speed=70000,rates={[21]=14000,[38]=17000,[39]=21000,[40]=32500,[41]=38000,[22]=55000,[88]=14000,[89]=28000}},
-    factory={cash=1200000,speed=3600000,rates={[23]=75000,[54]=85000,[55]=110000,[56]=160000,[57]=180000,[24]=260000,[90]=65000,[91]=140000}},
-    celestial={cash=6000000,speed=90000000,rates={[25]=320000,[58]=400000,[59]=700000,[60]=520000,[61]=950000,[26]=1300000,[92]=320000,[93]=700000}},
-    savanna={cash=30000000,speed=1600000000,rates={[28]=1600000,[62]=2000000,[63]=3500000,[64]=2600000,[65]=4800000,[29]=6500000,[94]=1600000,[95]=3500000}},
-    frost={cash=150000000,speed=20000000000,rates={[30]=8000000,[66]=10000000,[67]=17500000,[68]=13000000,[69]=24000000,[31]=32500000,[96]=8000000,[97]=17500000}},
-    marble={cash=750000000,speed=550000000000,rates={[32]=40000000,[70]=50000000,[71]=65000000,[72]=88000000,[73]=120000000,[33]=160000000,[98]=40000000,[99]=88000000}},
-    neon={cash=3000000000,speed=20000000000000,rates={[34]=200000000,[74]=250000000,[75]=440000000,[76]=325000000,[77]=600000000,[35]=800000000,[100]=200000000,[101]=440000000}},
-    volcano={cash=60000000000,speed=300000000000000,peak=4,rates={[140]=4000000000,[141]=4000000000,[142]=5000000000,[143]=8800000000,[144]=8800000000,[145]=12000000000,[146]=16000000000,[147]=24000000000}},
-    vault={cash=15000000000,speed=100000000000000,peak=4,rates={[36]=1000000000,[78]=1250000000,[79]=6000000000,[80]=2200000000,[81]=3000000000,[37]=4000000000,[102]=1000000000,[103]=2200000000}},
+    plush={cash=35000,speed=1500,rates={[19]=2000,[86]=2000,[50]=2600,[51]=3400,[52]=4500,[87]=4500,[53]=9000,[20]=20000}},
+    cursed={cash=700000,speed=70000,rates={[21]=44000,[88]=44000,[38]=55000,[39]=71280,[89]=96800,[40]=96800,[41]=132000,[22]=198000}},
+    factory={cash=16000000,speed=2500000,rates={[90]=1000000,[23]=1000000,[54]=1250000,[55]=1620000,[91]=2200000,[56]=2200000,[57]=3000000,[24]=4500000}},
+    celestial={cash=320000000,speed=75000000,rates={[25]=20000000,[92]=20000000,[58]=25000000,[60]=32400000,[59]=44000000,[93]=44000000,[61]=60000000,[26]=90000000}},
+    savanna={cash=6400000000,speed=2250000000,rates={[28]=400000000,[94]=400000000,[62]=500000000,[64]=648000000,[63]=880000000,[95]=880000000,[65]=1200000000,[29]=1800000000}},
+    frost={cash=112000000000,speed=60000000000,rates={[30]=7000000000,[96]=7000000000,[66]=8750000000,[68]=11340000000,[67]=15400000000,[97]=15400000000,[69]=21000000000,[31]=31500000000}},
+    marble={cash=1760000000000,speed=1500000000000,rates={[32]=110000000000,[98]=110000000000,[70]=137500000000,[71]=178200000000,[72]=242000000000,[99]=242000000000,[73]=330000000000,[33]=495000000000}},
+    neon={cash=28000000000000,speed=30000000000000,rates={[34]=1800000000000,[100]=1800000000000,[74]=2250000000000,[76]=2916000000000,[75]=3960000000000,[101]=3960000000000,[77]=5400000000000,[35]=8100000000000}},
+    volcano={cash="5250000000000000",speed="2000000000000000",peak=4,rates={[140]=350000000000000,[141]=400000000000000,[142]=500000000000000,[143]=820000000000000,[144]=960000000000000,[145]="1400000000000000",[146]="2000000000000000",[147]="3000000000000000"}},
+    vault={cash=390000000000000,speed=500000000000000,peak=4,rates={[36]=26000000000000,[102]=28000000000000,[78]=33000000000000,[80]=48000000000000,[103]=58000000000000,[81]=80000000000000,[37]=110000000000000,[79]=165000000000000}},
 }
 -- Percent at 1x, keyed by fossil ID then species ID. Luck tilts these weights once.
 local loot={
@@ -393,8 +401,7 @@ local loot={
 C.PoolWeights={}
 C.Expansion={income=26000,damage=28000,gain=16000}
 C.RanchSlots={3,4,5,6,8,10,12}
-local ranchCosts={"0","250","30000","1500000","14000000","75000000","550000000"}
-local trailCosts={"100","6500","700000","13000000","120000000","1200000000"}
+local ranchCosts={"0","250","85000","45000000","32000000000","28000000000000","18000000000000000"}
 C.Economy={}
 function C.nextRecommendation(previous)
     return N.scale(previous,C.Expansion.gain,10000)
@@ -426,13 +433,23 @@ function C.cost(kind,level)
     if kind=="Drill" then return C.Drills[level][3] end
     if kind=="Mill" then return level==1 and C.MillUnlock or C.Economy[level].mill end
     if kind=="Ranch" then return ranchCosts[level] end
-    if kind=="Trail" then return trailCosts[level] end
+    if kind=="Trail" then return C.Trails[level][6] end
     error("Unknown upgrade "..kind)
 end
+-- Smooth log progression in course units, interpolated to the F4 ceiling.
+local maxDecades=N.log(C.MaxSpeedTarget)-math.log10(2)
 function C.walk(speed,runes)
     local early=4*(1-6/tonumber(N.add(speed,"6")))
-    local decades=N.log(N.add(speed,"2"))-math.log10(2)
-    return math.min(C.SpeedCap,C.StartSpeed+early+C.SpeedSlope*math.min(7,decades)+3*math.max(0,decades-7)+3*runes)
+    local t=math.min(1,(N.log(N.add(speed,"2"))-math.log10(2))/maxDecades)
+    return math.min(C.SpeedCap,C.StartSpeed+early+(C.SpeedCap-C.StartSpeed-4)*t*(.36+.64*t)+3*runes)
+end
+function C.plaza(walk)
+    local delta=walk-C.StartSpeed
+    return C.StartSpeed+delta/(1+delta/92)
+end
+function C.roundTrip(speed,distance)
+    local walk=C.walk(speed,0)
+    return 2*(89/C.plaza(walk)+distance/(C.RouteScale*walk))
 end
 function C.guardSpeed(zone,target)
     -- The starter guardian retains its main-branch chase speed at zero Speed.
@@ -444,10 +461,35 @@ function C.target(speed)
         local v=zone.recommended
         if N.less(speed,v) then return v end
     end
+    if N.less(speed,C.MaxSpeedTarget) then return C.MaxSpeedTarget end
     return "1"..string.rep("0",#speed)
 end
-C.Trails={{"Breeze","TrailBlue",2,2,"45dfff"},{"Orchid","TrailPurple",15,3,"cc73ff"},{"Comet","TrailYellow",40,4,"ffe452"},
-    {"Magma","TrailLava",125,5,"ff6839"},{"Aurora","TrailAurora",300,5,"40ffc5"},{"Prism","TrailRainbow",1500,6,"ff5bb5"}}
+-- Shop order. Persistent ID 6 keeps its original x1,500 multiplier.
+-- Name, saved ID, training multiplier, card tier, body, price, tail.
+C.Trails={
+    {"White Trail",1,2,1,"e4eeff","100","92a4d5"},
+    {"Green Trail",2,15,2,"27fc69","32000","009842"},
+    {"Blue Trail",3,40,3,"19baff","1800000","284bff"},
+    {"Purple Trail",4,125,4,"ce52ff","72000000","6100da"},
+    {"Gold Trail",5,300,5,"ffd321","1200000000","ff8200"},
+    {"Red Trail",7,600,5,"ff303d","4000000000","b20024"},
+    {"Rainbow Trail",6,1500,6,"ff536d","32000000000","755aff"},
+    {"Laser Trail",8,3000,7,"ff1635","115000000000","410017"},
+    {"Secret Trail",9,6000,7,"988cca","880000000000","14122d"},
+    {"Cosmic Trail",10,15000,7,"7270ff","3000000000000","ef37ff"},
+    {"Wind Trail",11,30000,18,"55caff","18000000000000","0662be"},
+    {"Omega Trail",12,60000,11,"ff590e","70000000000000","481330"},
+    {"Venom Trail",13,120000,10,"ce36ff","480000000000000","310348"},
+    {"Toxic Trail",14,250000,10,"b6ff1a","1800000000000000","276504"},
+    {"Ice Trail",15,500000,11,"58dfff","9000000000000000","4188ff"},
+    {"Flower Trail",16,1000000,11,"ff72bc","38000000000000000","e22a73"},
+    {"Ice Glass Trail",17,2000000,13,"83ecff","220000000000000000","ab81ff"},
+    {"Aurora Trail",18,4000000,13,"35ffbc","920000000000000000","972eff"},
+    {"Amber Trail",19,8000000,14,"ffa113","4000000000000000000","c13c08"},
+    {"Meteor Trail",20,16000000,14,"ff5714","18000000000000000000","630c29"},
+}
+C.TrailRank={[0]=0}
+for rank,item in C.Trails do C.TrailRank[item[2]]=rank end
 function C.training(level,trail)
     if level<1 then return "0" end
     return N.scale(C.Economy[level].gain,trail>0 and C.Trails[trail][3] or 1)

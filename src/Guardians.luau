@@ -4,6 +4,7 @@ local T=C.Chase
 -- Steering uses the original course units. Only longitudinal distances were stretched.
 local route=V(1,1,C.RouteScale)
 local function transition(g,name,now)
+    g.previous=nil
     g.phase=name
     g.since=now
     g.model:SetAttribute("State",name)
@@ -176,6 +177,7 @@ return function(world,states,character,onCatch)
     local function pursue(g,i,p)
         if g.listener==p then return end
         if g.listener and g.listener:GetAttribute("Pursued")==i then g.listener:SetAttribute("Pursued",nil) end
+        g.previous=nil
         g.listener=p
         if p then p:SetAttribute("Pursued",i) end
     end
@@ -227,8 +229,8 @@ return function(world,states,character,onCatch)
                     local away=g.pos-hold.pos
                     g.angle=math.atan2(away.Z,away.X)
                 end
-                g.angle+=dt*g.zone.speed*.32/T.ring
-                g.speed=z.speed*.55
+                g.angle+=dt*math.min(g.zone.speed,82)*.32/T.ring
+                g.speed=math.min(z.speed,82)*.55
                 local spot=hold.pos+V(math.cos(g.angle),0,math.sin(g.angle))*T.ring
                 move(g,V(math.clamp(spot.X,-62,62),g.pos.Y,math.min(-8/C.RouteScale,spot.Z)),dt)
                 return
@@ -250,36 +252,44 @@ return function(world,states,character,onCatch)
         elseif g.phase=="Chase" then
             -- Rubber band: falling behind raises the top speed, so outrunning needs
             -- real speed rather than the alert delay or a re-pick head start.
-            local band=1+math.clamp((dist-T.near)*T.pull,0,T.cap)
+            pursue(g,i,p)
             local s=states[p]
+            local walk=s.speed/(s.inExpedition and C.RouteScale or 1)
+            -- Measure the gap at the same instant, before either actor advances.
+            local gap=g.previous and g.previous.Magnitude or dist
+            local band=1+math.clamp((gap-T.near)*T.pull,0,T.cap)
             local top=z.speed*band
-            if (s.chaseScale or 1)==1 then
-                local walk=s.speed/(s.inExpedition and C.RouteScale or 1)
+            if i~=1 or (s.chaseScale or 1)==1 then
                 top=math.max(top,C.chaseTop(i,walk))
                 -- A stolen guardian cub enrages its elder.
                 if s.carry and C.Animals[s.carry[1]][4]==C.GuardianTier then top*=1.04 end
             else top*=s.chaseScale end
             g.speed=math.min(top,g.speed+dt*z.accel*band)
-            if ((goal-g.pos)*route).Magnitude<=z.reach and states[p].deadline<=now then
+            local v=root.AssemblyLinearVelocity*V(1,0,1)/route
+            local aim=goal+v*math.min(T.lead,dist/math.max(g.speed,1))
+            local protected=s.deadline>now
+            local away=g.pos-goal
+            local buffer=z.reach+T.shadow
+            if protected and dist>.1 and dist<buffer+g.speed*dt then
+                aim=goal+away.Unit*buffer
+            end
+            move(g,V(aim.X,goal.Y,math.min(-4/C.RouteScale,aim.Z)),dt)
+            -- A fast carrier can cover several catch radii in one server update.
+            -- Sweep relative movement, excluding all time covered by pickup grace.
+            local delta=goal-g.pos
+            local nearest=delta*route
+            if g.previous and s.deadline<=now-dt then
+                local change=(delta-g.previous)*route
+                local u=math.clamp(nearest:Dot(change)/math.max(.0001,change:Dot(change)),0,1)
+                nearest-=change*u
+            end
+            g.previous=delta
+            if not protected and nearest.Magnitude<=z.reach then
                 pursue(g,i,nil)
                 transition(g,"Attack",now)
                 g.hold=nil
                 local model,spot=onCatch(p,states[p],i,z,now,g.pos*route)
                 if model then g.hold={model=model,pos=V(spot.X,g.pos.Y,spot.Z/C.RouteScale),till=now+T.guard} end
-            else
-                pursue(g,i,p)
-                -- Light interception: aim slightly ahead of the runner.
-                local v=root.AssemblyLinearVelocity*V(1,0,1)/route
-                local lead=math.min(T.lead,dist/math.max(g.speed,1))
-                local aim=goal+v*lead
-                if states[p].deadline>now then
-                    -- Pickup protection: shadow the runner instead of sitting on them,
-                    -- so the chase after it is decided by speed, not by the route.
-                    local gap=z.reach+T.shadow
-                    local away=g.pos-goal
-                    if dist<gap+2 and away.Magnitude>.1 then aim=goal+away.Unit*gap end
-                end
-                move(g,V(aim.X,goal.Y,math.min(-4/C.RouteScale,aim.Z)),dt)
             end
         end
     end

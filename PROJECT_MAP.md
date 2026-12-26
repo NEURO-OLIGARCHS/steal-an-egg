@@ -26,6 +26,7 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ReplicatedStorage.Interface, Motion | HUD, index, shops, upgrade SurfaceGuis, effects and grip/hatch animation |
 | ReplicatedStorage.HudStyle, HudLocale | Expedition controls, counters, menu frames and scoped Russian translations. Interface owns navigation, settings and the shop opened from the HUD or stalls |
 | ReplicatedStorage.RanchMenu, RanchPortraits | Ranch and pack window, scoped Russian translations, selected 3D preview and on-demand thumbnails. Uses StudUI, StudMotion and CheckUIIcons from the local stud-ui-clean-roblox kit |
+| Content.IndexPortraits | Static Volcanic Ascent cards from the packed sculpt geometry. Rebuild with CreaturePipeline/tools/index_portraits.py after changing the models. The selected discovered pet still uses a live 3D preview. |
 | ReplicatedStorage.HatchFX | Shared client textures, rare egg spawn and aura, rarity rays, rings, lift and landing dust |
 | ReplicatedStorage.Content.EggVisuals | Egg design registry, shared mesh bake, rocks and aura masks. Workflow and Studio checks in tools/Eggs/README.md. |
 | Content.BiomeEggs | Eggs of biomes 3 and 5 to 11 except Glacier Heart. One StringValue per design, plus a Tail for long ones. Sources: tools/Eggs/Kit.py and Biomes.py. |

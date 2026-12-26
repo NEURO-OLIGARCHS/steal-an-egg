@@ -100,8 +100,12 @@ local function allow(s)
     return true
 end
 local function movementSpeed(s,d)
-    local base=s.testSpeed or (s.slow and C.StartSpeed or C.walk(d.Speed,0))
-    return base*(s.inExpedition and C.RouteScale or 1)
+    if s.testSpeed then
+        local boost=math.clamp((s.testSpeed-102)/30,0,1)
+        return s.inExpedition and s.testSpeed*C.RouteScale*(1+.97*boost) or s.testSpeed
+    end
+    local walk=s.slow and C.StartSpeed or C.walk(d.Speed,0)
+    return s.inExpedition and walk*C.RouteScale or C.plaza(walk)
 end
 local function setRoute(p,s,h,inside)
     if s.inExpedition==inside then return end
@@ -122,11 +126,11 @@ local function stats(p,state)
     state.revision=(state.revision or 0)+1
     p:SetAttribute("Revision",state.revision)
     for k,v in {Speed=d.Speed,Effective=state.speed,Slow=state.slow or false,Power=state.power,Cash=d.Cash,Tier=d.Tier,
-        Drill=d.Drill,Income=state.income,Pen=state.slot,Selected=state.selected,Mill=d.Mill,Ranch=d.Ranch,Trail=d.Trail,Trails=d.Trails,
+        Drill=d.Drill,Income=state.income,Pen=state.slot,Selected=state.selected,Mill=d.Mill,Ranch=d.Ranch,Trail=C.TrailRank[d.Trail],Trails=d.Trails,
         Rescues=d.Rescues,Title=d.Title} do
         p:SetAttribute(k,v)
     end
-    for k,v in {DrillSet=d.DrillSet,Found=d.Found,DiscoveryOrder=d.DiscoveryOrder or {},Variants=d.Variants,Owned=d.Animals,Bag=d.Bag,Claims=d.Claims,Feats=d.Feats} do
+    for k,v in {DrillSet=d.DrillSet,TrailSet=d.TrailSet,Found=d.Found,DiscoveryOrder=d.DiscoveryOrder or {},Variants=d.Variants,Owned=d.Animals,Bag=d.Bag,Claims=d.Claims,Feats=d.Feats} do
         p:SetAttribute(k,Http:JSONEncode(v))
     end
     local _,h=character(p)
@@ -163,7 +167,7 @@ function tutorial(p,s)
 end
 local function appearance(state)
     local d=state.profile.data
-    Style.apply(state.pen,d.Ranch,d.Mill,d.Trail)
+    Style.apply(state.pen,d.Ranch,d.Mill,C.TrailRank[d.Trail])
 end
 local function animal(a,pos,height,loosePet)
     local spec=C.Animals[a[1]]
@@ -389,6 +393,7 @@ local function restore(starter,zone,maw)
         m:SetAttribute("Starter",starter)
         if not starter and random:NextNumber()<C.Special.anomaly.spawn then
             local hp=N.scale(m:GetAttribute("HP"),C.Special.anomaly.hp,100)
+            if N.less(C.MaxEggHP,hp) then hp=C.MaxEggHP end
             m:SetAttribute("MaxHP",hp)
             m:SetAttribute("HP",hp)
             director.mark(m,"anomaly")
@@ -495,7 +500,7 @@ local function pick(p,s,root,m)
         return secure(p,s)
     end
     s.zone=info.zone
-    local novice=s.profile.data.Rescues==0 and s.profile.data.Tutorial<=steps
+    local novice=info.zone==1 and s.profile.data.Rescues==0 and s.profile.data.Tutorial<=steps
     s.deadline=clock()+(novice and C.Tutorial.grace or info.regrab and C.Regrace or C.Grace)
     p:SetAttribute("CarryAt",s.carryAt)
     p:SetAttribute("CarrySize",info.animal[3])
@@ -663,19 +668,19 @@ local function purchase(p,s,kind,index)
     local d=s.profile.data
     local key=kind=="Trail" and "Trails" or kind
     if index<1 or index>limits[kind] then return end
+    local owned=kind=="Drill" and d.DrillSet or kind=="Trail" and d.TrailSet
+    local id=kind=="Trail" and C.Trails[index][2] or index
     local upgrade=index==d[key]+1
-    if kind=="Drill" then upgrade=not d.DrillSet[tostring(index)] end
+    if owned then upgrade=not owned[tostring(id)] end
     if upgrade then
         local price=C.cost(kind,index)
         if N.less(d.Cash,price) then notify(p,"Need $"..N.fmt(N.sub(price,d.Cash)).." more","pop") return end
         d.Cash=N.sub(d.Cash,price)
-        if kind=="Drill" then
-            d.DrillSet[tostring(index)]=true
-            d.Drill=math.max(d.Drill,index)
-        else d[key]=index end
-    elseif index>d[key] or (kind~="Drill" and kind~="Trail") then return end
+        if owned then owned[tostring(id)]=true end
+        d[key]=math.max(d[key],index)
+    elseif not owned then return end
     if kind=="Drill" then d.Tier=index end
-    if kind=="Trail" then d.Trail=index end
+    if kind=="Trail" then d.Trail=id end
     stats(p,s)
     if kind~="Drill" then appearance(s) end
     if upgrade then signal:FireAllClients("Upgrade",p,kind,s.slot) end
@@ -907,7 +912,7 @@ local function train(p,s,dt,h)
     s.training+=dt
     if s.training<C.TrainSeconds then return end
     s.training-=C.TrainSeconds
-    local amount=C.training(d.Mill,d.Trail)
+    local amount=C.training(d.Mill,C.TrailRank[d.Trail])
     addSpeed(p,d,amount)
     s.speed=movementSpeed(s,d)
     h.WalkSpeed=s.speed

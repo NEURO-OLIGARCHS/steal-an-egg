@@ -94,7 +94,41 @@ function Portraits:destroy()
     for _,img in self.images do img:Destroy() end
     table.clear(self.images)
 end
+-- Read small pre-rendered cards without allocating eight textured 3D models.
+local archive=require(R.Content.IndexPortraits)
+local encoding=game:GetService("EncodingService")
+function Portraits:static(parent,key,variant,sprites)
+    local archive=sprites or archive
+    if variant~=1 or not archive[key] or self.closed then return end
+    local img=self.images[key]
+    if not img then
+        local dimensions=Vector2.new(archive.size,archive.height or archive.size)
+        local count=dimensions.X*dimensions.Y
+        img=game.AssetService:CreateEditableImage({Size=dimensions})
+        if not img then return end
+        local bytes=encoding:Base64Decode(buffer.fromstring(archive[key]))
+        local data=encoding:DecompressBuffer(bytes,Enum.CompressionAlgorithm.Zstd)
+        local pixels=buffer.create(count*4)
+        for i=0,count-1 do
+            local index=buffer.readu8(data,1024+i)
+            buffer.writeu32(pixels,i*4,buffer.readu32(data,index*4))
+        end
+        img:WritePixelsBuffer(Vector2.zero,dimensions,pixels)
+        self.images[key]=img
+    end
+    local label=Instance.new("ImageLabel")
+    label.Name="Portrait"
+    label.BackgroundTransparency=1
+    label.Size=UDim2.fromScale(1,1)
+    label.ScaleType=Enum.ScaleType.Fit
+    label.ZIndex=4
+    label.ImageContent=Content.fromObject(img)
+    label.Parent=parent
+    return label
+end
 function Portraits:attach(parent,key,variant,fallback)
+    local baked=self:static(parent,key,variant)
+    if baked then return baked end
     local mesh=R.Content.PetMeshes:FindFirstChild(key)
     -- Textured sculpts have no flat triangles to project. Their cards use the real model.
     if mesh and require(mesh).sculpt then return fallback() end

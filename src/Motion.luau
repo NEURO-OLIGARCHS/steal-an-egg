@@ -22,13 +22,21 @@ local EventFX=require(R.EventFX)
 task.defer(FX.warm)
 local N=require(R.Amount)
 local rand=Random.new()
--- The running offset is added on top of the lens every frame. A punch that returned to the
--- combined value would leave the offset behind and widen the view after every rescue.
-local function lens() return workspace.CurrentCamera.FieldOfView-(F.runFov or 0) end
+F.lensOffset=Instance.new("NumberValue")
 local function tween(obj,t,props)
     local anim=TS:Create(obj,TweenInfo.new(t,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),props)
     anim:Play()
     return anim
+end
+-- Movement is the only camera writer. Overlapping purchases never save an in-flight FOV.
+local function punch(amount,attack,release)
+    if F.reduced or F.zooming then return end
+    F.zooming=true
+    tween(F.lensOffset,attack,{Value=amount})
+    task.delay(attack+.01,function()
+        tween(F.lensOffset,release,{Value=0}).Completed:Wait()
+        F.zooming=false
+    end)
 end
 -- Preload once. Every one-shot owns its tail, even across a respawn or pickup.
 local effects=Instance.new("SoundGroup",game.SoundService)
@@ -556,15 +564,7 @@ function F.secured()
     if not root then return end
     burst(root.Position,"ffd75a",F.reduced and 3 or 22)
     halo(root.Position-V(0,2.6,0),V(0,1,0),V(1,0,0),7,hex("ffe27a"),.55,true)
-    if F.reduced or F.zooming then return end
-    local cam=workspace.CurrentCamera
-    local fov=lens()
-    F.zooming=true
-    tween(cam,.08,{FieldOfView=fov+4})
-    task.delay(.09,function()
-        tween(cam,.3,{FieldOfView=fov}).Completed:Wait()
-        F.zooming=false
-    end)
+    punch(4,.08,.3)
 end
 -- Keep the x500 fountain above the reveal. The shared hatch handles audio and flash.
 local function grandFinale(center,base,grow)
@@ -731,7 +731,7 @@ local function luckRow(gui,number,y,h)
     return row,value,word
 end
 function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,deadline,size,mutation,rarity,eggSize,maw,special,twin)
-    if (workspace.CurrentCamera.CFrame.Position-pos).Magnitude>100 then return end
+    if player~=p and (workspace.CurrentCamera.CFrame.Position-pos).Magnitude>100 then return end
     local tint=C.Rocks[id][6]
     local k=(1+(C.Rocks[id][2]-1)*.056)*C.EggSizes[eggSize][3]*1.15
     local actor=actors[player]
@@ -771,16 +771,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         if player==p then shake(.22,.16) end
     end
     if crit and audible then F.sound("impact",player==p and .2 or .09,1.32) end
-    if crit and player==p and not F.reduced and not F.zooming then
-        local cam=workspace.CurrentCamera
-        local fov=lens()
-        F.zooming=true
-        tween(cam,.05,{FieldOfView=fov-2.2})
-        task.delay(.06,function()
-            tween(cam,.16,{FieldOfView=fov}).Completed:Wait()
-            F.zooming=false
-        end)
-    end
+    if crit and player==p then punch(-2.2,.05,.16) end
     if player==p then
         local touch=part(point,crit and "ffae47" or "fff4be",V(.22,.22,.22))
         touch.Shape=Enum.PartType.Ball
@@ -1073,16 +1064,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
             end
             if screen and not F.reduced then
                 screenFlash(screen,fortune,math.min(.42,.06+k*.035))
-                if not F.reduced and not F.zooming then
-                    F.zooming=true
-                    local cam=workspace.CurrentCamera
-                    local base=lens()
-                    tween(cam,.07,{FieldOfView=base-1.5-k*.35})
-                    task.delay(.08,function()
-                        tween(cam,.24,{FieldOfView=base}).Completed:Wait()
-                        F.zooming=false
-                    end)
-                end
+                punch(-1.5-k*.35,.07,.24)
             end
             kick=math.min(3,.6+k*.35)
             local name=C.LuckNames[value]
@@ -1407,7 +1389,9 @@ function F.upgrade(player,kind,slot)
         -- Ranch upgrade (playtest stage 3): the new fence colour sweeps out from the
         -- gate as a bounce wave, lanterns and bushes grow in, and a level plate rises.
         task.wait(.05)
-        local level=pen.RanchBoard:GetAttribute("Level") or 1
+        local board=pen:FindFirstChild("RanchBoard")
+        if not board or not gate.Parent then return end
+        local level=board:GetAttribute("Level") or 1
         local plate=part(center+V(0,7,0),"ffffff")
         plate.Transparency=1
         local gui=Instance.new("BillboardGui",plate)
@@ -1454,7 +1438,7 @@ function F.upgrade(player,kind,slot)
         local decor=pen:FindFirstChild("Decor")
         if decor then
             for _,v in decor:GetDescendants() do
-                if v:IsA("BasePart") and v.Name~="Power" then
+                if v:IsA("BasePart") and v.Name~="Power" and not v:FindFirstAncestor("Treadmill") then
                     local cf=v.CFrame
                     v.CFrame=cf-V(0,3,0)
                     task.delay(.15+(cf.Position-center).Magnitude*.013,function()
@@ -1465,28 +1449,10 @@ function F.upgrade(player,kind,slot)
         end
         return
     end
-    if not mill and player==p and not F.reduced and not F.zooming then
-        -- Drill and trail purchases: a short punch so the new tool reads as a step up.
-        local cam=workspace.CurrentCamera
-        local fov=lens()
-        F.zooming=true
-        tween(cam,.1,{FieldOfView=fov-5})
-        task.delay(.12,function()
-            tween(cam,.35,{FieldOfView=fov}).Completed:Wait()
-            F.zooming=false
-        end)
+    if player==p then
+        if mill then punch(-6,.22,.53) else punch(-5,.1,.35) end
     end
     if F.reduced or not mill then return end
-    local cam=workspace.CurrentCamera
-    local saved=lens()
-    if player==p then
-        F.zooming=true
-        tween(cam,.22,{FieldOfView=saved-6})
-        task.delay(.24,function()
-            tween(cam,.53,{FieldOfView=saved}).Completed:Wait()
-            F.zooming=false
-        end)
-    end
     task.wait(.11)
     local decor=pen:FindFirstChild("Decor")
     if not decor then return end
@@ -1505,10 +1471,92 @@ end
 function F.alert(zone,caught)
     guards[zone]=os.clock()+(caught and .4 or .75)
 end
+-- Shared client art. Only the server's equipped rank selects a look.
+local motifs={"Glint","Glint","Glint","Star","StarSun","Glint","Star","Glint","MoonDusk","Star",
+    "Ring","FlameFire","FlameVoid","Ring","SnowIce","BlossomPink","GemAqua","Glint","StarSun","FlameFire"}
+local spectra={
+    [7]={"ff375f","ff9c22","ffef3d","37ff69","21daff","546aff","e033ff"},
+    [8]={"ffffff","ff153c","550017","ff2033","ff9a94","dc0023"},
+    [9]={"ffffff","413b57","131025","a59fde","242238"},
+    [10]={"f3a5ff","685aff","200b60","3288ff","df2bff"},
+    [11]={"c4ffff","4bbfff","ffffff","287aca"},
+    [12]={"fff85a","ff591c","68102c","ff3800","220d29"},
+    [17]={"ffffff","68faff","99aaff","ffbbfc","80eaff"},
+    [18]={"fcff91","5cff92","15ffdf","547aff","e936ff"},
+    [19]={"fffcca","ffe230","ff7e02","7f2213"},
+    [20]={"fffed5","ffed32","ff700c","f21e17","511334","221637"},
+}
+local function equipTrail(a,root)
+    local rank=a.trail
+    local item=C.Trails[rank]
+    local body,tail=hex(item[5]),hex(item[7])
+    local keys={}
+    local colors=spectra[rank] or {"ffffff",item[5],item[5],item[7]}
+    for i,c in colors do
+        table.insert(keys,ColorSequenceKeypoint.new((i-1)/(#colors-1),hex(c)))
+    end
+    a.anchors={}
+    a.ribbons={}
+    local function anchor(x,y)
+        local at=Instance.new("Attachment")
+        at.Position=V(x,y,.76)
+        at.Parent=root
+        table.insert(a.anchors,at)
+        return at
+    end
+    local function ribbon(x,y,width,seq,glow)
+        local tr=Instance.new("Trail")
+        tr.Name="RunnerTrail"
+        tr.Attachment0=anchor(x,y+width*.5)
+        tr.Attachment1=anchor(x,y-width*.5)
+        tr.FaceCamera=true
+        tr.Color=seq
+        tr.LightEmission=glow
+        tr.LightInfluence=0
+        tr.WidthScale=NumberSequence.new(1,.04)
+        tr.Transparency=NumberSequence.new(.13,1)
+        tr.MinLength=.22
+        tr.MaxLength=42
+        tr.Parent=tr.Attachment0
+        table.insert(a.ribbons,tr)
+        return tr
+    end
+    local laser=rank==8
+    local main=ribbon(0,-.38,laser and .42 or 1.65,ColorSequence.new(keys),.32)
+    local edge=ColorSequence.new(body:Lerp(hex("ffffff"),.68),tail)
+    ribbon(-.48,.5,.18,edge,.85)
+    if rank>=7 then
+        ribbon(.48,-1.22,laser and .21 or .32,edge,.76)
+    end
+    local e=S.particles(main.Attachment1,item[5],rank<7 and 5 or 13)
+    e.Texture="rbxassetid://"..MutationFX.art[motifs[rank]]
+    e.Lifetime=NumberRange.new(.23,.48)
+    e.Color=ColorSequence.new(hex("ffffff"),body)
+    e.Speed=NumberRange.new(2,7)
+    e.SpreadAngle=Vector2.new(75,75)
+    e.RotSpeed=NumberRange.new(-95,95)
+    e.LightInfluence=0
+    e.LightEmission=.38
+    a.sparks=e
+end
+local function trailStep(a,h,training)
+    local speed=h.WalkSpeed
+    if speed~=a.ribbonSpeed or a.reduced~=F.reduced then
+        a.ribbonSpeed=speed
+        a.reduced=F.reduced
+        for i,tr in a.ribbons do
+            tr.Enabled=i==1 or not F.reduced
+            local length=F.reduced and 15 or 28+a.trail*.55
+            tr.Lifetime=math.clamp(length/math.max(speed,1),.064,.48)*(1-(i-1)*.14)
+        end
+    end
+    local active=not training and not F.reduced and h.MoveDirection.Magnitude>.1
+    if a.sparks.Enabled~=active then a.sparks.Enabled=active end
+end
 local function clean(player)
     local a=actors[player]
     if not a then return end
-    if a.top then a.top:Destroy() a.bottom:Destroy() end
+    if a.anchors then for _,at in a.anchors do at:Destroy() end end
     a.model:Destroy()
     if a.ik then a.ik:Destroy() end
     if a.left then a.left:Destroy() end
@@ -1525,8 +1573,19 @@ local function actor(player,root,h)
         equipping[player]=true
         local ok,result=pcall(Models.clone,C.Animals[id][1],nil,player:GetAttribute("Variant"))
         equipping[player]=nil
-        if not ok then error(result) end
+        if not ok then
+            warn("Carry model unavailable",id,result)
+            equipping[player]=true
+            task.delay(.5,function() equipping[player]=nil end)
+            return
+        end
         model=result
+        if not Models.visible(model) then
+            model:Destroy()
+            equipping[player]=true
+            task.delay(.5,function() equipping[player]=nil end)
+            return
+        end
     else
         model=cutter(tier)
     end
@@ -1589,29 +1648,7 @@ local function actor(player,root,h)
     end
     a.trail=player:GetAttribute("Trail") or 0
     a.variant=player:GetAttribute("Variant")
-    if a.trail>0 then
-        local spec=C.Trails[a.trail]
-        a.top=Instance.new("Attachment",root)
-        a.bottom=Instance.new("Attachment",root)
-        a.top.Position=V(0,.66,.55)
-        a.bottom.Position=V(0,-1.23,.55)
-        local tr=Instance.new("Trail",a.top)
-        tr.Attachment0=a.top
-        tr.Attachment1=a.bottom
-        tr.LightEmission=.7
-        tr.Lifetime=.32+a.trail*.07
-        tr.FaceCamera=true
-        tr.WidthScale=NumberSequence.new(1,0)
-        tr.Transparency=NumberSequence.new(.2,1)
-        local color=hex(spec[5])
-        local seq={}
-        for i=0,6 do
-            local c=a.trail==6 and Color3.fromHSV(i/6,.86,1) or color:Lerp(hex("ffffff"),i%2*.6)
-            table.insert(seq,ColorSequenceKeypoint.new(i/6,c))
-        end
-        tr.Color=ColorSequence.new(seq)
-        if a.trail>=3 then S.particles(a.bottom,spec[5],4) end
-    end
+    if a.trail>0 then equipTrail(a,root) end
     actors[player]=a
     return a
 end
@@ -1633,10 +1670,16 @@ local function updateActor(player,now,dt)
     if a and a.skipped then dt+=a.skipped a.skipped=nil end
     if not a or a.root~=root or a.trail~=(player:GetAttribute("Trail") or 0) or a.variant~=player:GetAttribute("Variant") or a.sizeId~=(player:GetAttribute("CarrySize") or 2) or a.id~=player:GetAttribute("Carry") or a.tier~=(player:GetAttribute("Tier") or 1) then
         clean(player)
+        if player:GetAttribute("Carry") then
+            -- A cold sculpt can take multiple frames. Keep the render callback non-yielding.
+            task.spawn(actor,player,root,h)
+            return
+        end
         a=actor(player,root,h)
         if not a then return end
     end
     local training=(player==p and F.localTraining or player~=p and player:GetAttribute("Training")==true) and not a.id
+    if a.ribbons then trailStep(a,h,training) end
     if a.stowed~=training then
         a.stowed=training
         if a.ik then a.ik.Enabled=not training end
@@ -1779,16 +1822,31 @@ local function updateActor(player,now,dt)
     end
 end
 -- Match the server's pickup window, including time spent streaming or baking a pet.
-local function register(m)
-    if not m:IsA("Model") or poses[m] then return end
+local registering={}
+local function register(m,retry)
+    if not m:IsA("Model") or not m.Parent or poses[m] or registering[m] then return end
     local spec=C.Animals[m:GetAttribute("Animal")]
     if not spec then return end
     local rarity=spec[4]
     local info=m:FindFirstChild("Marker") and m.Marker:FindFirstChild("Info")
     if info then K.rarity(info.Title,rarity) end
-    Models.attach(m,true)
+    local ticket={}
+    registering[m]=ticket
+    local ok,err=pcall(Models.attach,m,true)
+    if registering[m]~=ticket then return end
+    if not ok then warn("Pet attach failed",m.Name,err) end
+    if not m.Parent then registering[m]=nil return end
+    if not ok or not Models.visible(m) then
+        -- A transient allocation failure must not leave only the invisible bounds.
+        task.delay(retry or .6,function()
+            if registering[m]~=ticket then return end
+            registering[m]=nil
+            register(m,math.min(6,(retry or .6)*2))
+        end)
+        return
+    end
+    registering[m]=nil
     Models.dress(m)
-    if not m.Parent then return end
     local initial=m:GetPivot()
     local fresh=m.Parent==W.Hatchlings and m:GetAttribute("Fresh")
     local left=fresh and (m:GetAttribute("Locked") or 0)-workspace:GetServerTimeNow() or 0
@@ -1800,7 +1858,7 @@ local function register(m)
     if F.reduced then return end
     local host=m:FindFirstChild("Bounds") or m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
     if not host then return end
-    local height=math.max(1,initial.Position.Y*2)
+    local height=math.max(1,(initial.Position.Y-C.floorY(initial.Position.Z))*2)
     local radius=math.clamp(height*(1.12+math.min(rarity,6)*.054),3.7,22)
     local tint=hex(C.Colors[rarity])
     pose.hatch=true
@@ -2021,15 +2079,30 @@ W.Guardians.ChildRemoved:Connect(function(m)
     retireGuardian(m)
     local danger=m:FindFirstChild("Danger")
     if danger then danger:Destroy() end
+    local glow=m:FindFirstChild("ChaseGlow",true)
+    if glow then glow:Destroy() end
 end)
 local function guardian(m)
     if m:FindFirstChild("Danger") then return end
     local outline=Instance.new("Highlight",m)
     outline.Name="Danger"
-    outline.DepthMode=Enum.HighlightDepthMode.Occluded
-    outline.FillTransparency=.85
-    outline.OutlineColor=hex("ff6139")
+    outline.Adornee=m
+    outline.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
+    outline.FillColor=hex("ff101b")
+    outline.FillTransparency=.63
+    outline.OutlineColor=hex("ff1924")
+    outline.OutlineTransparency=0
     outline.Enabled=false
+    local bounds=m:FindFirstChild("Bounds")
+    if bounds then
+        local glow=Instance.new("PointLight")
+        glow.Name="ChaseGlow"
+        glow.Color=hex("ff1020")
+        glow.Brightness=2.4
+        glow.Range=math.clamp(bounds.Size.Y*1.25,14,30)
+        glow.Enabled=false
+        glow.Parent=bounds
+    end
 end
 W.Guardians.ChildAdded:Connect(guardian)
 for _,m in W.Guardians:GetChildren() do task.spawn(guardian,m) end
@@ -2037,6 +2110,7 @@ for _,name in {"Hatchlings","Residents"} do
     local f=W:WaitForChild(name)
     f.ChildAdded:Connect(register)
     f.ChildRemoved:Connect(function(m)
+        registering[m]=nil
         poses[m]=nil
         if m:GetAttribute("Sculpture") then Models.detach(m) end
     end)
@@ -2557,7 +2631,7 @@ end
 updateHooks.paint,updateHooks.fallback=paint,fallback
 local function fossil(m)
     local kind=m:GetAttribute("Kind")
-    if not kind or not m.Parent or deposits[m] then return end
+    if not kind or m.Parent~=W.Fossils or deposits[m] then return end
     local maximum=m:GetAttribute("MaxHP") or C.eggHP(kind,m:GetAttribute("EggSize"))
     local marker=m:FindFirstChild("Marker")
     if not marker then return end
@@ -2565,7 +2639,7 @@ local function fossil(m)
     local egg=m:FindFirstChild("Egg")
     local light=pose and Ore.has(kind)
     if light then
-        egg=outline(m)
+        egg=egg or outline(m)
     elseif pose then
         if not previews[kind] then previews[kind]=EggArt.egg(kind) end
         egg=previews[kind]:Clone()
@@ -2583,7 +2657,9 @@ local function fossil(m)
         if not deposit.ore then paint(deposit,m,deposit.look) end
     end)
     local function crack()
+        if deposits[m]~=deposit or not marker.Parent or not marker:FindFirstChild("Info") then return end
         local hp=m:GetAttribute("HP")
+        if not hp then return end
         maximum=m:GetAttribute("MaxHP") or maximum
         local ratio=N.ratio(hp,maximum)
         marker.Info.Bar.Value.Text=N.fmt(hp).." / "..N.fmt(maximum)
@@ -2634,7 +2710,7 @@ local function fossil(m)
     local life=luck and .58 or .4
     local start=os.clock()
     repeat
-        if not m.Parent then return end
+        if deposits[m]~=deposit or m.Parent~=W.Fossils then return end
         local u=math.min(1,(os.clock()-start)/life)
         local bounce=luck and math.sin(math.pi*u)*.64 or 0
         m:PivotTo(cf*CF(0,-5*(1-u)^3+bounce,0))
@@ -2645,9 +2721,24 @@ end
 -- Atomic deposits arrive in clusters. Materialize the closest first and
 -- spread the preview clones across frames, including on the way back.
 local waiting={}
-local function enqueue(m) waiting[m]=true end
+local function enqueue(m)
+    if m.Parent~=W.Fossils or deposits[m] or waiting[m] then return end
+    -- Give streamed ore a visible shell immediately, before the caption/mesh queue.
+    local id=m:GetAttribute("Kind")
+    if id and m:GetAttribute("ShellPose") and Ore.has(id) and not m:FindFirstChild("Egg") then
+        local egg=outline(m)
+        paint({egg=egg,light=true},m,Ore.key(m))
+        waiting[m]=egg
+    else
+        waiting[m]=true
+    end
+end
 W.Fossils.ChildAdded:Connect(enqueue)
-W.Fossils.ChildRemoved:Connect(function(m) waiting[m]=nil end)
+W.Fossils.ChildRemoved:Connect(function(m)
+    local shell=waiting[m]
+    waiting[m]=nil
+    if shell and shell~=true then shell:Destroy() end
+end)
 for _,m in W.Fossils:GetChildren() do enqueue(m) end
 local function nextFossil(camera)
     local closest,best=nil,math.huge
@@ -2657,7 +2748,8 @@ local function nextFossil(camera)
     end
     if closest then
         waiting[closest]=nil
-        task.defer(fossil,closest)
+        task.spawn(fossil,closest)
+        return true
     end
 end
 local practice=require(R.SakuraPractice)(W,F.sound,FX)
@@ -2683,9 +2775,12 @@ function F.step(dt)
     practice(dt,workspace.CurrentCamera,F.reduced)
     drill(now,dt)
     local camera=workspace.CurrentCamera
-    nextFossil(camera.CFrame.Position)
     local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
     local travel=root and root.AssemblyLinearVelocity or V()
+    -- At sprint speed multiple atomic deposits can enter on the same frame.
+    for _=1,math.clamp(math.ceil(math.abs(travel.Z)*dt/12),2,6) do
+        if not nextFossil(camera.CFrame.Position) then break end
+    end
     updateEggs(now,travel)
     eventMood(now,dt,camera.CFrame.Position)
     for frame,hit in hits do
@@ -2789,7 +2884,7 @@ function F.step(dt)
             end
             if elapsed>=0 and pose.dust then
                 if not F.reduced and elapsed<.22 then
-                    FX.land(center.Position*V(1,0,1),pose.dust)
+                    FX.land(V(center.X,C.floorY(center.Z),center.Z),pose.dust)
                     F.sound("impact",.09,1.25)
                 end
                 pose.dust=nil
@@ -2809,8 +2904,10 @@ function F.step(dt)
     end
     -- At high speed start the next bake ahead of the camera, keeping the
     -- release margin behind it. Never move gameplay bounds for prefetch.
-    local lead=math.clamp(travel.Z*.32,-420,420)
-    local ahead=camera.CFrame.Position+V(0,0,lead)
+    local lead=math.clamp(travel.Z*1.7,-850,850)
+    -- The first three posts are closer together than a single cold loading window.
+    if root and root.Position.Z>0 then lead=math.min(lead,-350) end
+    local origin=camera.CFrame.Position
     for _,m in W.Guardians:GetChildren() do
         local cf=m:GetAttribute("BasePose")
         if not cf then continue end
@@ -2819,8 +2916,17 @@ function F.step(dt)
         local state=m:GetAttribute("State")
         local distance=(camera.CFrame.Position-cf.Position).Magnitude
         local distant=distance>180
-        local range=math.min(distance,(ahead-cf.Position).Magnitude)
-        if range>400 and m:GetAttribute("Rendering") and (m:FindFirstChild("Sculpt") or m:GetAttribute("RigReady")) then
+        local danger=state=="Chase" or state=="Alert" or state=="Attack"
+        local highlight=m:FindFirstChild("Danger")
+        if highlight and highlight.Enabled~=danger then
+            highlight.Enabled=danger
+            local glow=m:FindFirstChild("ChaseGlow",true)
+            if glow then glow.Enabled=danger end
+        end
+        -- Persistent server bounds are at the post. Never cull the moving pursuit rig.
+        local along=math.clamp(cf.Z-origin.Z,math.min(0,lead),math.max(0,lead))
+        local range=danger and 0 or (origin+V(0,0,along)-cf.Position).Magnitude
+        if range>400 and m:GetAttribute("Rendering") then
             retireGuardian(m)
             m:PivotTo(cf)
         end
@@ -2828,9 +2934,13 @@ function F.step(dt)
             m:PivotTo(cf)
             m:SetAttribute("Rendering",true)
             task.defer(function()
-                if not m.Parent then m:SetAttribute("Rendering",nil) return end
+                if not m.Parent or not m:GetAttribute("Rendering") then return end
                 local ok,err=pcall(Models.attach,m,true)
-                if not ok then warn("Guardian attach failed",m.Name,err) end
+                if not m:GetAttribute("Rendering") then Models.detach(m) return end
+                if not ok then
+                    m:SetAttribute("RigBuilt",nil)
+                    warn("Guardian attach failed",m.Name,err)
+                end
                 if not m:FindFirstChild("Sculpt") and not m:GetAttribute("RigReady") then
                     task.delay(.65,function() m:SetAttribute("Rendering",nil) end)
                 end
@@ -2841,8 +2951,6 @@ function F.step(dt)
         local moving=state=="Patrol" or state=="Chase" or state=="Return" or state=="Recovery"
         local tag=m:FindFirstChild("Marker") and m.Marker:FindFirstChild("Info")
         if tag then
-            local danger=state=="Chase" or state=="Alert" or state=="Attack"
-            if m:FindFirstChild("Danger") then m.Danger.Enabled=danger end
             dressDifficulty(m,tag)
             local beat=tag.Detail:FindFirstChild("Beat")
             if beat then

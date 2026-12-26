@@ -108,13 +108,16 @@ local function discard(key,entry)
     end
 end
 local function expire(key,entry)
+    -- The twelve guardian templates are reused on every trip. Only keep immutable
+    -- content resident. Fixed-size EditableMesh fallbacks share a hard device budget.
+    if entry.guardian and not entry.editable then return end
     task.delay(.3,function()
         if cache[key]==entry and entry.users==0 then discard(key,entry) end
     end)
 end
 
 -- Yields while baking. Returns true when the rig can be built.
-function Rig.warm(key)
+function Rig.warm(key,owner)
     local entry=cache[key]
     if entry then
         while entry.loading do task.wait() end
@@ -123,7 +126,25 @@ function Rig.warm(key)
     entry={loading=true,ready=false,parts={},users=0}
     cache[key]=entry
     while busy do task.wait() end
+    if owner and not owner:GetAttribute("Rendering") then
+        entry.loading=false
+        cache[key]=nil
+        return false
+    end
     busy=true
+    entry.guardian=owner~=nil
+    local active,failure=0,nil
+    -- Overlap the asynchronous engine conversions, with a bounded number of live meshes.
+    local function bake(group,item)
+        local ok,part,mesh=pcall(Rig.bakeMesh,group)
+        if ok then
+            if mesh then entry.editable=true end
+            entry.parts[item.id]={part=part,mesh=mesh,center=V(unpack(item.center)),bone=item.bone,material=item.material,id=item.id}
+        else
+            failure=part
+        end
+        active-=1
+    end
     local ok,err=pcall(function()
         local folder=script.Parent.Rigs[key]
         local data=require(folder)
@@ -140,11 +161,15 @@ function Rig.warm(key)
                 if g.id==item.id then group=g break end
             end
             assert(group,"Missing geometry "..item.id)
-            local part,mesh=Rig.bakeMesh(group)
-            entry.parts[item.id]={part=part,mesh=mesh,center=V(unpack(item.center)),bone=item.bone,material=item.material,id=item.id}
+            while active>=5 do task.wait() end
+            if failure then break end
+            active+=1
+            task.spawn(bake,group,item)
         end
         entry.clips=compileClips(require(folder.Clips))
     end)
+    while active>0 do task.wait() end
+    if failure then ok,err=false,failure end
     busy=false
     entry.ready=ok
     entry.loading=false
@@ -187,7 +212,8 @@ function Rig.attach(m,streamed)
     local key=m:GetAttribute("Sculpture")
     if not key or m:GetAttribute("RigBuilt") then return end
     m:SetAttribute("RigBuilt",true)
-    if not Rig.warm(key) then m:SetAttribute("RigBuilt",nil) return end
+    local owner=streamed and m:GetAttribute("Zone") and m:GetAttribute("State") and m
+    if not Rig.warm(key,owner) then m:SetAttribute("RigBuilt",nil) return end
     local entry=cache[key]
     local data=entry.data
     local bounds=m:FindFirstChild("Bounds")

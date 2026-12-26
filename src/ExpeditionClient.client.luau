@@ -953,6 +953,7 @@ local function layoutLabels()
 end
 local stripes={}
 local function registerStripe(v)
+    if not v.Parent then return end
     if v.Name=="Stripe" and v.Parent.Name=="Mill" then
         local belt=v.Parent:FindFirstChild("Belt")
         if belt then stripes[v]={v.Position,belt.Position.Z} end
@@ -1152,7 +1153,7 @@ local function wind(root)
         table.insert(streaks,streak)
     end
 end
-local fovOffset,lastFov=0,nil
+local fovOffset,lastFov,baseFov,lensCamera=0
 local function movement(root,h,onBelt,dt)
     local cam=workspace.CurrentCamera
     local speed=0
@@ -1183,22 +1184,17 @@ local function movement(root,h,onBelt,dt)
         if gait.IsPlaying then gait:AdjustSpeed(1) end
         gait=nil
     end
-    -- Apply an additive lens offset without accumulating drift or fighting upgrades.
-    if cam.CameraType~=Enum.CameraType.Custom or F.zooming then
-        -- A cutscene may start mid-stride. Hand the lens over without the running offset.
-        if lastFov and not F.zooming and math.abs(cam.FieldOfView-lastFov)<.01 then cam.FieldOfView-=fovOffset end
-        lastFov=nil
-        fovOffset=0
-        F.runFov=0
-        return
+    -- Compose speed and purchase/hatch punches from one unmodified lens.
+    if cam~=lensCamera or cam.CameraType~=Enum.CameraType.Custom then
+        if cam==lensCamera and lastFov and math.abs(cam.FieldOfView-lastFov)<.01 then cam.FieldOfView=baseFov end
+        lensCamera,lastFov,fovOffset=cam,nil,0
+        if cam.CameraType~=Enum.CameraType.Custom then return end
     end
-    local base=cam.FieldOfView
-    if lastFov and math.abs(base-lastFov)<.01 then base-=fovOffset end
+    if not lastFov or math.abs(cam.FieldOfView-lastFov)>.01 then baseFov=cam.FieldOfView end
     fovOffset+=(amount*7-fovOffset)*(1-math.exp(-7*dt))
     if fovOffset<.001 then fovOffset=0 end
-    cam.FieldOfView=base+fovOffset
+    cam.FieldOfView=baseFov+fovOffset+F.lensOffset.Value
     lastFov=cam.FieldOfView
-    F.runFov=fovOffset
 end
 -- Lawn offset under a screen point, or nil when the ray misses the lawn.
 local function lawnSpot(pen,x,y,viewport)
@@ -1254,7 +1250,7 @@ local function frame(dt)
     routeGoal,routed=nil,false
     for v,data in stripes do
         local base,z=data[1],data[2]
-        if v.Parent and (base-pos).Magnitude<65 and (v.Parent.Parent==home and onBelt or v.Parent.Parent:GetAttribute("Running")) then v.Position=V(base.X,base.Y,z+(base.Z-z+os.clock()*9+5)%10-5) end
+        if v.Parent and v.Parent.Parent and (base-pos).Magnitude<65 and (v.Parent.Parent==home and onBelt or v.Parent.Parent:GetAttribute("Running")) then v.Position=V(base.X,base.Y,z+(base.Z-z+os.clock()*9+5)%10-5) end
     end
     local near
     for key,name in {Shop="ShopPad",Trails="TrailPad"} do

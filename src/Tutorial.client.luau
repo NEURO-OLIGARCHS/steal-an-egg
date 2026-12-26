@@ -151,7 +151,11 @@ local function saving(price)
     return {step="Earn",gui=U.wallet:FindFirstChild("Cash"),side="right",progress=math.clamp(N.ratio(attr("Cash") or "0",price),0,1)}
 end
 local function place()
-    if attr("Carry") then return {step="Place",pos=pen.Lawn.Position+V(0,0,-9),top=8,floor=pen.Lawn.Position.Y+.4} end
+    if attr("Carry") then
+        local lawn=pen:FindFirstChild("Lawn")
+        if not lawn then return {quiet=true} end
+        return {step="Place",pos=lawn.Position+V(0,0,-9),top=8,floor=lawn.Position.Y+.4}
+    end
     local dock=U.gui.HUD:FindFirstChild("Hotbar")
     local slot=dock and dock:FindFirstChild("Slot1")
     if slot and attr("Bag")~="[]" then return {step="Place",gui=slot} end
@@ -188,7 +192,8 @@ function goals.Drill()
     local price=C.cost("Drill",math.min(#C.Drills,(attr("Drill") or 1)+1))
     if N.less(attr("Cash") or "0",price) then return saving(price) end
     if U.menu=="Shop" and U.nextBuy and U.nextBuy.Parent then return {gui=U.nextBuy} end
-    return {pos=W.ShopPad.Position,top=8}
+    local pad=W:FindFirstChild("ShopPad")
+    return pad and {pos=pad.Position,top=8} or {quiet=true}
 end
 function goals.Trail(pos)
     if not W:FindFirstChild("TrailPad") or pos.Z<=2 or attr("Carry") or attr("Training") or U.menu

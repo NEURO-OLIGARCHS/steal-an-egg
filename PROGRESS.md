@@ -1,5 +1,15 @@
 # Progress
 
+## Client streaming and rapid upgrades
+
+Combined camera offsets, paired sign mounting with removal, guarded streamed tutorial targets, and kept active pursuit rigs lit and outlined through obstacles. Added immediate shell previews, terrain-relative hatch effects, pet retries, bounded concurrent rig conversions and compact Volcano portraits. No economy or server movement changes.
+
+Studio Play verification used a temporary funded profile. Rapid Mill 0–17 and Ranch 1–7 ended at 70° FOV (previously 56.84°). Volcano grid from first card to claim controls took 0.007 s vs 4.61 s, with selected 3D art loaded separately. Checked 1,680 nearby egg samples and 172 guardian samples at base 132 with no misses. At test speed 260, the mammoth reached the bag and the pursuit stayed visible for 416/416 sampled frames up to 3,935 studs. Verified through-wall silhouette, Caldera and Ancient Jungle hatches, F4 1000 stress run, signs and resident after restream, and clean final client/server logs. Play stopped, fixture removed, eight mirrors verified, saved locally. Approval pending.
+
+## Expedition expansion
+
+Expanded the route from 3,636 to 5,060 studs and 146 to 223 sites. Kept the first two depths. Rebuilt biomes, guardians and fossils only. Play at base speed 132 from the red line to within six studs of the rim took 21.18 s before and 15.18 s after with the new top-end acceleration. Verified 2,530 floor samples, all sites, BalanceCheck and runtime mirrors. Saved locally. Approval pending.
+
 ## Index reward selection
 
 Opening Index selects the earliest unclaimed discovery and scrolls to its card. The server records first rescue order per species. Older discoveries use first resident then stable ID. Verified selection of 147 before 82 and reopening on 82 after a simulated claim in Play. Mirrors checked, saved locally. Approval pending.

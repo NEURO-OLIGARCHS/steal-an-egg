@@ -112,6 +112,19 @@ for i=2,#C.Economy do
     for trail=0,#C.Trails do assert(N.less(C.training(i-1,trail),C.training(i,trail))) end
 end
 for i=1,#C.Trails do assert(N.less(C.training(1,i-1),C.training(1,i))) end
+assert(#C.Trails==20 and C.training(17,20)=="120000000000000")
+assert(C.eggHP(25,3)==C.MaxEggHP and C.Zones[12].recommended=="40000000000000000")
+assert(math.abs(C.walk(C.MaxSpeedTarget,0)*C.RouteScale-516)<.1)
+for i=2,#C.Trails do assert(N.less(C.cost("Trail",i-1),C.cost("Trail",i))) end
+local veteran=table.clone(legacy)
+veteran.TrailSet=nil
+veteran.Trails,veteran.Trail=6,6
+P.migrate(veteran)
+assert(veteran.Trails==7 and veteran.TrailSet["6"] and not veteran.TrailSet["7"])
+assert(C.training(1,C.TrailRank[veteran.Trail])=="3000")
+veteran.TrailSet["20"]=true
+P.migrate(veteran)
+assert(veteran.Trails==20 and not veteran.TrailSet["19"] and not veteran.TrailSet["7"])
 local style=require(R.RanchStyle)
 local a={C.Zones[1].animals[1],1,2,false,"",0,0}
 local hatch=roll.draw(rng,C.Zones[1].nodes[2],0,2)
@@ -139,9 +152,7 @@ end
 for rank=1,#C.Drills do assert(byRank[rank],"No deposit for rank "..rank) end
 local liveRanks=#C.Drills
 local auditBiomes=15
-local function roundTrip(walk,distance)
-    return 2*(89+distance/C.RouteScale)/walk
-end
+
 local last=C.Zones[#C.Zones]
 local routeRanks={}
 for rank,rock in byRank do
@@ -178,12 +189,9 @@ end
 -- Reference shopping route. Recommendations never restrict field access.
 local function purchases(level)
     local zone=routeRanks[level].zone
-    local mill=math.max(1,2*zone-5)
-    if zone==3 then mill=2 end
-    local ranch=math.min(#C.RanchSlots,zone)
-    local trail=math.clamp(zone-2,1,#C.Trails)
-    if zone==1 then trail=0 end
-    if zone>11 then mill=level-1 end
+    local mill=({1,1,2,3,4,5,6,7,9,11,13,15})[zone] or level-1
+    local ranch=({1,2,3,3,4,4,5,5,6,6,7,7})[zone] or 7
+    local trail=({0,1,2,3,4,6,8,10,12,14,16,18})[zone] or #C.Trails
     return mill,ranch,trail
 end
 local function trainingGain(mill,trail)
@@ -222,7 +230,8 @@ local function route(seed,limit,projected)
         local m,r,t=purchases(level+1)
         for i=mill+1,m do price=N.add(price,routeRanks[i].level.mill) end
         for i=ranch+1,r do price=N.add(price,C.cost("Ranch",i)) end
-        for i=trail+1,t do price=N.add(price,C.cost("Trail",i)) end
+        if t>trail then price=N.add(price,C.cost("Trail",t)) end
+        if level==1 then price=N.add(price,C.MillUnlock) end
         local outings=0
         repeat
             local egg=C.eggSize(dice:NextInteger(1,100),rank.sites and rank.sites[1])
@@ -238,7 +247,7 @@ local function route(seed,limit,projected)
             end
             local hits=math.ceil(N.ratio(hp,rank.level.damage)-1e-5)
             local site=level==1 and C.FirstDepth+6*C.RouteScale or C.zoneDepth(zone)/2
-            local travel=roundTrip(C.walk(speed,0),C.entry(zone)+site)
+            local travel=C.roundTrip(speed,C.entry(zone)+site)
             local success=chase:NextNumber()<math.max(.70,.92-.02*zone)
             advance(math.ceil(travel+(hits-1)*C.Tick+C.reveal(pet,luck)+C.HatchLock+C.Encounter.overhead+(success and 0 or 3)))
             if not success then
@@ -565,7 +574,7 @@ for i=1,horizon do
     assert(chance.top==.00002 and chance.combined>=1 and chance.combined<2)
     local rate=N.scale(level.income,math.min(10,rank))
     local seconds=N.ratio(level.price,rate)
-    local travel=roundTrip(walk,C.entry(i)+C.zoneDepth(i)/2)
+    local travel=C.roundTrip(target,C.entry(i)+C.zoneDepth(i)/2)
     local hits=math.ceil(N.ratio(hp,level.damage)-1e-5)
     local cycleTime=(hits-1)*C.Tick+chance.hatch+C.HatchLock+C.Encounter.overhead
     local perHour=3600/(travel+cycleTime)

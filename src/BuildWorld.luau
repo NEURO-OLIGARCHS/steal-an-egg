@@ -1403,21 +1403,21 @@ local function volcanicAscent(area,zone)
         end
     end
     for step=0,3 do
-        local from=106*step
-        local cuts={0,8,56,64,106}
+        local from=C.Terrace*step
+        local cuts={0,8,56,64,C.Terrace}
         for i=1,4 do deck(from+cuts[i],from+cuts[i+1]) end
         for side=-1,1,2 do
             local y=(step+1)*12
-            local d=from+53
-            rock("Cliff",side*68,y+9,d,20,52,106,"251825",nil,true)
+            local d=from+C.Terrace/2
+            rock("Cliff",side*68,y+9,d,20,52,C.Terrace,"251825",nil,true)
             for tier=0,2 do
                 local x=side*(70+tier*13)
                 local top=y+15+tier*14
-                rock("Terrace",x,top/2-5,d,21,top+10,105.8,tier%2==0 and "492231" or "301929")
-                glow("Hot seam",x,top-2,d,21.3,.74,105.9,"fa4316")
-                rock("Crust",x,top,d,22,2,106,"693036")
+                rock("Terrace",x,top/2-5,d,21,top+10,C.Terrace-.2,tier%2==0 and "492231" or "301929")
+                glow("Hot seam",x,top-2,d,21.3,.74,C.Terrace-.1,"fa4316")
+                rock("Crust",x,top,d,22,2,C.Terrace,"693036")
             end
-            for i=1,7 do
+            for i=1,math.floor(C.Terrace/15) do
                 local z=from+7+(i-1)*15
                 local base=level(z)
                 local high=rng:NextNumber(6,23)

@@ -14,6 +14,9 @@ local sculpt=require(content.SculptPack)
 local petCache={}
 local petJoints=setmetatable({},{__mode="k"})
 local idlePetLimit=1
+function Models.visible(m)
+    return not m:GetAttribute("Sculpture") or m:FindFirstChild("Sculpt")~=nil or m:GetAttribute("RigReady")==true
+end
 local function releasePet(key,entry)
     petCache[key]=nil
     entry.ready=false
@@ -243,6 +246,7 @@ function Models.attach(m,streamed)
             end
         end
         local body=m:FindFirstChild("Sculpt") or pieces[1]
+        body.Name="Sculpt"
         body.Destroying:Once(function()
             for _,piece in pieces do if piece.Parent then piece:Destroy() end end
             release()
@@ -273,7 +277,8 @@ end
 function Models.posePet(m,flap,step)
     local joints=petJoints[m]
     if not joints then return end
-    local bounds=m.Bounds
+    local bounds=m:FindFirstChild("Bounds")
+    if not bounds then return end
     local frame,height=bounds.CFrame,bounds.Size.Y
     for _,joint in joints do
         if joint.bone then

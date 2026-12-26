@@ -65,6 +65,8 @@ local art={
     Glow="rbxasset://textures/particles/explosion01_implosion_main.dds",
 }
 
+FX.art=art
+
 ------------------------------------------------------------------ layers
 -- on: field (body box), foot (ground), ring (flat, locked), top, halo (flat, over the head),
 -- core (body center) or well (sphere around the body, for inward rows).

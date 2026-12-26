@@ -161,6 +161,7 @@ end
 function S.clear(pos,zone,points)
     local depth=-pos.Z-C.entry(zone)
     if math.abs(pos.X)>43 or depth<(zone==1 and C.FirstDepth or 17*C.RouteScale) or depth>C.zoneDepth(zone)-15*C.RouteScale then return false end
+    if zone==12 and (depth%C.Terrace<76 or depth%C.Terrace>C.Terrace-10) then return false end
     if routeDistance(pos-S.guardPost(zone))<16 then return false end
     for _,other in points do
         -- Reserve both maximum footprints even before rolling sizes (includes moving ivy).
@@ -171,39 +172,27 @@ function S.clear(pos,zone,points)
 end
 function S.scatter(rng,zone,points,starter)
     local entry=-C.entry(zone)
-    if zone==12 then
-        -- Fill each landing evenly. A fourth column leaves room for event spawns.
-        local first=rng:NextInteger(0,15)
-        local best,least=nil,5
-        for i=0,15 do
-            local slot=(i+first)%16
-            local level=math.floor(slot/4)
-            local z=entry-87-106*level-rng:NextNumber(-1,1)
-            local point=V((slot%4-1.5)*28+rng:NextNumber(-.75,.75),C.floorY(z),z)
-            if S.clear(point,zone,points) then
-                local count=0
-                for _,other in points do if math.abs(other.Z-z)<42 then count+=1 end end
-                if count<least then best,least=point,count end
-            end
-        end
-        return best
-    end
     local best,score=nil,-1
     local length=C.zoneDepth(zone)
-    for i=1,240 do
+    for i=1,320 do
         local center=starter and i<=70
         local x=center and rng:NextNumber(-16,0) or rng:NextNumber(-43,43)
         local d=center and rng:NextNumber(C.FirstDepth,C.FirstDepth+12*C.RouteScale)
-            or rng:NextNumber(zone==1 and C.FirstDepth or 17*C.RouteScale,C.zoneDepth(zone)-15*C.RouteScale)
-        local point=V(x,0,entry-d)
+            or rng:NextNumber(zone==1 and C.FirstDepth or 17*C.RouteScale,length-15*C.RouteScale)
+        if zone==12 then
+            -- Keep shells on flat basalt, clear of the ramp seams.
+            d=rng:NextInteger(0,3)*C.Terrace+rng:NextNumber(76,C.Terrace-10)
+        end
+        local point=V(x,C.floorY(entry-d),entry-d)
         if S.clear(point,zone,points) then
             if center then return point end
-            -- Favor gaps along the route, including when a harvested site respawns.
-            local gap=math.min(d,length-d)
-            for _,other in points do gap=math.min(gap,math.abs(other.Z-point.Z)) end
-            if gap>score then best,score=point,gap end
+            -- Sample in two dimensions. Allow loose pairs without lining up the rows.
+            local gap=46
+            for _,other in points do gap=math.min(gap,routeDistance(point-other)) end
+            local weight=gap+rng:NextNumber(0,14)
+            if weight>score then best,score=point,weight end
         end
-        if best and i>=18 then break end
+        if best and i>=12 then break end
     end
     return best
 end
@@ -228,10 +217,19 @@ function S.populate(world,only)
         g:SetAttribute("State","Idle")
         local points={}
         local count=C.siteCount(zone)
-        for slot=1,count do
+        -- Reserve room for a seasonal arrival before committing the layout.
+        for attempt=1,16 do
+            table.clear(points)
+            for slot=1,count do
+                local point=S.scatter(random,zone,points,zone==1 and slot==1)
+                if not point then break end
+                table.insert(points,point)
+            end
+            if #points==count and S.scatter(random,zone,points) then break end
+        end
+        assert(#points==count,"No clear fossil layout in "..z.id)
+        for slot,point in points do
             local starter=zone==1 and slot==1
-            local point=assert(S.scatter(random,zone,points,starter),"No clear fossil site in "..z.id)
-            table.insert(points,point)
             local id=z.nodes[1+(slot-1)%#z.nodes]
             local m=S.fossil(id,point,zone)
             m:SetAttribute("Starter",starter)

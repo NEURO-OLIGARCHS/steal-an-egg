@@ -31,6 +31,15 @@ function Profiles.migrate(d)
         d.DrillSet={}
         for i=1,d.Drill do d.DrillSet[tostring(i)]=true end
     end
+    -- Old saves bought a contiguous prefix of the six original IDs.
+    if not d.TrailSet then
+        d.TrailSet={}
+        for id=1,d.Trails do d.TrailSet[tostring(id)]=true end
+    end
+    d.Trails=0
+    for rank,item in C.Trails do
+        if d.TrailSet[tostring(item[2])] then d.Trails=rank end
+    end
     d.Version=3
     d.SpeedAwards=d.SpeedAwards or {}
     for _,z in C.Zones do
@@ -73,7 +82,7 @@ function Profiles.migrate(d)
         end
     end
     assert(C.RanchSlots[d.Ranch]>=#d.Animals and C.Drills[d.Tier] and C.Drills[d.Drill])
-    assert(d.Trails>=d.Trail and d.Trails<=#C.Trails and (d.Mill==0 or C.Economy[d.Mill]))
+    assert((d.Trail==0 or (C.TrailRank[d.Trail] and d.TrailSet[tostring(d.Trail)])) and (d.Mill==0 or C.Economy[d.Mill]))
     assert(type(d.Claims)=="table")
     return d
 end
