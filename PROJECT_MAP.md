@@ -39,7 +39,7 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ServerScriptService.Ranch | Authoritative loop, movement validation, fall recovery, rewards, inventory and remote handling |
 | ServerScriptService.HatchRoll, Roaming | Server luck, species, size and mutation rolls and resident paths. RanchStyle.sample shares travel positions with Motion |
 | ServerScriptService.Profiles, Rankings | Profile migration, leases, saves and global scores |
-| ServerScriptService.Guardians, Events | Patrol (biome field patrol: true, "terraces" or "lanes"), pursuit, guarding dropped animals, the ×50 egg and its countdown |
+| ServerScriptService.Guardians, Events | Patrol (biome field patrol: true, "terraces" or "lanes"), pursuit, guarding dropped animals, the scheduled ×50 and ×100 pair and entrance countdown |
 | ServerScriptService.EventDirector, Showcase | Turns deposits into special stones during events, removes seasonal decor, fills the exhibit beside each ranch |
 | ServerStorage.Treadmills | Themed treadmill skins by tier (see ASSET_CATALOG.md). RanchStyle.apply places one on each pen's invisible Mill/Belt |
 | Workspace.Expedition | Terrain, biome scenery, stalls, Standings, Fossils and Guardians. Pens/<slot> holds Lawn, Mill/Belt, RanchBoard, MillBoard and Showcase. Hub holds Permanent and Christmas, built by src/Festive/Build.luau |

@@ -276,7 +276,8 @@ local function run()
             local window=U.gui:FindFirstChild("Menu")
             target=window and window:FindFirstChild("Close",true)
         end
-        local lit=target~=nil and target.Parent~=nil and target:IsDescendantOf(gui.Parent) and (U.menu==nil or U.menu=="Shop")
+        local lit=target~=nil and target.Parent~=nil and target:IsDescendantOf(gui.Parent)
+            and (U.menu==nil or U.menu=="Shop")
         ring.Visible,pointer.Visible=lit,lit
         if not lit then return end
         local size=target.AbsoluteSize

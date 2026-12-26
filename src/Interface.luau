@@ -91,7 +91,6 @@ local function resize()
         U.action.Position=UDim2.new(.5,0,1,-127)
         U.extra.Position=UDim2.new(.5,0,1,-187)
         U.pulse.Position=UDim2.new(1,-104,.45,U.phone and 72 or 79)
-        U.rune.Position=U.pulse.Position
         U.drop.Position=U.pulse.Position
     end
 end
@@ -347,16 +346,6 @@ local function cta(card,title,tint,callback)
     local btn=button(card,"Action",tint,scale(.06,.791),scale(.88,.17),callback)
     label(btn,title,.04,.09,.92,.82)
     return btn
-end
-local function reveal(card,i)
-    local endPos=card.Position
-    local sizeFx=create("UIScale",card,{Scale=0})
-    card.Position=endPos+offset(0,45)
-    task.delay(.085*i,function()
-        if not card.Parent then return end
-        tween(card,.26,{Position=endPos})
-        TS:Create(sizeFx,TweenInfo.new(.32,Enum.EasingStyle.Back),{Scale=1}):Play()
-    end)
 end
 do
     local badge=H.box(canvas,"BiomeReady",offset(0,0),offset(332,40),H.navy,20,14)
@@ -634,7 +623,25 @@ local function feats(f,w,data)
     end
     f.CanvasSize=offset(0,8+math.ceil(n/columns)*114)
 end
-local function index(field,cw,ch,f)
+local function oldestReward()
+    local found,claims,order=read("Found"),read("Claims"),read("DiscoveryOrder")
+    local first=attr("FirstResident")
+    local pet,zone,rank
+    for key in found do
+        local id=tonumber(key)
+        local reward=C.discovery(id,first)
+        if not reward or claims[reward.key] or not C.eligible(reward,found) then continue end
+        -- Legacy discoveries predate all recorded rescues. Break unknown ties by stable ID.
+        local n=order[key] or (id==first and -1 or 0)
+        if not rank or n<rank or n==rank and id<pet then
+            local group=Achievements.group(id)
+            zone=reward.zone or ((group=="christmas" or group=="void") and "event" or group)
+            pet,rank=id,n
+        end
+    end
+    return pet,zone
+end
+local function index(field,cw,ch,f,focusReward)
     local found,variants,claims=read("Found"),read("Variants"),read("Claims")
     local thumbnails=require(R.RanchPortraits).new()
     field.Destroying:Once(function() thumbnails:destroy() end)
@@ -719,10 +726,6 @@ local function index(field,cw,ch,f)
         return
     end
     -- Selected pet panel.
-    local rewardsByPet={}
-    for i,r in C.Rewards do
-        if r.zone~=0 and #r.ids==1 then rewardsByPet[r.ids[1]]=i end
-    end
     local detailH=math.min(549,ch-28)
     local detail=create("Frame",field,{Name="Detail",Position=offset(leftW+12,math.floor((ch-detailH)/2)),
         Size=offset(detailW,detailH),BorderSizePixel=0,Rotation=1.7})
@@ -743,8 +746,7 @@ local function index(field,cw,ch,f)
         H.pattern(detail,15).ImageTransparency=.91
         label(detail,isKnown and spec[2] or "???",.05,.02,.9,.09)
         rarityBadge(detail,spec[4],.19,.112,.62,.063)
-        local rewardId=rewardsByPet[id]
-        local reward=C.Rewards[rewardId]
+        local reward,rewardId=C.discovery(id,attr("FirstResident"))
         local stage=create("Frame",detail,{Position=scale(.05,.185),Size=scale(.9,reward and .315 or .42),BackgroundColor3=K.ink,BackgroundTransparency=.55,BorderSizePixel=0})
         K.corner(stage,14)
         UI.Sunburst(stage,math.min(detailW-15,detailH*(reward and .32 or .43)),{Transparency=.68,ZIndex=1})
@@ -881,6 +883,10 @@ local function index(field,cw,ch,f)
     local chosen=U.indexPet
     if not chosen or not table.find(roster,chosen) then chosen=roster[1] end
     select(chosen)
+    if focusReward and cards[chosen] then
+        local center=cards[chosen].Position.Y.Offset+cardH/2
+        f.CanvasPosition=Vector2.new(0,math.max(0,center-(ch-70)/2)*U.windowScale)
+    end
 end
 -- Client SurfaceGuis keep the button clickable and follow streamed boards.
 local boards={}
@@ -944,26 +950,8 @@ task.spawn(function()
         for _,v in pen:GetChildren() do mount(v) end
     end
 end)
-local function runes(f,w,h)
-    local stride=math.floor((w-22)/3)
-    for i,id in read("Offer") do
-        local r=C.Runes[id]
-        local card=tile(f,C.Colors[r[3]],12+(i-1)*stride,12,stride-14,h-27)
-        if r[3]>=3 and not U.reduced then K.shimmer(card,.32,.4) end
-        label(card,r[1],.035,.04,.93,.12)
-        rarityLabel(card,r[3],.06,.17,.88,.08)
-        local pic=icon(card,r[2],.13,.27,.74,.34)
-        if r[3]>=4 then TS:Create(pic,TweenInfo.new(1,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Rotation=10}):Play() end
-        label(card,r[4],.02,.64,.96,.104,"fff977")
-        cta(card,"Choose","71f037",function()
-            tween(card.UIScale,.11,{Scale=1.05})
-            signal:FireServer("Rune",id)
-        end)
-        reveal(card,i-1)
-    end
-end
 do
-    local notice=label(canvas,"New pet found! Claim your reward in the Index.",0,0,1,1)
+    local notice=label(canvas,"New pet added to the Index!",0,0,1,1)
     notice.Name="Discovery"
     notice.AnchorPoint=Vector2.new(.5,1)
     notice.Size=UDim2.new(.94,0,0,36)
@@ -988,14 +976,6 @@ do
             notice.Size=offset(math.min(690,canvas.Size.X.Offset-(U.compact and 36 or 588)),34)
             current.Position=UDim2.new(.5,0,1,y-(isNew and 40 or 0))
         end
-        local hasReward=false
-        if isNew then
-            local claims=read("Claims")
-            for _,reward in C.Rewards do
-                if table.find(reward.ids,id) and not claims[reward.key] then hasReward=true break end
-            end
-        end
-        notice.Text=hasReward and "New pet found! Claim your reward in the Index." or "New pet added to the Index!"
         notice.Visible=isNew
         layout()
         local follow=Run.RenderStepped:Connect(layout)
@@ -1019,7 +999,7 @@ do
         view.ZIndex=2
     end
 end
-local titles={Shop="Shop",Trails="Shop",Gift="7-Day Rewards",Index="Index",Settings="Settings",Runes="Choose a Rune"}
+local titles={Shop="Shop",Trails="Shop",Gift="7-Day Rewards",Index="Index",Settings="Settings"}
 local function settings(field)
     local function option(i,name,caption,enabled,change)
         local y=12+(i-1)*88
@@ -1046,6 +1026,7 @@ local function settings(field)
     option(3,"Effects","Effects",function() return not U.reduced end,function()
         U.reduced=not U.reduced
         K.setReduced(U.reduced)
+        U.syncIndexMotion()
     end)
     option(4,"Music","Music",function() return not U.muted end,function()
         U.muted=not U.muted
@@ -1054,6 +1035,11 @@ local function settings(field)
 end
 function U.open(mode,keep,stall)
     if not attr("Tier") then return end
+    local focusReward=mode=="Index" and U.menu~="Index" and not keep
+    if focusReward then
+        local pet,zone=oldestReward()
+        if pet then U.indexPet,U.indexZone=pet,zone else focusReward=false end
+    end
     local isRanch=mode=="Ranch" or mode=="Pack"
     if attr("Danger") and isRanch then U.message("Return safely before making changes") return end
     U.close()
@@ -1080,7 +1066,6 @@ function U.open(mode,keep,stall)
     local w,h=920,566
     if mode=="Gift" then w,h=750,424
     elseif mode=="Settings" then w,h=548,442
-    elseif mode=="Runes" then w,h=745,461
     elseif mode=="Index" then w,h=portraitMode and 695 or 980,portraitMode and 822 or 591
     elseif portraitMode then w,h=608,686 end
     U.windowScale=math.min(gui.AbsoluteSize.X/(w+86),gui.AbsoluteSize.Y/(h+(U.phone and 74 or 111)),1.38)
@@ -1112,8 +1097,7 @@ function U.open(mode,keep,stall)
     elseif mode=="Settings" then
         f.Visible=false
         settings(field)
-    elseif mode=="Runes" then runes(f,cw-6,ch-6)
-    elseif mode=="Index" then index(field,cw,ch,f)
+    elseif mode=="Index" then index(field,cw,ch,f,focusReward)
     else shop(f,cw-6,ch-6,mode=="Trails") end
     if keep then f.CanvasPosition=keep end
 end
@@ -1126,25 +1110,85 @@ do
     local count=label(badge,"",.06,.08,.88,.8)
     count.ZIndex=19
     count.UIStroke.Color=hex("580d24")
+    local button=canvas.Index
+    local zoom=button.ButtonScale
+    local pulse=create("UIScale",badge,{Name="Pulse"})
+    local halo=create("Frame",button,{Name="RewardRipple",AnchorPoint=badge.AnchorPoint,
+        Position=badge.Position,BackgroundColor3=badge.BackgroundColor3,BorderSizePixel=0,ZIndex=17,Visible=false})
+    K.corner(halo,999)
+    local over,pressed=false,false
+    local hover=TweenInfo.new(.34,Enum.EasingStyle.Elastic,Enum.EasingDirection.Out)
+    local function respond()
+        local active=badge.Visible and not U.reduced
+        local target=active and (pressed and .92 or over and 1.05) or 1
+        TS:Create(zoom,active and (pressed and Motion.PRESS or hover) or Motion.HOVER,{Scale=target}):Play()
+    end
+    button.MouseEnter:Connect(function() over=true respond() end)
+    button.MouseLeave:Connect(function() over=false pressed=false respond() end)
+    button.MouseButton1Down:Connect(function() pressed=true respond() end)
+    button.MouseButton1Up:Connect(function() pressed=false respond() end)
+
+    -- At 60 fps the badge compresses for four frames, then rebounds over eighteen.
+    local elapsed=0
+    local function resetPulse()
+        elapsed=0
+        pulse.Scale=1
+        halo.Visible=false
+        respond()
+    end
+    local function animate(dt)
+        elapsed+=dt
+        local t=elapsed-5.4
+        if t<0 then return end
+        if t<.067 then
+            pulse.Scale=1-.14*math.sin(t/.067*math.pi/2)
+        elseif t<.39 then
+            local u=(t-.067)/.323
+            pulse.Scale=1-.14*math.exp(-4*u)*math.cos(3*math.pi*u)
+            local size=37*(1.12+.55*(1-(1-u)^2))
+            halo.Size=offset(size,size)
+            halo.BackgroundTransparency=.22+.78*u
+            halo.Visible=true
+        else
+            pulse.Scale=1
+            halo.Visible=false
+            elapsed=t
+        end
+    end
+    local connection
+    local function syncMotion()
+        if badge.Visible and not U.reduced then
+            if not connection then
+                respond()
+                connection=Run.RenderStepped:Connect(animate)
+            end
+        elseif connection then
+            connection:Disconnect()
+            connection=nil
+            resetPulse()
+        end
+    end
+    U.syncIndexMotion=syncMotion
     local function updateBadge()
         local found,claims=read("Found"),read("Claims")
         local n=0
         for _,reward in C.Rewards do
             if not claims[reward.key] and C.eligible(reward,found) then n+=1 end
         end
+        local first=attr("FirstResident")
+        local reward,index=C.discovery(first,first)
+        if index==0 and not claims[reward.key] and C.eligible(reward,found) then n+=1 end
         count.Text=tostring(n)
         badge.Visible=n>0
+        syncMotion()
     end
     p:GetAttributeChangedSignal("Found"):Connect(updateBadge)
     p:GetAttributeChangedSignal("Claims"):Connect(updateBadge)
+    p:GetAttributeChangedSignal("FirstResident"):Connect(updateBadge)
     updateBadge()
 end
 U.pulse=H.action(canvas,"Pulse","Bounce","Gift",scale(.9,.6),158,54,24,function() signal:FireServer("Bounce") end)
 U.pulse.Visible=false
--- A dismissed offer would otherwise block every later rune until the player rejoins.
--- Shares the Bounce slot: this one shows on the plaza, Bounce shows in the field.
-U.rune=H.action(canvas,"RuneOffer","Rune","Index",scale(.9,.6),158,54,24,function() U.open("Runes") end)
-U.rune.Visible=false
 -- Put the carried animal down. The server allows it C.DropDelay seconds after the pickup.
 local nextDrop=0
 local function dropWait()
@@ -1202,47 +1246,10 @@ task.defer(function()
         task.wait(e and math.clamp(left%1+.02,.05,.5) or 1)
     end
 end)
--- Progress to the personal Power Egg: a strip under the HP bar of the egg being drilled.
-local strip,stripId,drilled=nil,0,nil
-local function streakStrip(bar)
-    if not strip or not strip.Parent then
-        strip=create("Frame",bar,{Name="Streak",BackgroundColor3=H.ink,BackgroundTransparency=.25,BorderSizePixel=0,
-            AnchorPoint=Vector2.new(.5,0),Position=scale(.5,1.32),Size=scale(.78,.8)})
-        K.corner(strip,999)
-        local level=create("Frame",strip,{Name="Fill",BackgroundColor3=hex("ffb52e"),BorderSizePixel=0,Size=scale(0,1)})
-        K.corner(level,999)
-        K.caption(label(strip,"",.1,-.06,.8,1.12),.1).AutoLocalize=false
-        local egg=create("ImageLabel",strip,{BackgroundTransparency=1,Image=H.icons.Egg,ScaleType=Enum.ScaleType.Fit,
-            AnchorPoint=Vector2.new(.5,.5),Position=scale(0,.5),Size=scale(1.9,1.9),SizeConstraint=Enum.SizeConstraint.RelativeYY})
-        egg.ZIndex=3
-    end
-    strip.Parent=bar
-    local n,need=attr("EggStreak") or 0,C.Streak and C.Streak.need or 20
-    strip.TextLabel.Text=n.." / "..need
-    strip.Fill.Size=scale(n/need,1)
-end
 local function drilling(event,player,pos,_,hp,_,_,_,duration)
-    if event~="Hit" or player~=p then return end
-    if hp=="0" then
-        drilled=nil
-        -- The guide waits here until the animal hatches.
+    if event=="Hit" and player==p and hp=="0" then
         U.cracked={pos=pos,till=os.clock()+duration+C.HatchLock+1}
-        return
     end
-    if not drilled or not drilled.Parent or (drilled:GetPivot().Position-pos).Magnitude>3 then
-        drilled=nil
-        for _,m in workspace.Expedition.Fossils:GetChildren() do
-            if (m:GetPivot().Position-pos).Magnitude<3 then drilled=m break end
-        end
-    end
-    local marker=drilled and drilled:FindFirstChild("Marker")
-    local info=marker and marker:FindFirstChild("Info")
-    local counts=drilled and drilled:GetAttribute("Special")~="power" and drilled:GetAttribute("Zone")>=(attr("EggZone") or 1)
-    if not info or not info:FindFirstChild("Bar") or not counts then return end
-    streakStrip(info.Bar)
-    stripId+=1
-    local id=stripId
-    task.delay(1.2,function() if stripId==id and strip then strip.Parent=nil end end)
 end
 task.spawn(function()
     -- The first listener receives everything sent while loading, and that must be ExpeditionClient.
@@ -1270,13 +1277,12 @@ local function refresh()
     task.defer(function()
         queued=false
         hotbar()
-        if U.menu=="Runes" and not attr("Offer") then U.close()
-        elseif U.ranch then
+        if U.ranch then
             if attr("Danger") then U.close() else U.ranch:refresh() end
-        elseif U.menu and U.menu~="Runes" then U.open(U.menu,U.scroll.CanvasPosition,U.stall) end
+        elseif U.menu then U.open(U.menu,U.scroll.CanvasPosition,U.stall) end
     end)
 end
-for _,k in {"Revision","Bag","DrillSet","Tier","Trail","Selected","Danger","Offer","Owned","Claims","Mill","Ranch","Found","Carry"} do
+for _,k in {"Revision","Bag","DrillSet","Tier","Trail","Selected","Danger","Owned","Claims","Mill","Ranch","Found","Carry"} do
     p:GetAttributeChangedSignal(k):Connect(refresh)
 end
 -- Counters change with every cracked egg, so only an open achievement page follows them.

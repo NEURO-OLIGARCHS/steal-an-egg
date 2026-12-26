@@ -35,11 +35,11 @@ for zone=1,horizon do
                 previous=value
             end
         else
-            assert(row[1]==500 and row.ppm==100 and row[2]==.0001)
+            assert(row[1]==500 and row.ppm==20 and row[2]==.00002)
         end
     end
     assert(math.abs(sum-1)<1e-9,"Luck weights must sum to one")
-    assert(forcedLuck(zone,1,0)==500 and forcedLuck(zone,101,1)==499.99)
+    assert(forcedLuck(zone,1,0)==500 and forcedLuck(zone,21,1)==499.99)
 end
 do
     local check=Random.new(91)
@@ -53,11 +53,9 @@ do
         local luck=tier[1]
         for egg in C.EggSizes do
             local sizes=roll.size(nil,luck,egg)
-            for prism=0,C.Runes[6][6] do
-                local mutations=roll.mutation(nil,luck,prism)
-                assert(sizes[2]>0 and mutations[1]>=1-C.MutationCap-1e-10)
-                if luck==16 then assert(sizes[2]>.25) end
-            end
+            local mutations=roll.mutation(nil,luck,0)
+            assert(sizes[2]>0 and mutations[1]>=1-C.MutationCap-1e-10)
+            if luck==16 then assert(sizes[2]>.25) end
         end
         for _=1,40 do
             local size=roll.size(check,luck,2)
@@ -192,7 +190,7 @@ local function trainingGain(mill,trail)
     if mill<=liveRanks then return C.training(mill,trail) end
     return N.scale(routeRanks[mill].level.gain,C.Trails[trail][3])
 end
-local function route(seed,limit,boostedRunes,projected)
+local function route(seed,limit,projected)
     local dice=Random.new(seed)
     local chase=Random.new(seed+8000)
     local failed=0
@@ -201,11 +199,10 @@ local function route(seed,limit,boostedRunes,projected)
     local pets,history,claimed,found={},{},{},{}
     local zoneTimes={}
     local elapsed,trips,waiting,training=0,0,0,0
-    local harvest,prism=0,0
     local mill,ranch,trail=1,1,0
     local function advance(seconds)
         elapsed+=seconds
-        cash=N.add(cash,N.scale(N.scale(income,100+35*harvest,100),seconds))
+        cash=N.add(cash,N.scale(income,seconds))
     end
     local finish=projected and endRank or liveRanks
     for level=1,finish-1 do
@@ -232,11 +229,11 @@ local function route(seed,limit,boostedRunes,projected)
             local pet,luck,hp
             if rank.pool then
                 luck=roll.luck(dice,zone)
-                pet={roll.species(dice,rank.pool,luck),roll.mutation(dice,luck,prism),roll.size(dice,luck,egg,zone)}
+                pet={roll.species(dice,rank.pool,luck),roll.mutation(dice,luck,0),roll.size(dice,luck,egg,zone)}
                 hp=N.scale(rank.hp,C.EggSizes[egg][5],100)
             else
                 local id=rank.sites[1+outings%#rank.sites]
-                pet,luck=roll.draw(dice,id,prism,egg)
+                pet,luck=roll.draw(dice,id,0,egg)
                 hp=C.eggHP(id,egg)
             end
             local hits=math.ceil(N.ratio(hp,rank.level.damage)-1e-5)
@@ -250,11 +247,6 @@ local function route(seed,limit,boostedRunes,projected)
                 continue
             end
             trips+=1
-            if boostedRunes then
-                -- Favorable offers at the actual rescue milestones.
-                if trips==3 or trips==10 or trips==21 then harvest+=1 end
-                if trips==6 or trips==15 or trips==28 then prism+=1 end
-            end
             outings+=1
             local value=C.rate(pet)
             for _=liveRanks+1,level do value=N.scale(value,C.Expansion.income,10000) end
@@ -308,7 +300,7 @@ local function median(values)
     return (values[8]+values[9])/2
 end
 local ready,firstDrill,trainingTimes={},{},{}
-local full,idle,runes,projectedActive,projectedIdle,projectedWait,projectedTraining,projectedTrips={},{},{},{},{},{},{},{}
+local full,idle,projectedActive,projectedIdle,projectedWait,projectedTraining,projectedTrips={},{},{},{},{},{},{}
 local zoneActive,zoneIdle={},{}
 for zone=1,auditBiomes do zoneActive[zone],zoneIdle[zone]={},{} end
 for i=1,16 do
@@ -319,9 +311,8 @@ for i=1,16 do
     firstDrill[i]=live.history[1][2]
     ready[i]=live.ready
     idle[i]=route(seed,6).seconds
-    runes[i]=route(seed,math.huge,true).seconds
-    local projected=route(seed,math.huge,false,true)
-    local capped=route(seed,6,false,true)
+    local projected=route(seed,math.huge,true)
+    local capped=route(seed,6,true)
     projectedActive[i],projectedTrips[i],projectedTraining[i]=projected.seconds,projected.trips,projected.training
     projectedIdle[i],projectedWait[i]=capped.seconds,capped.waiting
     for zone=1,auditBiomes do
@@ -330,12 +321,12 @@ for i=1,16 do
     end
     task.wait()
 end
-local medians={training=median(trainingTimes),ready=median(ready),firstDrill=median(firstDrill),active=median(full),passive=median(idle),favorable=median(runes)}
+local medians={training=median(trainingTimes),ready=median(ready),firstDrill=median(firstDrill),active=median(full),passive=median(idle)}
 assert(medians.ready>=120 and medians.ready<=180 and medians.firstDrill<=60,
     string.format("Opening pacing: B2 %.1fs, first drill %.1fs",medians.ready,medians.firstDrill))
 local projectedMedians={active=median(projectedActive),passive=median(projectedIdle),waiting=median(projectedWait),
     training=median(projectedTraining),trips=median(projectedTrips)}
-assert(medians.active<medians.passive and medians.favorable<medians.active)
+assert(medians.active<medians.passive)
 assert(projectedMedians.active<projectedMedians.passive and projectedMedians.waiting>0)
 assert(active.seconds>300 and boosted>300,"Optimistic progression too fast")
 local test=P.migrate(game.HttpService:JSONDecode(game.HttpService:JSONEncode(legacy)))
@@ -568,10 +559,10 @@ for i=1,horizon do
         hp=N.scale(level.hp,f[7] or 100,100)
     end
     local walk=C.walk(target,0)
-    assert(walk>lastWalk and walk>guardian and C.walk(target,C.Runes[3][6])<C.SpeedCap)
+    assert(walk>lastWalk and walk>guardian and C.walk(target,0)<C.SpeedCap)
     lastWalk=walk
     local chance=odds(rock[5],featuredSpecies(roster),i,0)
-    assert(chance.top==.0001 and chance.combined>=1 and chance.combined<2)
+    assert(chance.top==.00002 and chance.combined>=1 and chance.combined<2)
     local rate=N.scale(level.income,math.min(10,rank))
     local seconds=N.ratio(level.price,rate)
     local travel=roundTrip(walk,C.entry(i)+C.zoneDepth(i)/2)
@@ -581,7 +572,7 @@ for i=1,horizon do
     local perMinute=z and C.spawnRate(i,chance.hatch) or perHour*projection.players/60
     local minutes25,minutes50=1/(perMinute*chance.x25),1/(perMinute*chance.x50)
     if z then
-        assert(minutes25>=2 and minutes25<=5 and minutes50>=10 and minutes50<=15,
+        assert(minutes25>=2 and minutes25<=5 and minutes50>=50 and minutes50<=75,
             "Natural egg encounter times in "..z.id)
     end
     if i<=15 then

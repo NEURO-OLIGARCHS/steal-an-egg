@@ -98,7 +98,12 @@ function H.action(parent,name,text,theme,center,w,h,max,callback)
         if v:IsA("Frame") and v:FindFirstChild("UICorner") then v.UICorner.CornerRadius=UDim.new(0,r-4) end
     end
     UI.Stroke(b,ink,2)
-    Motion.BindButton(b,1.045,nil,callback)
+    if name=="Index" then
+        -- Interface drives this button's scale only while rewards are available.
+        b.Activated:Connect(callback)
+    else
+        Motion.BindButton(b,1.045,nil,callback)
+    end
     return b
 end
 function H.navigation(canvas,U)

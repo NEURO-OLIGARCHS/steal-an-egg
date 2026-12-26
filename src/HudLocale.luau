@@ -52,7 +52,6 @@ local ru={
     ["RANCH LV {n}"]="РАНЧО УР. {n}",["{n} pet slots"]="Мест для питомцев: {n}",
     ["CRIT -{n}!"]="КРИТ -{n}!",["ECHO -{n}"]="ЭХО -{n}",Luck="Удача",
     ["Upgrade Ranch"]="Улучшить ранчо",["Upgrade Treadmill"]="Улучшить дорожку",MAX="МАКС.",
-    ["New pet found! Claim your reward in the Index."]="Найден новый питомец! Забери награду в Индексе.",
     ["New pet added to the Index!"]="Новый питомец добавлен в Индекс!",
     ["NEW DISCOVERY"]="НОВОЕ ОТКРЫТИЕ",["NEW DRILL UNLOCKED!"]="ДОСТУПЕН НОВЫЙ БУР!",["NEW TRAIL UNLOCKED!"]="ДОСТУПЕН НОВЫЙ СЛЕД!",
     ["Drill upgraded!"]="Бур улучшен!",["Trail upgraded!"]="След улучшен!",["Drill equipped!"]="Бур выбран!",
@@ -62,7 +61,6 @@ local ru={
     ["Secured!  Take your animal home"]="Спасён! Отнеси питомца домой",["Ranch updated"]="Ранчо обновлено",
     ["Caught!  Your animal is where you dropped it"]="Пойман! Питомец остался там, где ты его уронил",
     ["{zone:translate}  •  An anomaly stone has appeared!"]="{zone:translate}  •  Появился аномальный камень!",
-    ["Your Power Egg is here!  ×{n} luck"]="Твоё мощное яйцо здесь! Удача ×{n}",
     ["Choose an open spot on your ranch"]="Выбери свободное место на ранчо",
     ["Bounced! Recover your animal"]="Тебя оттолкнули! Верни питомца",
     ["Pack full • Place or trade in a pet"]="Рюкзак полон. Размести или продай питомца",
@@ -188,7 +186,7 @@ local ru={
     ["Shell Breaker"]="Скорлупа вдребезги",["Crack 100 eggs"]="Разбей 100 яиц",["Egg Cracker"]="Гроза яиц",
     ["Egg Machine"]="Яичная машина",["Crack 2000 eggs"]="Разбей 2000 яиц",["Shell Shocker"]="Властелин скорлупы",
     ["Two of a Kind"]="Два сапога пара",["Crack 10 Meteor stones"]="Разбей 10 метеоритных камней",["Double Trouble"]="Двойная беда",
-    Overcharged="Сверхзаряд",["Crack 5 Power Eggs"]="Разбей 5 мощных яиц",Powerhouse="Энергоблок",
+    Overcharged="Сверхзаряд",["Crack 5 scheduled ×50 or ×100 eggs"]="Разбей 5 яиц ×50 или ×100 по расписанию",Powerhouse="Энергоблок",
     ["Winter Wonderland"]="Зимняя сказка",["Collect all 8 Christmas animals"]="Собери всех 8 новогодних питомцев",["Winter Legend"]="Зимняя легенда",
 }
 for source,value in ru do translations:SetEntryValue("",source,"","ru",value) end

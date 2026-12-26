@@ -77,7 +77,7 @@ A.list={
     {name="Shell Breaker",detail="Crack 100 eggs",title="Egg Cracker",color="ffe9a8",goal=100,value=feat("eggs")},
     {name="Egg Machine",detail="Crack 2000 eggs",title="Shell Shocker",color="ffc72e",goal=2000,value=feat("eggs")},
     {name="Two of a Kind",detail="Crack 10 Meteor stones",title="Double Trouble",color="ff6a4a",goal=10,value=feat("twins")},
-    {name="Overcharged",detail="Crack 5 Power Eggs",title="Powerhouse",color="5fffe1",goal=5,value=feat("power")},
+    {name="Overcharged",detail="Crack 5 scheduled ×50 or ×100 eggs",title="Powerhouse",color="5fffe1",goal=5,value=feat("power")},
     {name="Winter Wonderland",detail="Collect all 8 Christmas animals",title="Winter Legend",color="c9f1ff",goal=8,season="christmas",value=group("christmas")},
 }
 -- Current value (capped at the goal) and the goal.

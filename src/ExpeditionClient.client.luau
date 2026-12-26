@@ -422,7 +422,7 @@ signal.OnClientEvent:Connect(function(event,a,b,...)
         if b=="upgrade" then F.chime(b) else F.sound(b) end
     elseif event=="Milestone" then U.milestone(C.Biomes[a],F)
     elseif event=="Upgrade" then
-        if a==p and (b=="Ranch" or b=="Mill") and U.menu~="Runes" then U.close() end
+        if a==p and (b=="Ranch" or b=="Mill") then U.close() end
         F.upgrade(a,b,...)
     elseif event=="Gain" then F.gain(a,b)
     elseif event=="Alert" or event=="Caught" then
@@ -626,18 +626,6 @@ local function training(h,root,belt,carry,dt)
     end
     return true
 end
-local function rootIsSafe()
-    local char=p.Character
-    local root=char and char:FindFirstChild("HumanoidRootPart")
-    return root and root.Position.Z>0
-end
--- Without a HUD shortcut, keep the automatic prompt queued while another window is open.
-local pendingOffer
-local function queueOffer()
-    pendingOffer=attr("Offer") and os.clock()+1.3 or nil
-end
-p:GetAttributeChangedSignal("Offer"):Connect(queueOffer)
-queueOffer()
 -- Sample the standard controls after input and belt handling. Keep a separate
 -- steering velocity so a solver impulse never becomes the next input speed.
 do
@@ -1256,7 +1244,6 @@ local function frame(dt)
     local pos=root.Position
     transition(pos.Z<0 and C.zoneAt(pos.Z) or 0)
     U.pulse.Visible=pos.Z<0 and not attr("Carry")
-    U.rune.Visible=pos.Z>=0 and not attr("Carry") and attr("Offer")~=nil
     local carry=attr("Carry")
     local home=W.Pens:FindFirstChild(tostring(attr("Pen")))
     local mill=home and home:FindFirstChild("Mill")
@@ -1387,12 +1374,6 @@ local function frame(dt)
     U.extra.Visible=touch and not U.menu and not carry and nearPet~=nil
     U.extraText.Text="Pick up"
     U.action.Visible=active~=nil and not U.menu and not (active=="Pick" and not touch)
-    if U.menu=="Runes" and (not attr("Offer") or carry) then U.close() end
-    if pendingOffer and os.clock()>=pendingOffer and not U.menu and not carry and rootIsSafe() then
-        pendingOffer=nil
-        U.open("Runes")
-        F.sound("tap",.07,.91)
-    end
     U.verb.Text=(Input.PreferredInput==Enum.PreferredInput.Touch and "" or "[E]  ")..(active=="Mine" and "Hold to drill" or active=="Pick" and "Pick up" or active=="Pet" and "Pet animal" or "Place animal")
     local target=active=="Mine" and subject or nil
     if target~=targeted then showHP(targeted,false) showHP(target,true) targeted=target end

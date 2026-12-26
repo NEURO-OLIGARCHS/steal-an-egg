@@ -30,7 +30,7 @@ Steal an Egg is a multiplayer collect-and-escape game. Players leave a safe plaz
 5. **Steal.** Pick up the creature within 35 seconds of landing. The biome guardian wakes and chases you.
 6. **Escape.** Cross the red stripe to secure the creature into your pack.
 7. **Earn.** Place creatures on your ranch. Each resident pays income per second, including while you are away exploring.
-8. **Upgrade.** Spend cash on drills, treadmill levels, ranch capacity and trails. Claim Index rewards and choose Runes.
+8. **Upgrade.** Spend cash on drills, treadmill levels, ranch capacity and trails. Claim Index rewards.
 
 ---
 
@@ -45,7 +45,7 @@ Steal an Egg is a multiplayer collect-and-escape game. Players leave a safe plaz
 | Bounce an opposing carrier | HUD Bounce | HUD | HUD |
 | Toggle Slow Mode | Settings → Slow mode | Settings | Settings |
 | Reduce effects | Settings → Effects | Settings | Settings |
-| Open menus | Index, Shop, Ranch, Settings and a pending Rune | HUD | HUD |
+| Open menus | Index, Shop, Ranch and Settings | HUD | HUD |
 
 The camera stays free throughout drilling and hatching. Shop opens both the drill and trail tabs. Walking up to a stall beside the red line opens the matching tab. Only a stall visit closes when walking away. Purchases still require the safe side of the line. Buy Ranch and Treadmill upgrades from the front of the corresponding sign at your ranch.
 
@@ -323,9 +323,7 @@ Each resident's base income is multiplied by mutation and size together, then ro
 ### Drilling
 
 - Stand within 15 studs of a deposit, outside the plaza, with the drill (slot 1) selected and empty hands.
-- Each valid hit deals the equipped drill's damage (+30% per Bedrock Rune). The server cooldown between hits is 0.16 s ÷ (1 + 0.2 × Overdrive).
-- Fault Line gives a 15% critical chance per stack. A critical hit deals double damage.
-- With Bedrock, every fourth valid hit also echoes for +35% damage.
+- Each valid hit deals the equipped drill's base damage with the standard server cooldown.
 - Auto drilling repeats valid hits while a deposit is targeted.
 - Damage numbers fly along four screen-space lanes. Fractures, dust, chips, tool recoil and filtered stone impacts give feedback. Local critical hits add a brief camera shake at full effects.
 
@@ -337,10 +335,10 @@ The server assigns natural luck when a deposit spawns. At zero HP, HatchRoll use
 | --- | --- |
 | ×1.00–×499.99 | Interpolate smoothly between cumulative thresholds, then round down to hundredths |
 | ×25+ | Target a 3.5-minute mean wait with six active players in one biome |
-| ×50+ | Target a 12.5-minute mean wait under the same conditions |
-| ×500 | Exactly 100 tickets per million, or one in 10,000, in every biome |
+| ×50+ | Target a 62.5-minute mean wait under the same conditions |
+| ×500 | Exactly 20 tickets per million, or one in 50,000, in every biome |
 
-GAME_DESIGN.md gives the cumulative probabilities and replacement model. Each extra rarity rank multiplies relative species weight by the square root of luck. Mutation starts at 4% plus eight percentage points per Prism stack and approaches a 92% ceiling. Egg size modifies the continuous pet size roll. All seven active sizes and the unmutated outcome remain possible even at ×500.
+GAME_DESIGN.md gives the cumulative probabilities and replacement model. Each extra rarity rank multiplies relative species weight by the square root of luck. Mutation starts at 4% and approaches a 92% ceiling. Egg size modifies the continuous pet size roll. All seven active sizes and the unmutated outcome remain possible even at ×500.
 
 ### Hatch and pet reveal
 
@@ -370,7 +368,7 @@ Reduced FX limits decorative effects while keeping the same server timing. A ski
 
 ### Extraction
 
-Crossing Z = 0 with a creature secures it. The server records its species (`Found`) and variant (`Variants`), increments `Rescues`, adds it to the pack and selects it. First discoveries trigger a Discovery card. Rescue milestones offer Runes.
+Crossing Z = 0 with a creature secures it. The server records its species (`Found`) and variant (`Variants`), increments `Rescues`, adds it to the pack and selects it. First discoveries trigger a Discovery card.
 
 ---
 
@@ -485,26 +483,15 @@ BalanceCheck simulates active returns and online passive income with real drops,
 
 ---
 
-## 12. Runes
+## 12. Retired systems
 
-Rune offers unlock at 1, 3, 6, 10, 15, 21, 28 and 36 rescues. The first appears once you have placed an animal. Each offer shows three distinct weighted choices among Runes still under their stack cap, and no new offer appears while you carry a creature.
-
-| # | Rune | Effect per stack | Weight | Max stacks |
-| --- | --- | --- | --- | --- |
-| 1 | Bedrock | +30% damage, every 4th hit echoes +35% | 30 | 3 |
-| 2 | Overdrive | +20% drill rate | 22 | 3 |
-| 3 | Tailwind | +3 walk speed | 20 | 3 |
-| 4 | Harvest | +35% income | 30 | 4 |
-| 5 | Fault Line | +15% critical chance | 12 | 4 |
-| 6 | Prism | +8 pp mutation chance | 8 | 3 |
-
-Dismissed offers can be reopened with empty hands.
+Rune offers, stack bonuses and the 20-egg guarantee are disabled. Legacy fields remain inert.
 
 ---
 
 ## 13. Events
 
-Content/EventClock.luau derives one timetable from UTC, so every server, HUD and the plaza board agree without replication. Main events run every 10 minutes for 2 minutes in a shuffled round of five. Void Eclipse runs at minutes 6 and 36 for 3 minutes, Christmas Rush at 13, 33 and 53 for 2 minutes. Nothing overlaps.
+Content/EventClock.luau provides one UTC rotation. Events start every 15 minutes and last three minutes. Void Eclipse and seasonally enabled Christmas Rush share the same slots.
 
 | Event | Effect |
 | --- | --- |
@@ -516,13 +503,13 @@ Content/EventClock.luau derives one timetable from UTC, so every server, HUD and
 | Void Eclipse | Void stones: 30% exclusive Void animal, 34% Void mutation |
 | Christmas Rush | Gift stones: 65% Christmas animal, 30% Christmas mutation |
 
-EventDirector marks ordinary deposits with the Special attribute, so sites and refills continue. Anomaly stones replace 0.4% of refills and hold the biome's Secret animal in 35% of cases, Medusa in 15%. Every 20 cracked eggs of the player's level (Speed and drill) grant a personal Power Egg with ×10 to ×50 luck, exactly ×50 in 8% of cases. The owed luck is saved. Event and Void income uses the biome's anchor between its average and best animal. Guardians earn 120% and Secrets 300% of the best ordinary animal, Medusa 450%. Bonus species never count towards the biome index.
+EventDirector marks ordinary deposits with the Special attribute, so sites and refills continue. Anomaly stones replace 0.4% of refills and hold the biome's Secret animal in 35% of cases, Medusa in 15%. Event and Void income uses the biome's anchor between its average and best animal. Guardians earn 120% and Secrets 300% of the best ordinary animal, Medusa 450%. Bonus species never count towards the biome index.
 
 Seasons: Clock.seasons in EventClock switches Christmas Rush and the plaza decor off. Players keep animals, mutations and titles.
 
 ### ×50 / ×100 egg
 
-The countdown is anchored to minutes 26 and 56. Each server starts a 30-minute countdown on the plaza wall beside the entrance. At each deadline a random eligible biome receives one extra egg from its last ordinary deposit pool. The event draws ×50 twice as often as ×100. All eleven biomes participate. Players receive the location and multiplier, and the entrance sign shows them while the egg remains available. If every site is occupied, the server retries each second and keeps the original schedule. A broken event egg does not refill. An unopened one expires when the next appears.
+Every hour at :26 and :56 UTC, one ×50 and one ×100 egg spawn in distinct random eligible biomes. The centered entrance sign counts down to the next pair. Unopened eggs expire on replacement. Overcharged tracks scheduled eggs and retains prior progress.
 
 The luck event reuses regular species and their Index claims. Starfall remains inactive. Fossil 13 and species 27 stay reserved. Existing event-tagged animals keep their provenance and bulk-sale protection.
 
@@ -535,7 +522,6 @@ The luck event reuses regular species and their Index claims. Starfall remains i
 | HUD left | Index, Shop. Gift (empty 7-day rewards window) stays hidden until C.GiftEnabled |
 | HUD right | Ranch, Settings gear (auto drill, slow mode, effects), contextual Bounce |
 | Counters and hotbar | Cash, income per second and Speed at lower left or upper left on compact displays. Bottom hotbar for drill and up to 8 pack animals |
-| Rune choice | Automatic prompt when safe, deferred while another menu is open. No HUD shortcut |
 | Index | Biome discovery cards and one cash and Speed claim per species |
 | Ranch | Income including Harvest, wrapped residents, scrolling pack, sort and special filter, Equip Best, confirmed quick sell. The selected 3D card shows base earnings with mutation and size, lock, Equip/Unequip and confirmed Sell. Portrait screens put the card below the grid |
 | Drill shop | 17 horizontally scrolling cards with damage, price and a live affordability lock |
@@ -570,7 +556,7 @@ The luck event reuses regular species and their Index claims. Starfall remains i
 | | HatchFX | Egg aura, reveal rays, flash, ground rings, pet lift and landing dust |
 | | Motion | Effects, sounds, drilling feedback, hatch sequence, guardians, residents, pets, gains |
 | | Library | Curated meshes, portraits, mineral models, icons and scenery |
-| ServerScriptService | Ranch (Script) | Authoritative loop: profiles, movement credit, mining, rolls, pickup, extraction, ranch, purchases, claims, Runes, Bounce, income, training |
+| ServerScriptService | Ranch (Script) | Authoritative loop: profiles, movement credit, mining, rolls, pickup, extraction, ranch, purchases, claims, Bounce, income, training |
 | | HatchRoll | Luck, species, mutation and size draws |
 | | Guardians | Guardian state machine and targeting |
 | | Roaming | Server-planned resident walks |
@@ -599,15 +585,14 @@ A single RemoteEvent, `ReplicatedStorage.ExpeditionSignal`, carries all traffic.
 | Claim | Reward index | Eligibility and one-time check |
 | Drill, Trail | Level | Plaza only |
 | Mill, Ranch | Board + level | Caller owns the board, level is next and cash is sufficient |
-| Rune | Rune index | Must be in the current offer |
 
-**Server → client:** `Hit`, `Alert`, `Caught`, `Bounce`, `Discovery`, `Milestone`, `Gain`, `Upgrade`, `Pet`, `Message`.
+**Server → client:** `Hit`, `Alert`, `Caught`, `Bounce`, `Secured`, `Milestone`, `Gain`, `Upgrade`, `Pet`, `Message`.
 
-**Player attributes** mirror state for the UI: `Speed`, `Effective`, `Slow`, `Power`, `Cash`, `Tier`, `Drill`, `Income`, `Pen`, `Selected`, `Mill`, `Ranch`, `Trail`, `Trails`, `Revision`, `Offer`, `Danger`, `Pursued`, `Training`, plus JSON attributes `DrillSet`, `Found`, `Variants`, `Owned`, `Bag`, `Claims`, `Runes`.
+**Player attributes** mirror state for the UI: `Speed`, `Effective`, `Slow`, `Power`, `Cash`, `Tier`, `Drill`, `Income`, `Pen`, `Selected`, `Mill`, `Ranch`, `Trail`, `Trails`, `Revision`, `Danger`, `Pursued`, `Training`, plus JSON attributes `DrillSet`, `Found`, `Variants`, `Owned`, `Bag`, `Claims`.
 
 ### Authority and anti-cheat
 
-The server owns damage, rolls, collection flags, cash, training, purchases, inventory, placement, claims and Rune offers. Movement uses a credit budget derived from the authoritative walk speed. Moving faster than the credit allows, leaving the field bounds or teleporting snaps the character back to its last valid position. Sales and ranch edits carry the UI revision so stale clicks are ignored.
+The server owns damage, rolls, collection flags, cash, training, purchases, inventory, placement, claims. Movement uses a credit budget derived from the authoritative walk speed. Moving faster than the credit allows, leaving the field bounds or teleporting snaps the character back to its last valid position. Sales and ranch edits carry the UI revision so stale clicks are ignored.
 
 ---
 
@@ -631,8 +616,8 @@ The server owns damage, rolls, collection flags, cash, training, purchases, inve
 | Found, Variants | Discovered species and species-mutation pairs |
 | Claims | Claimed reward keys |
 | SpeedAwards | Biome IDs whose Speed milestone was celebrated |
-| Runes | Six stack counts |
-| Offer | Pending Rune choices, kept across sessions |
+| Runes | Legacy stacks, inactive |
+| Offer | Legacy choices, inactive |
 | Rescues, Choices | Extraction count and Rune choices taken |
 | Carryover | Fractional training hundredths |
 | Playtime | Seconds played |

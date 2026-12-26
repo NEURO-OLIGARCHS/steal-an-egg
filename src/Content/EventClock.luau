@@ -1,6 +1,6 @@
 -- One shared timetable. Every server and client derives the same schedule from UTC, so the
 -- plaza board, the HUD and the server never disagree and nothing has to be replicated.
--- Hour layout in minutes: main 0-2, 10-12, 20-22 ... | Void 6-9, 36-39 | Christmas 13-15, 33-35, 53-55.
+-- One three-minute event every quarter hour, including active seasonal events.
 local Clock={}
 Clock.Warning=10
 Clock.events={
@@ -12,7 +12,7 @@ Clock.events={
     void={name="Void Eclipse",color="8a4dff",detail="Void stones • Void animals"},
     christmas={name="Christmas Rush",color="ff4d5e",detail="Gift stones • 8 festive animals",season="christmas"},
 }
-Clock.main={"golden","titan","storm","meteor","hunt"}
+Clock.main={"golden","titan","storm","meteor","hunt","void"}
 -- Seasonal content. Turning a season off hides its events and decor. Earned rewards stay with players.
 Clock.seasons={
     christmas={enabled=true,from=DateTime.fromUniversalTime(2026,12,1).UnixTimestamp,to=DateTime.fromUniversalTime(2027,1,15).UnixTimestamp},
@@ -22,32 +22,30 @@ function Clock.season(id,now)
     now=now or workspace:GetServerTimeNow()
     return s~=nil and s.enabled and now>=s.from and now<s.to
 end
-local MAIN,ROUND=600,600*#Clock.main
+local MAIN=900
 -- Shuffle per round. The first event never repeats the last one of the previous round.
 local orders={}
-local function shuffled(round)
+local function shuffled(round,winter)
     local rng=Random.new(round*7919+17)
     local list=table.clone(Clock.main)
+    if winter then table.insert(list,"christmas") end
     for i=#list,2,-1 do
         local j=rng:NextInteger(1,i)
         list[i],list[j]=list[j],list[i]
     end
     return list
 end
-local function order(round)
-    if orders[round] then return orders[round] end
-    local list=shuffled(round)
+local function order(round,winter)
+    local key=round*2+(winter and 1 or 0)
+    if orders[key] then return orders[key] end
+    local list=shuffled(round,winter)
     -- Compare with the finished previous round. Only its first two slots can ever be swapped.
-    local before=shuffled(round-1)
+    local before=shuffled(round-1,winter)
     if list[1]==before[#before] then list[1],list[2]=list[2],list[1] end
-    orders[round]=list
+    orders[key]=list
     return list
 end
 local HOUR=3600
-local fixed={
-    {id="void",at={6*60,36*60},length=180},
-    {id="christmas",at={13*60,33*60,53*60},length=120},
-}
 -- Studio only: "id|start|end" on workspace forces one event for testing.
 local studio=game:GetService("RunService"):IsStudio()
 local function forced()
@@ -60,23 +58,11 @@ local function gather(from,to)
     local list={}
     for slot=math.floor(from/MAIN)-1,math.floor(to/MAIN) do
         local starts=slot*MAIN
-        local round=math.floor(starts/ROUND)
-        table.insert(list,{id=order(round)[slot%#Clock.main+1],starts=starts,ends=starts+120})
+        local winter=Clock.season("christmas",starts)
+        local count=#Clock.main+(winter and 1 or 0)
+        local round=math.floor(slot/count)
+        table.insert(list,{id=order(round,winter)[slot%count+1],starts=starts,ends=starts+180})
     end
-    for hour=math.floor(from/HOUR)-1,math.floor(to/HOUR) do
-        for _,row in fixed do
-            for _,offset in row.at do
-                local starts=hour*HOUR+offset
-                local season=Clock.events[row.id].season
-                if not season or Clock.season(season,starts) then
-                    table.insert(list,{id=row.id,starts=starts,ends=starts+row.length})
-                end
-            end
-        end
-    end
-    table.sort(list,function(a,b) return a.starts<b.starts end)
-    -- Both grids start before the window and end after it. Cut them at the same moment.
-    while #list>0 and list[#list].starts>to do table.remove(list) end
     return list
 end
 -- Active event {id,starts,ends} or nil.

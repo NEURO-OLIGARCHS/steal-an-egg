@@ -204,7 +204,7 @@ C.MutationExponent=.9
 C.MutationCap=.92
 -- Steady-state estimate for one biome. Empty sites only refill after a break.
 -- Use the same midpoint return trip and collection overhead as BalanceCheck.
-C.Encounter={players=6,minutes25=3.5,minutes50=12.5,overhead=6}
+C.Encounter={players=6,minutes25=3.5,minutes50=62.5,overhead=6}
 function C.spawnRate(zone,hatch)
     zone=math.clamp(zone,1,#C.Zones)
     local z=C.Zones[zone]
@@ -227,12 +227,12 @@ function C.luckWeights(zone)
     zone=math.clamp(zone or 1,1,#C.Zones)
     if luckTables[zone] then return luckTables[zone] end
     -- Preserve the previous x2 and x4 cumulative odds at the start of the route.
-    -- Anchor the upper tail to encounter times and reserve exactly 100 ppm at x500.
+    -- Natural high-luck eggs are separate from the scheduled pair.
     local g=1+C.LuckBoost*(zone-1)/(zone+10)
     local perMinute=C.spawnRate(zone)
     local list={{1,ppm=1000000},{2,ppm=math.round(296975*g)},{4,ppm=math.round(106975*g*g)},
         {25,ppm=math.round(1e6/(perMinute*C.Encounter.minutes25))},
-        {50,ppm=math.round(1e6/(perMinute*C.Encounter.minutes50))},{C.MaxLuck,ppm=100}}
+        {50,ppm=math.round(1e6/(perMinute*C.Encounter.minutes50))},{C.MaxLuck,ppm=20}}
     -- Monotone cubic interpolation in log(luck) vs -log(tail probability).
     -- Adjacent intervals share a tangent so density stays smooth at the joins.
     for i,row in list do
@@ -324,18 +324,8 @@ C.Sounds={impact=9119319842,tap=9120917813,air=9113070119,wood=85627339784091,pl
     crack2=9113959332,coinRain=9119218533,swoosh=9119467870,
     -- Events (Pro Sound Effects / APM).
     boom=9120017068,rumble=9113221411,bells=9114826043,voidDrop=9048837163}
-C.Runes = {
-    {"Bedrock","Power",2,"+30% damage • Echo every 4th hit",30,3},
-    {"Overdrive","Energy",3,"+20% drill rate",22,3},
-    {"Tailwind","Speed",3,"+3 run speed",20,3},
-    {"Harvest","CoinStack",2,"+35% income",30,4},
-    {"Fault Line","Fire",4,"+15% critical hits",12,4},
-    {"Prism","SuperLuck",5,"+8 pp mutation luck",8,3},
-}
-C.Echo={hits=4,bonus=35}
--- Base mutation chance in percent before luck and Prism.
+-- Base mutation chance before luck.
 C.BaseOdds=4
-C.Milestones = {1,3,6,10,15,21,28,36}
 
 -- Drill order: legacy base rate, damage, HP, belt gain per tick, next drill price, mill price.
 local ranks={
@@ -600,7 +590,6 @@ C.Special={
         species={{104,25},{105,20},{106,16},{107,13},{108,10},{109,8},{110,5},{111,3}}},
     -- Natural spawn chance per refill, toughness in percent and the chance of the Secret animal.
     anomaly={spawn=.004,hp=250,share=.35,rarest=.15},
-    power={},
 }
 C.EventStone={golden="golden",titan="titan",meteor="meteor",void="void",christmas="gift"}
 -- The giants a Titan stone favours: size ID and weight.
@@ -608,23 +597,6 @@ C.TitanSizes={{4,68},{7,14},{8,18}}
 C.StormOdds=7
 C.HuntChance=.05
 C.GoldenIncome=2
--- Personal reward egg for every 20 cracked eggs of the player's level. Luck x10 to x50.
-C.Streak={need=20,low=10,high=50,top=.08,curve=1.35}
-function C.streakLuck(rng)
-    if rng:NextNumber()<C.Streak.top then return C.Streak.high end
-    local luck=C.Streak.low*(C.Streak.high/C.Streak.low)^(rng:NextNumber()^C.Streak.curve)
-    return math.clamp(math.floor(luck*100)/100,C.Streak.low,C.Streak.high)
-end
--- The biome a player is ready for: enough Speed and a drill that opens its first egg in reasonable time.
-function C.levelZone(speed,tier)
-    local best=1
-    for i,z in C.Zones do
-        if N.less(speed,z.recommended) and i>1 then break end
-        if N.ratio(C.Rocks[z.nodes[1]][3],C.Drills[tier][2])>45 then break end
-        best=i
-    end
-    return best
-end
 local eventIds={}
 for _,event in C.Events do
     assert(not eventIds[event.id],"Duplicate event "..event.id)
@@ -640,6 +612,18 @@ for _,event in C.Events do
     end
     assert(not C.Rocks[event.fossil],"Duplicate event fossil")
     C.Rocks[event.fossil]={event.name,event.tier,C.Economy[event.rank].hp,event.mineral,event.drops,event.tint,event=event.id}
+end
+local discoveryIds={}
+for i,reward in C.Rewards do
+    if reward.zone>0 and #reward.ids==1 then discoveryIds[reward.ids[1]]=i end
+end
+-- ID zero is reserved for a first resident without a regular discovery reward.
+function C.discovery(id,first)
+    local index=discoveryIds[id]
+    if index then return C.Rewards[index],index end
+    if id and id==first and C.Bonus[id] then
+        return {key="first_bonus_resident",ids={id},cash="100",speed="10"},0
+    end
 end
 function C.eligible(reward,found)
     local count=0

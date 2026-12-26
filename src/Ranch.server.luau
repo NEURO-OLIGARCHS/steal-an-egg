@@ -100,7 +100,7 @@ local function allow(s)
     return true
 end
 local function movementSpeed(s,d)
-    local base=s.testSpeed or (s.slow and C.StartSpeed or C.walk(d.Speed,d.Runes[3]))
+    local base=s.testSpeed or (s.slow and C.StartSpeed or C.walk(d.Speed,0))
     return base*(s.inExpedition and C.RouteScale or 1)
 end
 local function setRoute(p,s,h,inside)
@@ -116,17 +116,17 @@ local function stats(p,state)
     if N.less(d.Peak,d.Cash) then d.Peak=d.Cash end
     local income="0"
     for _,a in d.Animals do income=N.add(income,C.rate(a)) end
-    state.income=N.scale(N.scale(income,100+d.Runes[4]*35,100),director and director.income or 1)
+    state.income=N.scale(income,director and director.income or 1)
     state.speed=movementSpeed(state,d)
-    state.power=N.scale(C.Drills[d.Tier][2],100+d.Runes[1]*30,100)
+    state.power=C.Drills[d.Tier][2]
     state.revision=(state.revision or 0)+1
     p:SetAttribute("Revision",state.revision)
     for k,v in {Speed=d.Speed,Effective=state.speed,Slow=state.slow or false,Power=state.power,Cash=d.Cash,Tier=d.Tier,
         Drill=d.Drill,Income=state.income,Pen=state.slot,Selected=state.selected,Mill=d.Mill,Ranch=d.Ranch,Trail=d.Trail,Trails=d.Trails,
-        Rescues=d.Rescues,Title=d.Title,EggStreak=d.Streak,EggZone=C.levelZone(d.Speed,d.Drill)} do
+        Rescues=d.Rescues,Title=d.Title} do
         p:SetAttribute(k,v)
     end
-    for k,v in {DrillSet=d.DrillSet,Found=d.Found,Variants=d.Variants,Owned=d.Animals,Bag=d.Bag,Claims=d.Claims,Runes=d.Runes,Feats=d.Feats} do
+    for k,v in {DrillSet=d.DrillSet,Found=d.Found,DiscoveryOrder=d.DiscoveryOrder or {},Variants=d.Variants,Owned=d.Animals,Bag=d.Bag,Claims=d.Claims,Feats=d.Feats} do
         p:SetAttribute(k,Http:JSONEncode(v))
     end
     local _,h=character(p)
@@ -152,7 +152,11 @@ function tutorial(p,s)
     }
     -- Older sessions could reach the trail hint by rescuing twice without buying a drill.
     if d.Tutorial==steps and d.Drill<2 then d.Tutorial=steps-1 end
-    while d.Tutorial<=steps and met[d.Tutorial]() do d.Tutorial+=1 end
+    while d.Tutorial<=steps and met[d.Tutorial]() do
+        if d.Tutorial==4 then d.FirstResident=d.Animals[1][1] end
+        d.Tutorial+=1
+    end
+    p:SetAttribute("FirstResident",d.FirstResident)
     s.chaseScale=(d.Rescues==0 and d.Tutorial<=steps) and C.Tutorial.firstChase or 1
     p:SetAttribute("VisitedTrailShop",d.VisitedTrailShop)
     p:SetAttribute("Tutorial",d.Tutorial)
@@ -266,39 +270,6 @@ local function home(p,state)
     state.last=root.Position
     state.credit=8
 end
-local function offer(p,state)
-    local d=state.profile.data
-    -- Runes wait for the end of the guide.
-    if d.Tutorial<steps or d.Choices==0 and #d.Animals==0 then return end
-    local required=C.Milestones[d.Choices+1]
-    if state.offer or state.carry or not required or d.Rescues<required then return end
-    local choices={}
-    -- Keep a pending offer across sessions, so reconnecting cannot reroll it.
-    if type(d.Offer)=="table" and #d.Offer==3 then
-        for _,i in d.Offer do
-            if C.Runes[i] and d.Runes[i]<C.Runes[i][6] and not table.find(choices,i) then table.insert(choices,i) end
-        end
-        if #choices==3 then
-            state.offer=choices
-            p:SetAttribute("Offer",Http:JSONEncode(choices))
-            return
-        end
-        table.clear(choices)
-    end
-    for _=1,3 do
-        local pool={}
-        for i,r in C.Runes do
-            if not table.find(choices,i) and d.Runes[i]<r[6] then
-                for j=1,r[5] do table.insert(pool,i) end
-            end
-        end
-        if #pool==0 then return end
-        table.insert(choices,choose(pool))
-    end
-    state.offer=choices
-    d.Offer=choices
-    p:SetAttribute("Offer",Http:JSONEncode(choices))
-end
 local function join(p)
     local profile=Profiles.open(p)
     if not profile then p:Kick("Could not safely open your ranch. Please reconnect.") return end
@@ -326,7 +297,6 @@ local function join(p)
     end
     p.CharacterAdded:Connect(spawned)
     if p.Character then task.spawn(spawned,p.Character) end
-    offer(p,state)
 end
 local closing=0
 local function leave(p)
@@ -339,7 +309,6 @@ local function leave(p)
     Style.apply(state.pen,1,1,0)
     Showcase.clear(state.pen)
     -- An unopened personal egg stays owed in the profile and returns next time.
-    if state.power and state.power.Parent then state.power:Destroy() end
     for _,m in state.models do m:Destroy() end
     closing+=1
     local ok,err=pcall(Profiles.save,state.profile,true)
@@ -430,45 +399,6 @@ local function restore(starter,zone,maw)
     end
     task.delay(2,restore,starter,zone,maw)
 end
--- Personal reward egg: only its owner can drill it and pick up what hatches.
-local function spawnPower(p,s,near,zone)
-    local d=s.profile.data
-    if not d.Power or s.power and s.power.Parent then return end
-    local spot
-    for _=1,60 do
-        local angle,range=random:NextNumber(0,2*math.pi),random:NextNumber(12,46)
-        local x,z=near.X+math.cos(angle)*range,near.Z+math.sin(angle)*range
-        local point=V(x,C.floorY(z),z)
-        if valid(point,zone) then spot=point break end
-    end
-    spot=spot or S.scatter(random,zone,occupiedSites(zone))
-    if not spot then return end
-    local nodes=C.Zones[zone].nodes
-    local m=S.fossil(nodes[#nodes],spot,zone)
-    rolls[m]=d.Power
-    m:SetAttribute("LuckBoost",d.Power)
-    m:SetAttribute("OwnerId",p.UserId)
-    m:SetAttribute("EventEgg",true)
-    m:SetAttribute("Born",clock())
-    director.mark(m,"power")
-    s.power=m
-    m.Parent=W.Fossils
-    notify(p,"Your Power Egg is here!  ×"..C.luckMultiplier(d.Power).." luck","upgrade")
-end
-local function streak(p,s,pos,zone)
-    local d=s.profile.data
-    d.Feats.eggs=(d.Feats.eggs or 0)+1
-    if zone>=C.levelZone(d.Speed,d.Drill) then
-        d.Streak+=1
-        if d.Streak>=C.Streak.need then
-            d.Streak=0
-            -- The luck is saved with the debt, so rejoining cannot reroll it.
-            if not d.Power then d.Power=C.streakLuck(random) end
-        end
-        p:SetAttribute("EggStreak",d.Streak)
-        if d.Power then task.delay(1,function() if states[p]==s then spawnPower(p,s,pos,zone) end end) end
-    end
-end
 local function footing(pos)
     return V(math.clamp(pos.X,-66,66),C.floorY(pos.Z),math.min(pos.Z,-6))
 end
@@ -479,15 +409,8 @@ local function mine(p,s,root,m)
     local pos=m:GetPivot().Position
     if (pos-root.Position).Magnitude>C.Range or root.Position.Z>0 then return end
     local d=s.profile.data
-    s.nextHit=clock()+C.Tick/(1+.2*d.Runes[2])
-    local crit=random:NextNumber()<.15*d.Runes[5]
-    local damage=crit and N.scale(s.power,2) or s.power
-    local echo=false
-    if d.Runes[1]>0 then
-        s.hits=((s.hits or 0)+1)%C.Echo.hits
-        echo=s.hits==0
-        if echo then damage=N.scale(damage,100+C.Echo.bonus,100) end
-    end
+    s.nextHit=clock()+C.Tick
+    local damage,crit,echo=s.power,false,false
     local current=m:GetAttribute("HP")
     if s.oneHit then damage=current end
     local hp=N.less(damage,current) and N.sub(current,damage) or "0"
@@ -506,7 +429,7 @@ local function mine(p,s,root,m)
     local special=m:GetAttribute("Special")
     m:Destroy()
     if d.Tutorial<=1 then s.tut.cracked=true tutorial(p,s) end
-    local a,luck=Roll.draw(random,id,d.Runes[6],eggSize,fixedLuck,special,director.id,s.recent)
+    local a,luck=Roll.draw(random,id,0,eggSize,fixedLuck,special,director.id,s.recent)
     s.recent={a[1],s.recent and s.recent[1]}
     local duration,power,tint=C.reveal(a,luck)
     local spots,twin={pos},nil
@@ -514,7 +437,7 @@ local function mine(p,s,root,m)
     if special=="meteor" then
         -- A second, fully independent animal. Its luck is rolled anew as well.
         local otherLuck
-        second,otherLuck=Roll.draw(random,id,d.Runes[6],eggSize,nil,special,director.id,s.recent)
+        second,otherLuck=Roll.draw(random,id,0,eggSize,nil,special,director.id,s.recent)
         s.recent={second[1],a[1]}
         duration=math.max(duration,(C.reveal(second,otherLuck)))
         local function half(b) return (3.4+C.petGrade(C.Animals[b[1]][4])*.34)*C.PetScale*C.scale(b[3],b[1])*.55 end
@@ -531,22 +454,16 @@ local function mine(p,s,root,m)
             d.Feats.events=(d.Feats.events or 0)+1
         end
     end
-    local extra
-    if special=="power" then
-        d.Power=nil
-        s.power=nil
-        d.Feats.power=(d.Feats.power or 0)+1
-        extra={private=p}
-    end
+    d.Feats.eggs=(d.Feats.eggs or 0)+1
+    if eventEgg then d.Feats.power=(d.Feats.power or 0)+1 end
     local deadlineAt=clock()+duration
     signal:FireAllClients("Hit",p,pos+V(0,2,0),id,hp,damage,crit,luck,duration,power,tint,echo,deadlineAt,a[3],a[2],C.Animals[a[1]][4],eggSize,maw,special,twin)
     if zone==1 then revealing[m]=pos end
     task.delay(duration,function()
         revealing[m]=nil
-        spawnAnimal(a,spots[1],zone,nil,p,C.HatchLock,extra)
+        spawnAnimal(a,spots[1],zone,nil,p,C.HatchLock)
         if second then spawnAnimal(second,spots[2],zone,nil,p,C.HatchLock) end
     end)
-    if special~="power" then streak(p,s,pos,zone) end
     if C.Rocks[id].event or eventEgg then return end
     local deadline=math.max(clock()+C.Respawn,refill[zone])
     refill[zone]=deadline+C.Refill/(C.Nodes-1)
@@ -593,6 +510,10 @@ function secure(p,s)
     local a=s.carry
     table.insert(d.Bag,a)
     local isNew=not d.Found[tostring(a[1])]
+    if isNew then
+        d.DiscoveryOrder=d.DiscoveryOrder or {}
+        d.DiscoveryOrder[tostring(a[1])]=d.Rescues+1
+    end
     d.Found[tostring(a[1])]=true
     d.Variants["a"..a[1].."m"..a[2]]=true
     d.Rescues+=1
@@ -610,7 +531,6 @@ function secure(p,s)
     if consider(s,a) then exhibit(s) end
     selectSlot(p,s,#d.Bag)
     stats(p,s)
-    offer(p,s)
     signal:FireClient(p,"Secured",a[1],isNew)
 end
 local function deposit(p,s,root,index,spot)
@@ -632,7 +552,6 @@ local function deposit(p,s,root,index,spot)
     selectSlot(p,s,0)
     stats(p,s)
     notify(p,"New resident!  +$"..N.fmt(C.rate(a)).."/s","coin")
-    offer(p,s)
 end
 local function manage(p,s,action,index,replace)
     local d=s.profile.data
@@ -707,7 +626,6 @@ local function manage(p,s,action,index,replace)
     for i in d.Animals do placeAnimal(s,i) end
     selectSlot(p,s,0)
     stats(p,s)
-    offer(p,s)
     notify(p,message,"coin")
 end
 local function addSpeed(p,d,amount)
@@ -723,6 +641,11 @@ end
 local function claim(p,s,id)
     local d=s.profile.data
     local reward=C.Rewards[id]
+    if id==0 then
+        local first,index=C.discovery(d.FirstResident,d.FirstResident)
+        if index~=0 then return end
+        reward=first
+    end
     if not reward or d.Claims[reward.key] then return end
     if not C.eligible(reward,d.Found) then return end
     d.Claims[reward.key]=true
@@ -950,15 +873,6 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
             end
         end
         purchase(p,s,action,arg)
-    elseif action=="Rune" and s.offer and table.find(s.offer,arg) then
-        d.Runes[arg]+=1
-        d.Choices+=1
-        s.offer=nil
-        d.Offer=nil
-        p:SetAttribute("Offer",nil)
-        stats(p,s)
-        offer(p,s)
-        notify(p,C.Runes[arg][1].." activated!","upgrade")
     end
 end)
 local function capture(p,s,i,z,now,from)
@@ -1000,7 +914,6 @@ local function train(p,s,dt,h)
     p:SetAttribute("Speed",d.Speed)
     p:SetAttribute("Effective",s.speed)
     signal:FireClient(p,"Gain",amount,d.Mill)
-    p:SetAttribute("EggZone",C.levelZone(d.Speed,d.Drill))
     if d.Tutorial<=steps then tutorial(p,s) end
 end
 local walls=RaycastParams.new()
@@ -1056,7 +969,6 @@ local function update(p,s,dt)
     if zone>(d.Feats.deepest or 0) then
         d.Feats.deepest=zone
         stats(p,s)
-        offer(p,s)
     end
     -- Visiting the stall is enough. Purchasing a trail is optional.
     if d.Tutorial==steps and not d.VisitedTrailShop and d.Trails==0

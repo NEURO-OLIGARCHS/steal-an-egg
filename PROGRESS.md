@@ -1,5 +1,17 @@
 # Progress
 
+## Index reward selection
+
+Opening Index selects the earliest unclaimed discovery and scrolls to its card. The server records first rescue order per species. Older discoveries use first resident then stable ID. Verified selection of 147 before 82 and reopening on 82 after a simulated claim in Play. Mirrors checked, saved locally. Approval pending.
+
+## Index reward indicator
+
+Removed the first resident Index prompt, guide targets and forced selection. Existing server rewards remain intact. With pending rewards the button scales to 105% on hover and the red count pulses every 5.4 seconds (estimated from one recorded pulse). Verified two cycles, zero-count reset and opening Index in Play using client-only reward state. Five mirrors checked and saved locally. Approval pending.
+
+## Lucky eggs and event cadence
+
+Removed rune offers, bonuses and personal streak eggs. Saved fields remain inert. The centered countdown covers one scheduled ×50 and one ×100 in distinct biomes every 30 minutes. Natural ×50+ target wait is 62.5 minutes at six active players. All events share 15-minute slots with three minutes active. Overcharged keeps prior credit and counts scheduled eggs. Verified 192 slots, three accelerated pair replacements, legacy migration, BalanceCheck and ten source mirrors. Saved locally. Approval pending.
+
 ## Resident income
 
 Round combined mutation and size income once per resident, half up. Play verified 12,936 species/mutation/size combinations. Frozen Fox showed $4/s above the animal, in Ranch and on the HUD. Server cash advanced 92, 96, 100, 104. Restored the test profile and saved locally.

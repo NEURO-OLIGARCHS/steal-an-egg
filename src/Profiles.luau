@@ -44,8 +44,6 @@ function Profiles.migrate(d)
         d.Tutorial=started and #C.Tutorial.steps+1 or 1
         d.Guide=2
     end
-    -- Winter update. Streak counts cracked eggs towards the personal egg, Power is one that is still owed.
-    d.Streak=math.clamp(tonumber(d.Streak) or 0,0,C.Streak.need-1)
     d.Title=tonumber(d.Title) or 0
     if type(d.Feats)~="table" then
         d.Feats={}
