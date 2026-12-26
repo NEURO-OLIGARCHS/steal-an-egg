@@ -159,7 +159,7 @@ C.Grace=3
 -- While the pickup protection lasts the guardian shadows at reach+shadow studs.
 -- A fresh hatchling hops, hovers and lands; it cannot be picked up meanwhile.
 C.HatchLock=1.75
-C.Chase={margin=1.05,near=14,pull=.012,cap=.3,lead=.25,shadow=3,catchLock=3,stun=.6,returnBoost=2.2,
+C.Chase={margin=1.05,near=14,sampleWindow=.135,pull=.012,cap=.3,lead=.25,shadow=3,catchLock=3,stun=.6,returnBoost=2.2,
     base=.96,drive=.22,curve=.7,starter=.94,guard=11,ring=17}
 -- Pursuit of a slower runner. lack is 0 at the recommended speed and 1 at the previous biome's.
 -- A runner just short of the target can still slip away from a good start. A slow one is run down.

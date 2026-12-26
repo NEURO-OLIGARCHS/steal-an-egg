@@ -60,7 +60,7 @@ The camera stays free throughout drilling and hatching. Shop opens both the dril
 | Red line | Z = 0 | Crossing it with a creature secures the creature |
 | Expedition strip | Z from 0 to −5,060, \|X\| ≤ 110 movement guard | Twelve consecutive biomes, 176 studs wide and 182–704 long (first two unchanged), walls at X = ±88 |
 
-Above base walk 102, expedition movement gains a linear multiplier reaching 1.97 at 132, on top of RouteScale.
+At 40Qa Speed, field movement reaches 483.63 studs/s. The cap at 200Qa is 515.95 studs/s, matching Studio F4 at 200. The plaza caps at 91.91 studs/s.
 
 Each biome holds 9–31 ordinary deposits (`C.siteCount`) scattered with at least 24 studs of clearance. In Primal Jungle no deposit spawns within 65.47 studs of the red line, and a beginner deposit stays near the approach. An event can add one extra egg. A broken ordinary deposit regenerates after 15 seconds. Simultaneous losses refill in a staggered order. A shared sky, dynamic clouds, exposure and atmosphere serve the whole map. The client adjusts its local particles and entry chime by biome. The entry banner shows the biome name and its recommended Speed.
 
@@ -75,17 +75,17 @@ Biomes are data modules in `ReplicatedStorage.Content.Biomes`, sorted by `order`
 | # | Biome (id) | Recommended Speed | Base walk at target | Guardian | Base guardian speed | Reach | Recovery | Species |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Primal Jungle (jungle) | 5 | 23.90 | Crownfang (Crowntyrant) | 17.14 | 5.20 | 3.60 s | Fluffkit, Dewdrop, Pinecrest, Canopy Mask, Mossbun, Sunscale, Vineclaw, Emberjaw |
-| 2 | Oasis (valley) | 30 | 30.36 | Grand Morel (Morelmonarch) | 28.92 | 5.45 | 3.38 s | Pompom, Sporechick, Jellyblink, Capcub, Sugarwing, Bramblefang, Gigglehorn, Grumble |
-| 3 | Plush World (plush) | 1K | 42.22 | Marshmallow (Marshmallow) | 40.21 | 5.70 | 3.16 s | Pillowbun, Stitchpaw, Snowplush, Buttonbeak, Patchstripe, Yarnbear, Starstitch, Buttonberry |
-| 4 | Cursed Lands (cursed) | 33K | 53.63 | Hollow King (CountPeep) | 51.08 | 5.95 | 2.94 s | Moonpurr, Hexkit, Wickwing, Veiltail, Gloomhorn, Void Warden, Brine Hex, Void Drake |
-| 5 | Monster Factory (factory) | 5.2M | 70.11 | Longspring (Longspring) | 66.77 | 6.20 | 2.72 s | Cogpup, Ticktock, Visorclaw, Rivet Rex, Pistonhog, Kilnheart, Pressmaster, Servo |
-| 6 | Celestial Kingdom (celestial) | 260M | 77.84 | Solstice (Solstice) | 74.14 | 6.45 | 2.50 s | Wishwing, Cometpup, Sundial Fawn, Cloud Lark, Nimbus Runner, Halolynx, Twinfin, Orione |
-| 7 | Sunbaked Savanna (savanna) | 6.7B | 82.08 | Sunshell (Sunshell) | 78.17 | 6.70 | 2.30 s | Sandsnoot, Dunecub, Sandglass Fox, Ochre King, Sunback, Sunmane, Acacia Quill, Duskstinger |
-| 8 | Frostpine Hollow (frost) | 120B | 85.83 | Frostmaw (Frostmaw) | 81.75 | 6.95 | 2.12 s | Puffrost, Snowkit, Rimehound, Glacier Penguin, Frosttusk, Glacibear, Frostling, Yetiny |
-| 9 | Marble Sanctum (marble) | 1.6T | 89.21 | Regent (Regent) | 84.96 | 7.20 | 1.96 s | Aureon, Laurelpup, Atrium Colt, Laurelfawn, Alabaster Ox, Marblehorn, Atrium Warden, Lumane |
-| 10 | Neon Circuit (neon) | 43T | 93.50 | Overcharge (Overcharge) | 89.05 | 7.45 | 1.82 s | Bytebit, Glitchpup, Voltbreaker, Hexshell, Pulse Relay, Pixelynx, Spline Drake, Voltail |
-| 11 | Gilded Vault (vault) | 1.6Qa | 98.21 | Jade Colossus (Jadecolossus) | 93.53 | 7.70 | 1.70 s | Coinpurr, Coincub, Topaz Prince, Gilt Antler, Gemhorn, Obsidian Rex, Crownstripe, Mintcrest |
-| 12 | Volcanic Ascent (volcano) | 6Qa | 99.90 | Caldera Warden (Pyrotusk) | 95.14 | 7.70 | 1.70 s | Own roster 140-147 |
+| 2 | Oasis (valley) | 30 | 32.01 | Grand Morel (Morelmonarch) | 30.49 | 5.45 | 3.38 s | Pompom, Sporechick, Jellyblink, Capcub, Sugarwing, Bramblefang, Gigglehorn, Grumble |
+| 3 | Plush World (plush) | 1K | 49.25 | Marshmallow (Marshmallow) | 46.90 | 5.70 | 3.16 s | Pillowbun, Stitchpaw, Snowplush, Buttonbeak, Patchstripe, Yarnbear, Starstitch, Buttonberry |
+| 4 | Cursed Lands (cursed) | 100K | 77.21 | Hollow King (CountPeep) | 73.53 | 5.95 | 2.94 s | Moonpurr, Hexkit, Wickwing, Veiltail, Gloomhorn, Void Warden, Brine Hex, Void Drake |
+| 5 | Monster Factory (factory) | 5M | 106.12 | Longspring (Longspring) | 101.07 | 6.20 | 2.72 s | Cogpup, Ticktock, Visorclaw, Rivet Rex, Pistonhog, Kilnheart, Pressmaster, Servo |
+| 6 | Celestial Kingdom (celestial) | 200M | 137.74 | Solstice (Solstice) | 131.19 | 6.45 | 2.50 s | Wishwing, Cometpup, Sundial Fawn, Cloud Lark, Nimbus Runner, Halolynx, Twinfin, Orione |
+| 7 | Sunbaked Savanna (savanna) | 6B | 170.65 | Sunshell (Sunshell) | 162.52 | 6.70 | 2.30 s | Sandsnoot, Dunecub, Sandglass Fox, Ochre King, Sunback, Sunmane, Acacia Quill, Duskstinger |
+| 8 | Frostpine Hollow (frost) | 180B | 207.15 | Frostmaw (Frostmaw) | 197.28 | 6.95 | 2.12 s | Puffrost, Snowkit, Rimehound, Glacier Penguin, Frosttusk, Glacibear, Frostling, Yetiny |
+| 9 | Marble Sanctum (marble) | 5T | 246.29 | Regent (Regent) | 234.56 | 7.20 | 1.96 s | Aureon, Laurelpup, Atrium Colt, Laurelfawn, Alabaster Ox, Marblehorn, Atrium Warden, Lumane |
+| 10 | Neon Circuit (neon) | 120T | 286.93 | Overcharge (Overcharge) | 273.27 | 7.45 | 1.82 s | Bytebit, Glitchpup, Voltbreaker, Hexshell, Pulse Relay, Pixelynx, Spline Drake, Voltail |
+| 11 | Gilded Vault (vault) | 2.4Qa | 328.11 | Jade Colossus (Jadecolossus) | 312.48 | 7.70 | 1.70 s | Coinpurr, Coincub, Topaz Prince, Gilt Antler, Gemhorn, Obsidian Rex, Crownstripe, Mintcrest |
+| 12 | Volcanic Ascent (volcano) | 40Qa | 369.32 | Caldera Warden (Pyrotusk) | 351.73 | 7.70 | 1.70 s | Own roster 140-147 |
 
 Guardian base speed equals the recommended walk speed divided by the chase margin (1.05). Crownfang uses starting speed divided by the same margin so an untrained player can escape. Acceleration scales with top speed.
 
@@ -131,7 +131,7 @@ All are free Creator Store audio. The newest five are ProSoundEffects tracks. Am
 
 `Content.Creatures` is the permanent species registry. Numeric keys are persistent IDs stored in player profiles. Never renumber, delete or reuse them.
 
-The registry stores the asset key, name, legacy economy rank, rarity and motion. Balance supplies current income by species ID. The 88 active species occupy eight slots per biome. Neon Circuit temporarily has two each of Exotic, Singularity, Sakura and Ethereal. Gilded Vault has three Ethereal, three Absolute and two Prismatic.
+The registry stores the asset key, name, legacy economy rank, rarity and motion. Balance supplies current income by species ID. The 96 active species occupy eight slots per biome. Neon Circuit temporarily has two each of Exotic, Singularity, Sakura and Ethereal. Gilded Vault has three Ethereal, three Absolute and two Prismatic.
 
 Common → Uncommon → Rare → Epic → Legendary → Mythical → Divine → Celestial → Secret → Exotic → Singularity → Sakura → Ethereal → Absolute → Prismatic.
 
@@ -157,78 +157,86 @@ Divine is red and Celestial blends blue and purple. Mythical and higher labels s
 | 49 | Bramblefang | Oasis | Epic | 6 | 320 | hop | Pricklepop |
 | 85 | Gigglehorn | Oasis | Legendary | 6 | 895 | hop | Gigglehorn |
 | 18 | Grumble | Oasis | Mythical | 6 | 2,500 | grump | Grumble |
-| 19 | Pillowbun | Plush World | Rare | 7 | 1,650 | hop | Pillowbun |
-| 86 | Stitchpaw | Plush World | Rare | 7 | 1,650 | hop | Stitchpaw |
-| 50 | Snowplush | Plush World | Epic | 7 | 2,100 | hop | Thimblewool |
-| 51 | Buttonbeak | Plush World | Epic | 7 | 2,800 | wobble | ButtonSnout |
-| 52 | Patchstripe | Plush World | Legendary | 8 | 3,600 | tilt | Patchpup |
-| 87 | Yarnbear | Plush World | Legendary | 8 | 3,600 | hop | Yarnbear |
-| 53 | Starstitch | Plush World | Mythical | 8 | 8,500 | hop | Starstitch |
-| 20 | Buttonberry | Plush World | Divine | 8 | 18,500 | tilt | Buttonberry |
-| 21 | Moonpurr | Cursed Lands | Epic | 9 | 14,000 | float | Moonpurr |
-| 88 | Hexkit | Cursed Lands | Epic | 9 | 14,000 | hop | Hexkit |
-| 38 | Wickwing | Cursed Lands | Epic | 9 | 17,000 | flap | Wickwing |
-| 39 | Veiltail | Cursed Lands | Epic | 9 | 21,000 | float | Veilwhisp |
-| 89 | Gloomhorn | Cursed Lands | Legendary | 9 | 28,000 | hop | Gloomhorn |
-| 40 | Void Warden | Cursed Lands | Mythical | 9 | 32,500 | grump | Bonekeeper |
-| 41 | Brine Hex | Cursed Lands | Divine | 9 | 38,000 | flutter | BrineHex |
-| 22 | Void Drake | Cursed Lands | Celestial | 9 | 55,000 | flap | CountPeep |
-| 90 | Cogpup | Monster Factory | Rare | 10 | 65,000 | hop | Cogpup |
-| 23 | Ticktock | Monster Factory | Epic | 10 | 75,000 | clock | Ticktock |
-| 54 | Visorclaw | Monster Factory | Legendary | 10 | 85,000 | clock | Gaugekeeper |
-| 55 | Rivet Rex | Monster Factory | Legendary | 10 | 110,000 | stomp | RivetRover |
-| 91 | Pistonhog | Monster Factory | Mythical | 10 | 140,000 | hop | Pistonhog |
-| 56 | Kilnheart | Monster Factory | Divine | 10 | 160,000 | stomp | Kilnheart |
-| 57 | Pressmaster | Monster Factory | Celestial | 10 | 180,000 | grump | Pressmaster |
-| 24 | Servo | Monster Factory | Celestial | 10 | 260,000 | spring | Twizzle |
-| 25 | Wishwing | Celestial Kingdom | Legendary | 11 | 320,000 | flutter | Wishwing |
-| 92 | Cometpup | Celestial Kingdom | Legendary | 11 | 320,000 | hop | Cometpup |
-| 58 | Sundial Fawn | Celestial Kingdom | Mythical | 11 | 400,000 | tilt | SundialFawn |
-| 60 | Cloud Lark | Celestial Kingdom | Mythical | 11 | 520,000 | flutter | CloudLark |
-| 59 | Nimbus Runner | Celestial Kingdom | Divine | 12 | 700,000 | tilt | NimbusRunner |
-| 93 | Halolynx | Celestial Kingdom | Divine | 12 | 700,000 | hop | Halolynx |
-| 61 | Twinfin | Celestial Kingdom | Celestial | 12 | 950,000 | float | Moonclaw |
-| 26 | Orione | Celestial Kingdom | Secret | 12 | 1,300,000 | float | Orione |
-| 28 | Sandsnoot | Sunbaked Savanna | Mythical | 13 | 1,600,000 | hop | Sandsnoot |
-| 94 | Dunecub | Sunbaked Savanna | Mythical | 13 | 1,600,000 | hop | Dunecub |
-| 62 | Sandglass Fox | Sunbaked Savanna | Divine | 13 | 2,000,000 | tilt | SandglassFox |
-| 64 | Ochre King | Sunbaked Savanna | Divine | 13 | 2,600,000 | hop | OchreJack |
-| 63 | Sunback | Sunbaked Savanna | Celestial | 13 | 3,500,000 | stomp | Sunback |
-| 95 | Sunmane | Sunbaked Savanna | Celestial | 13 | 3,500,000 | hop | Sunmane |
-| 65 | Acacia Quill | Sunbaked Savanna | Secret | 13 | 4,800,000 | grump | AcaciaQuill |
-| 29 | Duskstinger | Sunbaked Savanna | Exotic | 13 | 6,500,000 | stomp | Scarabold |
-| 30 | Puffrost | Frostpine Hollow | Divine | 14 | 8,000,000 | flap | Puffrost |
-| 96 | Snowkit | Frostpine Hollow | Divine | 14 | 8,000,000 | hop | Snowkit |
-| 66 | Rimehound | Frostpine Hollow | Celestial | 14 | 10,000,000 | tilt | Rimehound |
-| 68 | Glacier Penguin | Frostpine Hollow | Celestial | 14 | 13,000,000 | wobble | GlacierPenguin |
-| 67 | Frosttusk | Frostpine Hollow | Secret | 14 | 17,500,000 | grump | Bergkin |
-| 97 | Glacibear | Frostpine Hollow | Secret | 14 | 17,500,000 | hop | Glacibear |
-| 69 | Frostling | Frostpine Hollow | Exotic | 14 | 24,000,000 | grump | FrostRing |
-| 31 | Yetiny | Frostpine Hollow | Singularity | 14 | 32,500,000 | grump | Yetiny |
-| 32 | Aureon | Marble Sanctum | Divine | 15 | 40,000,000 | float | Gildfin |
-| 98 | Laurelpup | Marble Sanctum | Divine | 15 | 40,000,000 | hop | Laurelpup |
-| 70 | Atrium Colt | Marble Sanctum | Celestial | 15 | 50,000,000 | hop | AtriumColt |
-| 71 | Laurelfawn | Marble Sanctum | Celestial | 15 | 65,000,000 | tilt | Laurelfawn |
-| 72 | Alabaster Ox | Marble Sanctum | Secret | 15 | 88,000,000 | stomp | AlabasterOx |
-| 99 | Marblehorn | Marble Sanctum | Secret | 15 | 88,000,000 | hop | Marblehorn |
-| 73 | Atrium Warden | Marble Sanctum | Exotic | 15 | 120,000,000 | clock | AtriumWarden |
-| 33 | Lumane | Marble Sanctum | Singularity | 15 | 160,000,000 | stomp | Lumane |
-| 34 | Bytebit | Neon Circuit | Exotic | 16 | 200,000,000 | spring | Bytebit |
-| 100 | Glitchpup | Neon Circuit | Exotic | 16 | 200,000,000 | hop | Glitchpup |
-| 74 | Voltbreaker | Neon Circuit | Singularity | 16 | 250,000,000 | spring | PixelBoar |
-| 76 | Hexshell | Neon Circuit | Singularity | 16 | 325,000,000 | hop | HexHopper |
-| 75 | Pulse Relay | Neon Circuit | Sakura | 16 | 440,000,000 | clock | PulseRelay |
-| 101 | Pixelynx | Neon Circuit | Sakura | 16 | 440,000,000 | hop | Pixelynx |
-| 77 | Spline Drake | Neon Circuit | Ethereal | 16 | 600,000,000 | flutter | SplineDrake |
-| 35 | Voltail | Neon Circuit | Ethereal | 16 | 800,000,000 | tilt | Voltail |
-| 36 | Coinpurr | Gilded Vault | Ethereal | 17 | 1,000,000,000 | wobble | Coinpurr |
-| 102 | Coincub | Gilded Vault | Ethereal | 17 | 1,000,000,000 | hop | Coincub |
-| 78 | Topaz Prince | Gilded Vault | Ethereal | 17 | 1,250,000,000 | hop | TopazImp |
-| 80 | Gilt Antler | Gilded Vault | Absolute | 17 | 2,200,000,000 | tilt | GiltAntler |
-| 103 | Gemhorn | Gilded Vault | Absolute | 17 | 2,200,000,000 | hop | Gemhorn |
-| 81 | Obsidian Rex | Gilded Vault | Absolute | 17 | 3,000,000,000 | stomp | ObsidianHound |
-| 37 | Crownstripe | Gilded Vault | Prismatic | 17 | 4,000,000,000 | stomp | Jadetusk |
-| 79 | Mintcrest | Gilded Vault | Prismatic | 17 | 6,000,000,000 | wobble | Mintminder |
+| 19 | Pillowbun | Plush World | Rare | 7 | 2,000 | hop | Pillowbun |
+| 86 | Stitchpaw | Plush World | Rare | 7 | 2,000 | hop | Stitchpaw |
+| 50 | Snowplush | Plush World | Epic | 7 | 2,600 | hop | Thimblewool |
+| 51 | Buttonbeak | Plush World | Epic | 7 | 3,400 | wobble | ButtonSnout |
+| 52 | Patchstripe | Plush World | Legendary | 8 | 4,500 | tilt | Patchpup |
+| 87 | Yarnbear | Plush World | Legendary | 8 | 4,500 | hop | Yarnbear |
+| 53 | Starstitch | Plush World | Mythical | 8 | 9,000 | hop | Starstitch |
+| 20 | Buttonberry | Plush World | Divine | 8 | 20,000 | tilt | Buttonberry |
+| 21 | Moonpurr | Cursed Lands | Epic | 9 | 44,000 | float | Moonpurr |
+| 88 | Hexkit | Cursed Lands | Epic | 9 | 44,000 | hop | Hexkit |
+| 38 | Wickwing | Cursed Lands | Epic | 9 | 55,000 | flap | Wickwing |
+| 39 | Veiltail | Cursed Lands | Epic | 9 | 71,280 | float | Veilwhisp |
+| 89 | Gloomhorn | Cursed Lands | Legendary | 9 | 96,800 | hop | Gloomhorn |
+| 40 | Void Warden | Cursed Lands | Mythical | 9 | 96,800 | grump | Bonekeeper |
+| 41 | Brine Hex | Cursed Lands | Divine | 9 | 132,000 | flutter | BrineHex |
+| 22 | Void Drake | Cursed Lands | Celestial | 9 | 198,000 | flap | CountPeep |
+| 90 | Cogpup | Monster Factory | Rare | 10 | 1,000,000 | hop | Cogpup |
+| 23 | Ticktock | Monster Factory | Epic | 10 | 1,000,000 | clock | Ticktock |
+| 54 | Visorclaw | Monster Factory | Legendary | 10 | 1,250,000 | clock | Gaugekeeper |
+| 55 | Rivet Rex | Monster Factory | Legendary | 10 | 1,620,000 | stomp | RivetRover |
+| 91 | Pistonhog | Monster Factory | Mythical | 10 | 2,200,000 | hop | Pistonhog |
+| 56 | Kilnheart | Monster Factory | Divine | 10 | 2,200,000 | stomp | Kilnheart |
+| 57 | Pressmaster | Monster Factory | Celestial | 10 | 3,000,000 | grump | Pressmaster |
+| 24 | Servo | Monster Factory | Celestial | 10 | 4,500,000 | spring | Twizzle |
+| 25 | Wishwing | Celestial Kingdom | Legendary | 11 | 20,000,000 | flutter | Wishwing |
+| 92 | Cometpup | Celestial Kingdom | Legendary | 11 | 20,000,000 | hop | Cometpup |
+| 58 | Sundial Fawn | Celestial Kingdom | Mythical | 11 | 25,000,000 | tilt | SundialFawn |
+| 60 | Cloud Lark | Celestial Kingdom | Mythical | 11 | 32,400,000 | flutter | CloudLark |
+| 59 | Nimbus Runner | Celestial Kingdom | Divine | 12 | 44,000,000 | tilt | NimbusRunner |
+| 93 | Halolynx | Celestial Kingdom | Divine | 12 | 44,000,000 | hop | Halolynx |
+| 61 | Twinfin | Celestial Kingdom | Celestial | 12 | 60,000,000 | float | Moonclaw |
+| 26 | Orione | Celestial Kingdom | Secret | 12 | 90,000,000 | float | Orione |
+| 28 | Sandsnoot | Sunbaked Savanna | Mythical | 13 | 400,000,000 | hop | Sandsnoot |
+| 94 | Dunecub | Sunbaked Savanna | Mythical | 13 | 400,000,000 | hop | Dunecub |
+| 62 | Sandglass Fox | Sunbaked Savanna | Divine | 13 | 500,000,000 | tilt | SandglassFox |
+| 64 | Ochre King | Sunbaked Savanna | Divine | 13 | 648,000,000 | hop | OchreJack |
+| 63 | Sunback | Sunbaked Savanna | Celestial | 13 | 880,000,000 | stomp | Sunback |
+| 95 | Sunmane | Sunbaked Savanna | Celestial | 13 | 880,000,000 | hop | Sunmane |
+| 65 | Acacia Quill | Sunbaked Savanna | Secret | 13 | 1,200,000,000 | grump | AcaciaQuill |
+| 29 | Duskstinger | Sunbaked Savanna | Exotic | 13 | 1,800,000,000 | stomp | Scarabold |
+| 30 | Puffrost | Frostpine Hollow | Divine | 14 | 7,000,000,000 | flap | Puffrost |
+| 96 | Snowkit | Frostpine Hollow | Divine | 14 | 7,000,000,000 | hop | Snowkit |
+| 66 | Rimehound | Frostpine Hollow | Celestial | 14 | 8,750,000,000 | tilt | Rimehound |
+| 68 | Glacier Penguin | Frostpine Hollow | Celestial | 14 | 11,340,000,000 | wobble | GlacierPenguin |
+| 67 | Frosttusk | Frostpine Hollow | Secret | 14 | 15,400,000,000 | grump | Bergkin |
+| 97 | Glacibear | Frostpine Hollow | Secret | 14 | 15,400,000,000 | hop | Glacibear |
+| 69 | Frostling | Frostpine Hollow | Exotic | 14 | 21,000,000,000 | grump | FrostRing |
+| 31 | Yetiny | Frostpine Hollow | Singularity | 14 | 31,500,000,000 | grump | Yetiny |
+| 32 | Aureon | Marble Sanctum | Divine | 15 | 110,000,000,000 | float | Gildfin |
+| 98 | Laurelpup | Marble Sanctum | Divine | 15 | 110,000,000,000 | hop | Laurelpup |
+| 70 | Atrium Colt | Marble Sanctum | Celestial | 15 | 137,500,000,000 | hop | AtriumColt |
+| 71 | Laurelfawn | Marble Sanctum | Celestial | 15 | 178,200,000,000 | tilt | Laurelfawn |
+| 72 | Alabaster Ox | Marble Sanctum | Secret | 15 | 242,000,000,000 | stomp | AlabasterOx |
+| 99 | Marblehorn | Marble Sanctum | Secret | 15 | 242,000,000,000 | hop | Marblehorn |
+| 73 | Atrium Warden | Marble Sanctum | Exotic | 15 | 330,000,000,000 | clock | AtriumWarden |
+| 33 | Lumane | Marble Sanctum | Singularity | 15 | 495,000,000,000 | stomp | Lumane |
+| 34 | Bytebit | Neon Circuit | Exotic | 16 | 1,800,000,000,000 | spring | Bytebit |
+| 100 | Glitchpup | Neon Circuit | Exotic | 16 | 1,800,000,000,000 | hop | Glitchpup |
+| 74 | Voltbreaker | Neon Circuit | Singularity | 16 | 2,250,000,000,000 | spring | PixelBoar |
+| 76 | Hexshell | Neon Circuit | Singularity | 16 | 2,916,000,000,000 | hop | HexHopper |
+| 75 | Pulse Relay | Neon Circuit | Sakura | 16 | 3,960,000,000,000 | clock | PulseRelay |
+| 101 | Pixelynx | Neon Circuit | Sakura | 16 | 3,960,000,000,000 | hop | Pixelynx |
+| 77 | Spline Drake | Neon Circuit | Ethereal | 16 | 5,400,000,000,000 | flutter | SplineDrake |
+| 35 | Voltail | Neon Circuit | Ethereal | 16 | 8,100,000,000,000 | tilt | Voltail |
+| 36 | Coinpurr | Gilded Vault | Ethereal | 17 | 26,000,000,000,000 | wobble | Coinpurr |
+| 102 | Coincub | Gilded Vault | Ethereal | 17 | 28,000,000,000,000 | hop | Coincub |
+| 78 | Topaz Prince | Gilded Vault | Ethereal | 17 | 33,000,000,000,000 | hop | TopazImp |
+| 80 | Gilt Antler | Gilded Vault | Absolute | 17 | 48,000,000,000,000 | tilt | GiltAntler |
+| 103 | Gemhorn | Gilded Vault | Absolute | 17 | 58,000,000,000,000 | hop | Gemhorn |
+| 81 | Obsidian Rex | Gilded Vault | Absolute | 17 | 80,000,000,000,000 | stomp | ObsidianHound |
+| 37 | Crownstripe | Gilded Vault | Prismatic | 17 | 110,000,000,000,000 | stomp | Jadetusk |
+| 79 | Mintcrest | Gilded Vault | Prismatic | 17 | 165,000,000,000,000 | wobble | Mintminder |
+| 140 | Lava Lizard | Volcanic Ascent | Ethereal | 17 | 350,000,000,000,000 | stomp | LavaLizard |
+| 141 | Lava Snake | Volcanic Ascent | Ethereal | 17 | 400,000,000,000,000 | tilt | LavaSnake |
+| 142 | Fire Monkey | Volcanic Ascent | Ethereal | 17 | 500,000,000,000,000 | hop | FireMonkey |
+| 143 | Lava Golem | Volcanic Ascent | Absolute | 17 | 820,000,000,000,000 | stomp | LavaGolem |
+| 144 | Lava Wolf | Volcanic Ascent | Absolute | 17 | 960,000,000,000,000 | stomp | LavaWolf |
+| 145 | Fire Horse | Volcanic Ascent | Absolute | 17 | 1,400,000,000,000,000 | stomp | FireHorse |
+| 146 | Phoenix | Volcanic Ascent | Prismatic | 17 | 2,000,000,000,000,000 | flap | Phoenix |
+| 147 | Fire Dragon | Volcanic Ascent | Prismatic | 17 | 3,000,000,000,000,000 | flap | FireDragon |
 
 ### Selected models (biomes 7–11)
 
@@ -259,33 +267,34 @@ IDs 1–14 (Chickpea, Moss Bunny, Mini Rex, Fennec, Sand Wyrm, Sun Lion, Ice Puf
 
 Each biome lists its deposits as `{id, title, rarity, rank, mineral, species, [hpPercent]}`. Balance supplies species percentages at ×1 luck. These weights are for tuning only. The game hides drop odds. Deposit HP is the rank HP × the biome's `hpPercent` × the optional per-deposit `hpPercent`.
 
-| ID | Deposit | Biome | Rarity | Rank | HP | Mineral | Base weights at ×1 |
+| ID | Deposit | Biome | Rarity | Rank | Normal HP | Mineral | Base weights at ×1 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Ancient Jungle | Jungle | Common | 1 | 25 | Small Iron | Dewdrop 31%, Fluffkit 68%, Canopy Mask 0.4%, Pinecrest 0.3%, Mossbun 0.2%, Sunscale 0.099%, Emberjaw 0.0002%, Vineclaw 0.0008% |
 | 2 | Fernheart | Jungle | Uncommon | 2 | 154 | Large Copper | Dewdrop 11%, Emberjaw 0.07%, Canopy Mask 52%, Pinecrest 10%, Fluffkit 1%, Mossbun 6%, Sunscale 19.65%, Vineclaw 0.28% |
-| 3 | Raptor (archived) | Jungle | Rare | 3 | 180 | Large Gold | Emberjaw 0.15%, Dewdrop 5%, Sunscale 35%, Vineclaw 0.6%, Canopy Mask 59.25% |
-| 4 | Oasis | Oasis | Rare | 4 | 1,250 | Large Copper | Pompom 39.7%, Sporechick 22%, Capcub 6%, Jellyblink 23%, Sugarwing 5%, Bramblefang 4.264%, Gigglehorn 0.032%, Grumble 0.004% |
-| 5 | Giggle Geode (archived) | Oasis | Rare | 5 | 1K | Large Gold | Pompom 37%, Grumble 0.005%, Jellyblink 37%, Sugarwing 22.995%, Bramblefang 3% |
-| 6 | Scarab | Oasis | Rare | 6 | 1,250 | LargeDiamond | Pompom 44.7%, Sporechick 17%, Jellyblink 28%, Sugarwing 6%, Bramblefang 4.264%, Gigglehorn 0.032%, Grumble 0.004% |
-| 7 | Velvet | Plush | Rare | 7 | 6K | LargeDiamond | Pillowbun 41.25%, Snowplush 30%, Buttonbeak 15%, Stitchpaw 13.75% |
-| 8 | Button Bloom | Plush | Epic | 8 | 14K | Large Copper | Buttonberry 1%, Pillowbun 46.25%, Patchstripe 24%, Starstitch 7%, Buttonbeak 13.75%, Yarnbear 8% |
-| 9 | Witchglass | Cursed | Epic | 9 | 50K | LargeDiamond | Moonpurr 29%, Void Drake 0.4%, Wickwing 26%, Veiltail 22%, Void Warden 4%, Brine Hex 1.6%, Hexkit 9%, Gloomhorn 8% |
-| 10 | Clockwork | Factory | Legendary | 10 | 300K | Large Copper | Ticktock 28%, Servo 0.25%, Visorclaw 16%, Rivet Rex 12%, Kilnheart 3%, Pressmaster 0.75%, Cogpup 34%, Pistonhog 6% |
-| 26 | Monster Vat | Factory | Legendary | 10 | 300K | Large Copper | Ticktock 28%, Servo 0.25%, Visorclaw 16%, Rivet Rex 12%, Kilnheart 3%, Pressmaster 0.75%, Cogpup 34%, Pistonhog 6% |
-| 11 | Nebula | Celestial | Legendary | 11 | 1.5M | Large Gold | Wishwing 37.5%, Sundial Fawn 32%, Cloud Lark 18%, Cometpup 12.5% |
-| 12 | Star Crown | Celestial | Mythical | 12 | 12M | LargeDiamond | Orione 0.6%, Wishwing 82%, Nimbus Runner 10.8%, Twinfin 3%, Halolynx 3.6% |
-| 14 | Dune Bloom | Savanna | Legendary | 13 | 60M | Large Copper | Sandsnoot 37.5%, Duskstinger 0.01%, Sandglass Fox 32%, Ochre King 17.99%, Dunecub 12.5% |
-| 15 | Sun Relic | Savanna | Mythical | 13 | 90M | Large Gold | Duskstinger 0.6%, Sandsnoot 82%, Sunback 10.8%, Acacia Quill 3%, Sunmane 3.6% |
-| 16 | Rimeshard | Frost | Legendary | 14 | 300M | LargeDiamond | Puffrost 37.5%, Yetiny 0.01%, Rimehound 32%, Glacier Penguin 17.99%, Snowkit 12.5% |
-| 17 | Glacier Heart | Frost | Mythical | 14 | 450M | LargeDiamond | Yetiny 0.6%, Puffrost 82%, Frosttusk 10.8%, Frostling 3%, Glacibear 3.6% |
-| 18 | Pearl Font | Marble | Legendary | 15 | 1.5B | Large Gold | Aureon 37.5%, Lumane 0.01%, Atrium Colt 32%, Laurelfawn 17.99%, Laurelpup 12.5% |
-| 19 | Regal Halo | Marble | Mythical | 15 | 2.25B | LargeDiamond | Lumane 0.6%, Aureon 82%, Alabaster Ox 10.8%, Atrium Warden 3%, Marblehorn 3.6% |
-| 20 | Circuit | Neon | Legendary | 16 | 7.5B | LargeDiamond | Bytebit 37.5%, Voltail 0.05%, Voltbreaker 32%, Hexshell 17.95%, Glitchpup 12.5% |
-| 21 | Overclock | Neon | Mythical | 16 | 11.25B | Large Copper | Voltail 1%, Bytebit 76%, Pulse Relay 7.5%, Spline Drake 3%, Pixelynx 2.5%, Hexshell 10% |
-| 22 | Coin Hoard | Vault | Legendary | 17 | 37.5B | Large Gold | Coinpurr 48.75%, Crownstripe 0.5%, Topaz Prince 34.45%, Mintcrest 0.05%, Coincub 16.25% |
-| 23 | Jade Idol | Vault | Mythical | 17 | 56.25B | Large Gold | Crownstripe 2%, Coinpurr 78.8%, Gilt Antler 9.75%, Obsidian Rex 6%, Gemhorn 3.25%, Mintcrest 0.2% |
+| 3 | Raptor (archived) | Jungle | Rare | 3 | 162 | Large Gold | Emberjaw 0.15%, Dewdrop 5%, Sunscale 35%, Vineclaw 0.6%, Canopy Mask 59.25% |
+| 4 | Oasis | Oasis | Rare | 4 | 1.25K | Large Copper | Pompom 39.7%, Sporechick 22%, Capcub 6%, Jellyblink 23%, Sugarwing 5%, Bramblefang 4.264%, Gigglehorn 0.032%, Grumble 0.004% |
+| 5 | Giggle Geode (archived) | Oasis | Rare | 5 | 900 | Large Gold | Pompom 37%, Grumble 0.005%, Jellyblink 37%, Sugarwing 22.995%, Bramblefang 3% |
+| 6 | Scarab | Oasis | Rare | 6 | 1.25K | LargeDiamond | Pompom 44.7%, Sporechick 17%, Jellyblink 28%, Sugarwing 6%, Bramblefang 4.264%, Gigglehorn 0.032%, Grumble 0.004% |
+| 7 | Velvet | Plush | Rare | 7 | 21.6K | LargeDiamond | Pillowbun 41.25%, Snowplush 30%, Buttonbeak 15%, Stitchpaw 13.75% |
+| 8 | Button Bloom | Plush | Epic | 8 | 97.2K | Large Copper | Buttonberry 1%, Pillowbun 46.25%, Patchstripe 24%, Starstitch 7%, Buttonbeak 13.75%, Yarnbear 8% |
+| 9 | Witchglass | Cursed | Epic | 9 | 1.26M | LargeDiamond | Moonpurr 29%, Void Drake 0.4%, Wickwing 26%, Veiltail 22%, Void Warden 4%, Brine Hex 1.6%, Hexkit 9%, Gloomhorn 8% |
+| 10 | Clockwork | Factory | Legendary | 10 | 14.4M | Large Copper | Ticktock 28%, Servo 0.25%, Visorclaw 16%, Rivet Rex 12%, Kilnheart 3%, Pressmaster 0.75%, Cogpup 34%, Pistonhog 6% |
+| 26 | Monster Vat | Factory | Legendary | 10 | 14.4M | Large Copper | Ticktock 28%, Servo 0.25%, Visorclaw 16%, Rivet Rex 12%, Kilnheart 3%, Pressmaster 0.75%, Cogpup 34%, Pistonhog 6% |
+| 11 | Nebula | Celestial | Legendary | 11 | 162M | Large Gold | Wishwing 37.5%, Sundial Fawn 32%, Cloud Lark 18%, Cometpup 12.5% |
+| 12 | Star Crown | Celestial | Mythical | 11 | 243M | LargeDiamond | Orione 0.6%, Wishwing 82%, Nimbus Runner 10.8%, Twinfin 3%, Halolynx 3.6% |
+| 14 | Dune Bloom | Savanna | Legendary | 12 | 1.8B | Large Copper | Sandsnoot 37.5%, Duskstinger 0.01%, Sandglass Fox 32%, Ochre King 17.99%, Dunecub 12.5% |
+| 15 | Sun Relic | Savanna | Mythical | 12 | 2.7B | Large Gold | Duskstinger 0.6%, Sandsnoot 82%, Sunback 10.8%, Acacia Quill 3%, Sunmane 3.6% |
+| 16 | Rimeshard | Frost | Legendary | 13 | 19.8B | LargeDiamond | Puffrost 37.5%, Yetiny 0.01%, Rimehound 32%, Glacier Penguin 17.99%, Snowkit 12.5% |
+| 17 | Glacier Heart | Frost | Mythical | 13 | 29.7B | LargeDiamond | Yetiny 0.6%, Puffrost 82%, Frosttusk 10.8%, Frostling 3%, Glacibear 3.6% |
+| 18 | Pearl Font | Marble | Legendary | 14 | 216B | Large Gold | Aureon 37.5%, Lumane 0.01%, Atrium Colt 32%, Laurelfawn 17.99%, Laurelpup 12.5% |
+| 19 | Regal Halo | Marble | Mythical | 14 | 324B | LargeDiamond | Lumane 0.6%, Aureon 82%, Alabaster Ox 10.8%, Atrium Warden 3%, Marblehorn 3.6% |
+| 20 | Circuit | Neon | Legendary | 15 | 2.43T | LargeDiamond | Bytebit 37.5%, Voltail 0.05%, Voltbreaker 32%, Hexshell 17.95%, Glitchpup 12.5% |
+| 21 | Overclock | Neon | Mythical | 15 | 3.64T | Large Copper | Voltail 1%, Bytebit 76%, Pulse Relay 7.5%, Spline Drake 3%, Pixelynx 2.5%, Hexshell 10% |
+| 22 | Coin Hoard | Vault | Legendary | 16 | 27T | Large Gold | Coinpurr 48.75%, Crownstripe 0.5%, Topaz Prince 34.45%, Mintcrest 0.05%, Coincub 16.25% |
+| 23 | Jade Idol | Vault | Mythical | 16 | 40.5T | Large Gold | Crownstripe 2%, Coinpurr 78.8%, Gilt Antler 9.75%, Obsidian Rex 6%, Gemhorn 3.25%, Mintcrest 0.2% |
+| 25 | Caldera | Volcano | Mythical | 17 | 351T | LargeDiamond | Lava Lizard 30%, Lava Snake 30%, Fire Monkey 29.1%, Lava Golem 4%, Lava Wolf 4%, Fire Horse 1.5%, Phoenix 1.25%, Fire Dragon 0.15% |
 
-Deposit IDs are persistent and independent of drill ranks. Mythical deposits in biomes 7–11 use 150% HP. Seasonal ID 13 and retired Vault Jackpot ID 24 remain reserved. No permanent jackpot spawns. Monster Vat (26) copies the pool, odds and HP of Clockwork.
+Deposit IDs are persistent and independent of drill ranks. Mythical deposits in biomes 6–11 use 150% HP before size. Caldera has 351T normal HP and 780T Large HP. Anomalies cap at 780T. Seasonal ID 13 and retired Vault Jackpot ID 24 remain reserved. No permanent jackpot spawns. Monster Vat (26) copies the pool, odds and HP of Clockwork.
 
 The rarity column above is the internal deposit tier used by effects. The label over an egg uses `C.eggTier`: the best animal rarity that a base roll reaches at least 1% of the time, counting all higher tiers. It ranges from Common in Primal Jungle to Prismatic at Jade Idol and Caldera. Rarer jackpots are not promised.
 
@@ -385,7 +394,7 @@ Crossing Z = 0 with a creature secures it. The server records its species (`Foun
 | Equip Best | Fills capacity with the highest earners without selling anything |
 | Sale | Three seconds of the animal's mutated income. Resident sales and single sales need confirmation |
 | Bulk sale | Skips locked, selected, Epic or higher, mutated, Big or larger and event-tagged animals. Cogpup (ID 90) retains its former Epic sale protection |
-| Income | Sum of resident rates × (1 + 0.35 per Harvest), paid every whole second |
+| Income | Sum of resident rates × active event income multiplier, paid every whole second |
 | Resident life | Server-planned walks between saved home anchors, social pauses, greetings and petting reactions |
 
 Animal rate = species income × mutation multiplier × size income percent.
@@ -396,11 +405,11 @@ Animal rate = species income × mutation multiplier × size income percent.
 | --- | --- | --- |
 | 1 | 3 | free |
 | 2 | 4 | $250 |
-| 3 | 5 | $30K |
-| 4 | 6 | $1.5M |
-| 5 | 8 | $14M |
-| 6 | 10 | $75M |
-| 7 | 12 | $550M |
+| 3 | 5 | $85K |
+| 4 | 6 | $45M |
+| 5 | 8 | $32B |
+| 6 | 10 | $28T |
+| 7 | 12 | $18Qa |
 
 ---
 
@@ -412,7 +421,7 @@ The treadmill outside each ranch trains Speed while you stand on its belt. You a
 
 Base walk speed from Speed:
 
-For d = log10((Speed + 2)/2), walk = min(132, 18 + 4 × Speed/(Speed + 6) + 7.5 × min(d, 7) + 3 × max(d − 7, 0) + 3 × Tailwind stacks).
+For t = min(1, log10((Speed + 2)/2) / 17), course speed is 18 + 4 × Speed/(Speed + 6) + 372t(0.36 + 0.64t). The field multiplies this by 220/168. Plaza speed is 18 + delta/(1 + delta/92), where delta is course speed minus 18.
 
 Slow Mode keeps your Speed but pins the walk speed to 18. Reaching each biome's recommended Speed fires a one-time milestone celebration (stored in `SpeedAwards`).
 
@@ -430,16 +439,30 @@ In the field the humanoid run track plays at `cadence × clamp(actualSpeed / wal
 
 ### Trails
 
-Trails boost training gain. They unlock in order and can be re-equipped for free.
+Trails boost training gain. Buy any affordable trail and re-equip owned trails for free. Shop rank 7 retains saved ID 6 (×1.5K). Red uses ID 7.
 
 | # | Trail | Bonus | Price |
 | --- | --- | --- | --- |
-| 1 | Breeze | ×2 | $100 |
-| 2 | Orchid | ×15 | $6.5K |
-| 3 | Comet | ×40 | $700K |
-| 4 | Magma | ×125 | $13M |
-| 5 | Aurora | ×300 | $120M |
-| 6 | Prism | ×1500 | $1.2B |
+| 1 | White Trail | ×2 | $100 |
+| 2 | Green Trail | ×15 | $32K |
+| 3 | Blue Trail | ×40 | $1.8M |
+| 4 | Purple Trail | ×125 | $72M |
+| 5 | Gold Trail | ×300 | $1.2B |
+| 6 | Red Trail | ×600 | $4B |
+| 7 | Rainbow Trail | ×1.5K | $32B |
+| 8 | Laser Trail | ×3K | $115B |
+| 9 | Secret Trail | ×6K | $880B |
+| 10 | Cosmic Trail | ×15K | $3T |
+| 11 | Wind Trail | ×30K | $18T |
+| 12 | Omega Trail | ×60K | $70T |
+| 13 | Venom Trail | ×120K | $480T |
+| 14 | Toxic Trail | ×250K | $1.8Qa |
+| 15 | Ice Trail | ×500K | $9Qa |
+| 16 | Flower Trail | ×1M | $38Qa |
+| 17 | Ice Glass Trail | ×2M | $220Qa |
+| 18 | Aurora Trail | ×4M | $920Qa |
+| 19 | Amber Trail | ×8M | $4Qi |
+| 20 | Meteor Trail | ×16M | $18Qi |
 
 ---
 
@@ -449,23 +472,23 @@ Drills can be bought in any order once affordable. Owned drills re-equip for fre
 
 | Lv | Drill | Rarity shown | Damage | Drill price | Treadmill price | Gain/s | Rank income/s | Rank HP |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Bumble | Common | 5 | 0 | 0 | 2 | 3 | 25 |
-| 2 | Surge | Common | 12 | 100 | 2.5K | 5 | 5 | 72 |
-| 3 | Vortex | Uncommon | 30 | 250 | 95K | 12 | 15 | 180 |
-| 4 | Solar | Uncommon | 75 | 850 | 550K | 60 | 70 | 375 |
-| 5 | Pulsar | Rare | 200 | 6.5K | 2M | 400 | 150 | 1K |
-| 6 | Fang | Rare | 500 | 24K | 15M | 1.25K | 240 | 2.5K |
-| 7 | Blizzard | Epic | 1.2K | 110K | 80M | 4K | 1.65K | 6K |
-| 8 | Nova | Epic | 2.8K | 700K | 180M | 10K | 3.6K | 14K |
-| 9 | Tempest | Legendary | 10K | 5.5M | 450M | 25K | 14K | 50K |
-| 10 | Meteor | Legendary | 50K | 50M | 900M | 50K | 65K | 300K |
-| 11 | Quasar | Mythical | 250K | 210M | 2.5B | 100K | 320K | 1.5M |
-| 12 | Eclipse | Mythical | 2M | 600M | 5.5B | 400K | 700K | 12M |
-| 13 | Mirage | Divine | 10M | 2B | 15B | 1.5M | 1.6M | 60M |
-| 14 | Rime | Celestial | 50M | 16.5B | 29B | 8M | 8M | 300M |
-| 15 | Halo | Secret | 250M | 85B | 60B | 36M | 40M | 1.5B |
-| 16 | Voltage | Exotic | 1.25B | 450B | 250B | 200M | 200M | 7.5B |
-| 17 | Midas | Singularity | 6.25B | 2.35T | 900B | 1.2B | 1B | 37.5B |
+| 1 | Bumble | Common | 5 | 0 | 25 | 2 | 3 | 25 |
+| 2 | Surge | Common | 12 | 75 | 2.5K | 5 | 5 | 72 |
+| 3 | Vortex | Uncommon | 30 | 250 | 450K | 18 | 15 | 180 |
+| 4 | Solar | Uncommon | 90 | 850 | 14M | 110 | 70 | 375 |
+| 5 | Pulsar | Rare | 275 | 6.5K | 580M | 600 | 150 | 1K |
+| 6 | Fang | Rare | 900 | 45K | 17B | 2.3K | 240 | 2.5K |
+| 7 | Blizzard | Epic | 3.6K | 185K | 460B | 10K | 2K | 24K |
+| 8 | Nova | Epic | 16K | 1.4M | 3T | 24K | 4K | 108K |
+| 9 | Tempest | Legendary | 190K | 5.5M | 10T | 50K | 44K | 1.4M |
+| 10 | Meteor | Legendary | 2M | 240M | 65T | 105K | 1M | 16M |
+| 11 | Quasar | Mythical | 21M | 8B | 220T | 210K | 20M | 180M |
+| 12 | Eclipse | Mythical | 230M | 260B | 1.3Qa | 400K | 400M | 2B |
+| 13 | Mirage | Divine | 2.4B | 7.5T | 4.5Qa | 750K | 7B | 22B |
+| 14 | Rime | Celestial | 25B | 180T | 28Qa | 1.4M | 110B | 240B |
+| 15 | Halo | Astral | 270B | 4Qa | 100Qa | 2.5M | 1.8T | 2.7T |
+| 16 | Voltage | Exotic | 2.8T | 90Qa | 450Qa | 4M | 26T | 30T |
+| 17 | Midas | Singularity | 26T | 1.8Qi | 1.6Qi | 7.5M | 350T | 390T |
 
 `C.drillTier` gives the displayed rarity: pairs of drills through Mythical, then one tier per drill from Mirage (Divine) to Midas (Singularity).
 
@@ -477,7 +500,7 @@ All currency, income, damage, HP and Speed values are nonnegative decimal string
 
 ### Rank progression and Index rewards
 
-Balance defines damage, HP, training, next drill price and current mill price by rank. Index claims use the stable key `<biomeId>_find<speciesId>`. A discovery pays once. Cash and Speed rise geometrically across local rarity ranks, with the percentage rounded to the nearest whole point. The highest rarity pays ×16 in Jungle, ×32 in Oasis, ×4 in Vault and ×2 elsewhere. Jungle starts at $100 and 10 Speed, Oasis at $1,500 and 50 Speed.
+Balance defines damage, HP, training, next drill price and current mill price by rank. Index claims use the stable key `<biomeId>_find<speciesId>`. A discovery pays once. Cash and Speed rise geometrically across local rarity ranks, with the percentage rounded to the nearest whole point. The highest rarity pays ×16 in Jungle, ×32 in Oasis, ×4 in Vault and Volcano and ×2 elsewhere. Jungle starts at $100 and 10 Speed, Oasis at $1,500 and 50 Speed.
 
 ### Pacing check
 
@@ -527,7 +550,7 @@ The luck event reuses regular species and their Index claims. Starfall remains i
 | Index | Biome discovery cards and one cash and Speed claim per species |
 | Ranch | Income including Harvest, wrapped residents, scrolling pack, sort and special filter, Equip Best, confirmed quick sell. The selected 3D card shows base earnings with mutation and size, lock, Equip/Unequip and confirmed Sell. Portrait screens put the card below the grid |
 | Drill shop | 17 horizontally scrolling cards with damage, price and a live affordability lock |
-| Trail shop | Six sequential trails |
+| Trail shop | 20 independently purchasable trails |
 | Upgrade signs | RanchBoard and MillBoard SurfaceGuis on each ranch |
 | World labels | Deposit name, rarity and HP bar. Loose pets show an hourglass with a cyan countdown that turns red for the last ten seconds, colored rarity and green income per second. Ranch residents use the same style without a timer. Drop odds stay hidden |
 | Feedback | Damage lanes, speed gain slide-in, milestones, discoveries, notifications, route ribbon toward objectives |
@@ -590,7 +613,7 @@ A single RemoteEvent, `ReplicatedStorage.ExpeditionSignal`, carries all traffic.
 
 **Server → client:** `Hit`, `Alert`, `Caught`, `Bounce`, `Secured`, `Milestone`, `Gain`, `Upgrade`, `Pet`, `Message`.
 
-**Player attributes** mirror state for the UI: `Speed`, `Effective`, `Slow`, `Power`, `Cash`, `Tier`, `Drill`, `Income`, `Pen`, `Selected`, `Mill`, `Ranch`, `Trail`, `Trails`, `Revision`, `Danger`, `Pursued`, `Training`, plus JSON attributes `DrillSet`, `Found`, `Variants`, `Owned`, `Bag`, `Claims`.
+**Player attributes** mirror state for the UI: `Speed`, `Effective`, `Slow`, `Power`, `Cash`, `Tier`, `Drill`, `Income`, `Pen`, `Selected`, `Mill`, `Ranch`, `Trail`, `Trails`, `Revision`, `Danger`, `Pursued`, `Training`, plus JSON attributes `DrillSet`, `TrailSet`, `Found`, `Variants`, `Owned`, `Bag`, `Claims`.
 
 ### Authority and anti-cheat
 
@@ -611,7 +634,7 @@ The server owns damage, rolls, collection flags, cash, training, purchases, inve
 | Tier | Equipped drill |
 | Drill, DrillSet | Highest owned drill and the set of owned drill levels |
 | Ranch, Mill | Ranch level and treadmill level |
-| Trails, Trail | Unlocked trail count and equipped trail |
+| Trails, Trail | Highest shop rank and equipped stable ID. TrailSet stores individual ownership by ID. The client receives the equipped rank |
 | VisitedTrailShop | Optional visit after the drill upgrade, on the plaza with enough cash. Owning a trail also satisfies the guide. |
 | Animals | Ranch residents |
 | Bag | Pack (up to 48) |
@@ -634,7 +657,7 @@ Rankings merge the top 20 per category (peak cash, Speed, playtime) every two mi
 
 ### Persistent identifiers
 
-Never renumber, reuse or delete species IDs, deposit IDs, biome IDs, event IDs, claim keys, or array positions in Drills, Trails, Runes, Sizes and Mutations. Retire content with `enabled=false` and keep its art resolvable.
+Never renumber, reuse or delete species IDs, deposit IDs, biome IDs, event IDs, claim keys, or saved IDs in Trails or array positions in Drills, Runes, Sizes and Mutations. Retire content with `enabled=false` and keep its art resolvable.
 
 ### Biome module
 

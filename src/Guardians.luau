@@ -257,7 +257,10 @@ return function(world,states,character,onCatch)
             local walk=s.speed/(s.inExpedition and C.RouteScale or 1)
             -- Measure the gap at the same instant, before either actor advances.
             local gap=g.previous and g.previous.Magnitude or dist
-            local band=1+math.clamp((gap-T.near)*T.pull,0,T.cap)
+            -- Keep roughly two server samples of separation at high speed.
+            -- Accelerating all the way to a fixed gap overshoots a fast runner.
+            local cushion=math.max(0,z.speed-55)*T.sampleWindow
+            local band=1+math.clamp((gap-T.near-cushion)*T.pull,0,T.cap)
             local top=z.speed*band
             if i~=1 or (s.chaseScale or 1)==1 then
                 top=math.max(top,C.chaseTop(i,walk))
@@ -269,7 +272,7 @@ return function(world,states,character,onCatch)
             local aim=goal+v*math.min(T.lead,dist/math.max(g.speed,1))
             local protected=s.deadline>now
             local away=g.pos-goal
-            local buffer=z.reach+T.shadow
+            local buffer=z.reach+T.shadow+cushion
             if protected and dist>.1 and dist<buffer+g.speed*dt then
                 aim=goal+away.Unit*buffer
             end

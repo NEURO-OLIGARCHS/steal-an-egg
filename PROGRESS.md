@@ -1,5 +1,11 @@
 # Progress
 
+## Economy and route speed
+
+Rebalanced 12 biomes, 17 drills and mills, seven ranch levels and Index rewards. Twenty independent trails (×2 to ×16M) use original icons from tools/TrailIcons.py. Preserved the six original ownership IDs. Pursuit now sweeps relative motion and scales its approach distance with speed. Late training warms guardian templates.
+
+BalanceCheck passed including migration and 16 seeded routes. Studio Play verified direct Meteor purchase with exact cash, no skipped ownership, rejection at zero balance, free re-equip, all 20 effects and 120T per treadmill tick across 200Qa. Measured 515.95 studs/s in the field matching F4 at 200. Caught at 200 Speed in Plush, escaped at 900 and twice at 40Qa in Volcano. Studio averaged 60.0 FPS on the belt and plaza, 58.4 FPS on the full sprint (p95 21.6 ms, peak 64.2 ms) and 59.7 FPS on the final Volcano return. Stable 60 throughout streaming remains open. Final logs clean, Play stopped, fixture removed, 23 mirrors verified, saved locally. Approval pending.
+
 ## Client streaming and rapid upgrades
 
 Combined camera offsets, paired sign mounting with removal, guarded streamed tutorial targets, and kept active pursuit rigs lit and outlined through obstacles. Added immediate shell previews, terrain-relative hatch effects, pet retries, bounded concurrent rig conversions and compact Volcano portraits. No economy or server movement changes.

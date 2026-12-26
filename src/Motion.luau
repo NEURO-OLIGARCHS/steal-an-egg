@@ -1473,7 +1473,7 @@ function F.alert(zone,caught)
 end
 -- Shared client art. Only the server's equipped rank selects a look.
 local motifs={"Glint","Glint","Glint","Star","StarSun","Glint","Star","Glint","MoonDusk","Star",
-    "Ring","FlameFire","FlameVoid","Ring","SnowIce","BlossomPink","GemAqua","Glint","StarSun","FlameFire"}
+    "Ring","FlameFire","FlameVoid","Ring","SnowIce","BlossomPink","FlakeIce","Glint","StarSun","FlameFire"}
 local spectra={
     [7]={"ff375f","ff9c22","ffef3d","37ff69","21daff","546aff","e033ff"},
     [8]={"ffffff","ff153c","550017","ff2033","ff9a94","dc0023"},
@@ -2070,7 +2070,9 @@ local function dressDifficulty(m,tag)
     Instance.new("UIScale",detail).Name="Beat"
     Instance.new("UIScale",shade).Name="Beat"
 end
+local distantTicks={}
 local function retireGuardian(m)
+    distantTicks[m]=nil
     pursuit[m]=nil
     Models.detach(m)
     m:SetAttribute("Rendering",nil)
@@ -2081,6 +2083,18 @@ W.Guardians.ChildRemoved:Connect(function(m)
     if danger then danger:Destroy() end
     local glow=m:FindFirstChild("ChaseGlow",true)
     if glow then glow:Destroy() end
+end)
+-- Fast runners cross a whole biome in a second. Prepare immutable rig
+-- templates during late-game training, one at a time, without spawning actors.
+task.spawn(function()
+    for i=4,#C.Zones do
+        repeat task.wait(1) until p:GetAttribute("Training") and not N.less(p:GetAttribute("Speed") or "0","100000000000000")
+        local m=W.Guardians:FindFirstChild(tostring(i))
+        local key=m and m:GetAttribute("Sculpture")
+        if key and R.Content.Rigs:FindFirstChild(key) and not Rig.ready(key) then
+            Rig.warm(key,nil,true)
+        end
+    end
 end)
 local function guardian(m)
     if m:FindFirstChild("Danger") then return end
@@ -2454,7 +2468,7 @@ local function updateEggs(now,travel)
     local cam=workspace.CurrentCamera.CFrame.Position
     -- Don't start a cold bake if the shell will leave range before it can
     -- finish. Already resident meshes and exact part previews remain visible.
-    local forecast=cam+travel*.5
+    local forecast=cam+travel*math.clamp(travel.Magnitude/360,.5,1.3)
     local near={}
     local created=false
     for m,deposit in deposits do
@@ -2947,6 +2961,13 @@ function F.step(dt)
             end)
         end
         if distant and not pursuit[m] and not m:GetAttribute("Rendering") then continue end
+        -- Throttle distant patrol poses only. Active chases remain per-frame.
+        local poseDt=dt
+        if distance>270 and state=="Patrol" then
+            poseDt+=(distantTicks[m] or 0)
+            if poseDt<.05 then distantTicks[m]=poseDt continue end
+        end
+        distantTicks[m]=nil
         local alert=math.max(0,(guards[tonumber(m.Name)] or 0)-now)
         local moving=state=="Patrol" or state=="Chase" or state=="Return" or state=="Recovery"
         local tag=m:FindFirstChild("Marker") and m.Marker:FindFirstChild("Info")
@@ -2968,7 +2989,7 @@ function F.step(dt)
         if m:GetAttribute("Sculpture")=="Twinforge" then
             if m:FindFirstChild("Sculpt") then
                 m:PivotTo(cf)
-                Twinforge.update(m,cf,state,dt,now,stride,not F.reduced and distance<125 and firePrint or nil)
+                Twinforge.update(m,cf,state,poseDt,now,stride,not F.reduced and distance<125 and firePrint or nil)
             end
             continue
         end
@@ -2978,7 +2999,7 @@ function F.step(dt)
             local tusk=look and Rig.state(m)
             if tusk and look==TRACKS.Pyrotusk then cf=volcanicPose(cf,tusk) end
             -- Guardians are silent by design, so the returned step, roar and impact events carry no audio.
-            local ok,err=pcall(Rig.update,m,dt,state,cf,F.reduced)
+            local ok,err=pcall(Rig.update,m,poseDt,state,cf,F.reduced)
             if not ok then
                 if not m:GetAttribute("RigError") then warn("Guardian rig update failed",err) end
                 m:SetAttribute("RigError",tostring(err))

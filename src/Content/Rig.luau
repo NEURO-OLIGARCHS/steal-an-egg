@@ -117,12 +117,13 @@ local function expire(key,entry)
 end
 
 -- Yields while baking. Returns true when the rig can be built.
-function Rig.warm(key,owner)
+function Rig.warm(key,owner,prefetch)
     local entry=cache[key]
     if entry then
         while entry.loading do task.wait() end
         return entry.ready
     end
+    if prefetch and busy then return false end
     entry={loading=true,ready=false,parts={},users=0}
     cache[key]=entry
     while busy do task.wait() end
@@ -132,7 +133,7 @@ function Rig.warm(key,owner)
         return false
     end
     busy=true
-    entry.guardian=owner~=nil
+    entry.guardian=owner~=nil or prefetch
     local active,failure=0,nil
     -- Overlap the asynchronous engine conversions, with a bounded number of live meshes.
     local function bake(group,item)
