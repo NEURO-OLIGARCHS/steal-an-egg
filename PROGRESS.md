@@ -1,5 +1,19 @@
 # Progress
 
+## Bonus Index rewards
+
+Added 36 one-time discoveries after the 96 existing entries. Event prizes use the first rescue biome. Jackpot Pets remain a separate future collection. Verified the full catalog, identical ordinary and Secret rates before and after, three bonus classes, duplicate rescues, locked and repeated claims, the existing Index button and badge from three to zero in Studio. Play stopped and mirrors checked. Approval pending.
+
+Removed the placement disc. Manual homes can overlap anywhere within ranch bounds. The expansion marker requires a full pen, a selected extra animal nearby and enough cash. Studio verified three identical corner placements, rejection outside the lawn and the $249/$250 client threshold. Play stopped and local place saved.
+
+Collect cash stays visible with its progress bar while saving, including during toasts. A Studio clock test verified visibility after 60 seconds and normal fading on the next step.
+
+## Tutorial recovery and shop guidance
+
+The guide keeps completed steps, retargets available starter-zone eggs, and fades each lesson caption after 2.85 seconds over 0.45 seconds. The stationary marker clears the title, HP and HUD. The store follows the highest affordable upgrade as income changes. Trail Shop keeps its optional purchase pointer during the completing visit. Selecting another animal no longer repeats delivery. A full ranch points to its own upgrade sign.
+
+Verified fresh Studio runs on desktop and iPhone 17 Pro emulation using simulated inputs, scripted movement and server-validated actions. Covered all steps, early trail and drill purchases before training, a live $75 to $250 recommendation change, completion without buying a trail, reselecting a pet, a full pen and its expansion. Used Studio spawns for extra residents. A two-client Studio test confirmed retargeting, pickup reservation and retaining the rescue step after a drop. Checked 40 stationary arrow frames and sampled the caption fade. Removed test scripts, stopped Play, restored the simulator, matched four source mirrors and saved locally. Physical phone testing and developer approval pending.
+
 ## Adaptive controls and first-session guide
 
 Added safe-area HUD spacing, touch hold beside Jump, menu touch-control suppression, gamepad prompts and space for two future rewards shortcuts. Removed the Bounce button and server action. The existing Crack step now reads “Drill it!”. Based on keyframes from the supplied 09.46 clip, the route uses moving #963CFF arrows with white rims, a pulsing destination and a downward marker. Step IDs and completion rules are unchanged.

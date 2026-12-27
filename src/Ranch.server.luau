@@ -285,6 +285,19 @@ local function join(p)
     states[p]=state
     pen.Owner.Sign.Title.Text=p.DisplayName.."'s Ranch"
     local d=profile.data
+    -- Older profiles may still have the original event pet in the pen or pack.
+    if not d.EventOrigins then
+        d.EventOrigins={}
+        for _,list in {d.Animals,d.Bag} do
+            for _,a in list do
+                local key=tostring(a[1])
+                if a[1]>=104 and a[1]<=115 and a[9] and d.Found[key] then
+                    d.EventOrigins[key]=d.EventOrigins[key] or a[9]
+                end
+            end
+        end
+    end
+    p:SetAttribute("EventOrigins",Http:JSONEncode(d.EventOrigins))
     -- Profiles from before the winter update get their exhibit from what they still own.
     if not d.Best then for _,list in {d.Animals,d.Bag} do for _,a in list do consider(state,a) end end end
     if d.Title>0 and not Achievements.check(d.Title,d.Feats,d) then d.Title=0 end
@@ -515,6 +528,10 @@ function secure(p,s)
     table.insert(d.Bag,a)
     local isNew=not d.Found[tostring(a[1])]
     if isNew then
+        if a[1]>=104 and a[1]<=115 then
+            d.EventOrigins[tostring(a[1])]=a[9] or 1
+            p:SetAttribute("EventOrigins",Http:JSONEncode(d.EventOrigins))
+        end
         d.DiscoveryOrder=d.DiscoveryOrder or {}
         d.DiscoveryOrder[tostring(a[1])]=d.Rescues+1
     end
@@ -644,12 +661,7 @@ local function addSpeed(p,d,amount)
 end
 local function claim(p,s,id)
     local d=s.profile.data
-    local reward=C.Rewards[id]
-    if id==0 then
-        local first,index=C.discovery(d.FirstResident,d.FirstResident)
-        if index~=0 then return end
-        reward=first
-    end
+    local reward=C.rewardFor(id,d.EventOrigins)
     if not reward or d.Claims[reward.key] then return end
     if not C.eligible(reward,d.Found) then return end
     d.Claims[reward.key]=true
@@ -842,7 +854,6 @@ local function capture(p,s,i,z,now,from)
     local spot=footing(root.Position)
     local model=spawnAnimal(s.carry,spot,i,p,nil,C.Chase.catchLock,{regrab=true,private=s.carryInfo and s.carryInfo.private})
     clearCarry(p,s)
-    local d=s.profile.data
 
     s.knockUntil=now+C.Fling.flight
     root:SetAttribute("KnockUntil",s.knockUntil)

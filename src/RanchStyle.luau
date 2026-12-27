@@ -38,7 +38,10 @@ function Style.find(list,a,skip)
 end
 function Style.position(pen,list,i)
     local a=list[i]
-    local x,z=Style.find(list,a,i)
+    local x,z=a[6],a[7]
+    if not (type(x)=="number" and type(z)=="number" and math.abs(x)<=C.RanchBounds.X and math.abs(z)<=C.RanchBounds.Y) then
+        x,z=Style.find(list,a,i)
+    end
     if not x then
         -- A crowded saved layout must never stop the ranch from loading. Overlap instead.
         x=math.clamp(a[6] or 0,-C.RanchBounds.X+4.5,C.RanchBounds.X-4.5)
@@ -47,37 +50,21 @@ function Style.position(pen,list,i)
     a[6],a[7]=x,z
     return pen.Lawn.Position+V(x,.29,z)
 end
-local function snap(list,x,z,a)
-    if Style.fits(list,x,z,nil,a) then return x,z,true end
-    for dist=1,3 do
-        for i=0,11 do
-            local angle=i*math.pi/6
-            local u,v=x+math.round(2*dist*math.cos(angle))/2,z+math.round(2*dist*math.sin(angle))/2
-            if Style.fits(list,u,v,nil,a) then return u,v,true end
-        end
-    end
-    return x,z,false
-end
-local function limit(n,b,r) return math.clamp(math.round(n*2)/2,-math.floor((b-r)*2)/2,math.floor((b-r)*2)/2) end
+-- Manual placement keeps the chosen home even when residents overlap.
 function Style.aim(pen,root,list,a)
     local d=root.Position-pen.Lawn.Position
-    local offset=root.CFrame.LookVector*4.5
-    local r=Style.spacing(a)
-    local x,z=limit(d.X+offset.X,C.RanchBounds.X,r),limit(d.Z+offset.Z,C.RanchBounds.Y,r)
-    if math.abs(d.X)>32.5 or math.abs(d.Z)>26.5 or math.abs(d.Y)>11 then return x,z,false end
-    return snap(list,x,z,a)
+    local aim=d+root.CFrame.LookVector*4.5
+    local b=C.RanchBounds
+    return math.clamp(aim.X,-b.X,b.X),math.clamp(aim.Z,-b.Y,b.Y),
+        math.abs(d.X)<=32.5 and math.abs(d.Z)<=26.5 and math.abs(d.Y)<=11
 end
--- Cursor placement: x and z are lawn offsets chosen by mouse or touch.
--- The player must stand near their own ranch; the spot must lie on the lawn.
 Style.CursorReach=58
 function Style.point(pen,root,list,a,px,pz)
-    if type(px)~="number" or type(pz)~="number" or px~=px or pz~=pz then return 0,0,false end
-    local r=Style.spacing(a)
-    local inside=math.abs(px)<=C.RanchBounds.X+2 and math.abs(pz)<=C.RanchBounds.Y+2
-    local x,z=limit(px,C.RanchBounds.X,r),limit(pz,C.RanchBounds.Y,r)
+    local b=C.RanchBounds
+    if type(px)~="number" or type(pz)~="number" or not (math.abs(px)<=b.X+2 and math.abs(pz)<=b.Y+2) then return 0,0,false end
     local d=root.Position-pen.Lawn.Position
-    if not inside or (d*Vector3.new(1,0,1)).Magnitude>Style.CursorReach or math.abs(d.Y)>14 then return x,z,false end
-    return snap(list,x,z,a)
+    return math.clamp(px,-b.X,b.X),math.clamp(pz,-b.Y,b.Y),
+        (d*V(1,0,1)).Magnitude<=Style.CursorReach and math.abs(d.Y)<=14
 end
 function Style.sample(m,now)
     local dest=m:GetAttribute("To")

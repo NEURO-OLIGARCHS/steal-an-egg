@@ -819,14 +819,14 @@ local function labelWidth(gui)
 end
 -- Egg captions sit above the art. Close to a tall egg they slide down, still in
 -- front of it, instead of leaving the screen or meeting the biome header.
-local function placeEggLabel(camera,gui,focal,headerWidth,headerBottom)
+local function placeEggLabel(camera,gui,focal,headerWidth,headerBottom,arrowSpace)
     local lift=gui:GetAttribute("Lift")
     if not lift or not gui.Parent then return end
     local base=gui.Parent.Position
     local point=camera:WorldToViewportPoint(base+V(0,lift,0))
     local drop=0
     local push=math.clamp(point.Z-5,0,gui:GetAttribute("Reach"))
-    if point.Z>0 and (point.Z<60 or headerWidth==math.huge) then
+    if point.Z>0 and (point.Z<60 or arrowSpace) then
         -- The caption is drawn closer to the camera, so it covers more pixels.
         local depth=math.max(1,point.Z-push)
         local mid=camera.ViewportSize*.5
@@ -835,7 +835,8 @@ local function placeEggLabel(camera,gui,focal,headerWidth,headerBottom)
         local h=gui.Size.Y.Offset+gui.Size.Y.Scale*focal/depth
         local limit=6
         if headerWidth and math.abs(x)<headerWidth+math.max(labelWidth(gui)*.5,h) then limit=headerBottom+6 end
-        local over=limit-(y-(gui:FindFirstChild("Luck") and .76 or .47)*h)
+        if arrowSpace then limit=math.max(limit,game:GetService("GuiService"):GetGuiInset().Y+6)+arrowSpace end
+        local over=limit-(y-(gui:FindFirstChild("Luck") and .76 or .485)*h)
         if over>0 then
             local dy=over*depth/math.max(1,focal*camera.CFrame.UpVector.Y-(limit-mid.Y)*camera.CFrame.LookVector.Y)
             drop=math.min(dy,lift+base.Y-gui.Parent.Parent:GetPivot().Position.Y-2.5)
@@ -863,13 +864,13 @@ local function layoutLabels()
         end
     end
     local focus=U.goal and U.goal.deposit
+    if focus==U.mining then focus=nil end
     if focus and focus.Parent and not U.menu then
         local marker=focus:FindFirstChild("Marker")
         local info=marker and marker:FindFirstChild("Info")
         if info then
             local extra=math.clamp(camera.ViewportSize.Y*.054,22,44)+10
-            local safe=game:GetService("GuiService"):GetGuiInset()
-            placeEggLabel(camera,info,focal,math.huge,math.max(headerBottom or 0,safe.Y)+extra)
+            placeEggLabel(camera,info,focal,headerWidth,headerBottom,extra)
         end
     end
     local target=typeof(subject)=="Instance" and subject.Parent==W.Fossils and subject:FindFirstChild("Marker")
@@ -888,6 +889,11 @@ local function layoutLabels()
             reserve(U.gui.HUD:FindFirstChild(name))
         end
         reserve(U.drill)
+        -- Reuse the HUD and guardian bounds for the world marker. Snapshot
+        -- before reserving the arrow so it never collides with itself.
+        local guide=U.goal and U.goal.pos and p.PlayerGui:FindFirstChild("Guide")
+        U.guideObstacles=guide and table.clone(taken) or nil
+        if guide then reserve(guide:FindFirstChild("GuideArrow")) end
     end
     local visible={}
     for gui in tags do
@@ -1114,16 +1120,6 @@ local function showHP(model,visible)
     if info and info:FindFirstChild("Bar") then info.Bar.Visible=visible end
 end
 
-local preview=Instance.new("Part")
-preview.Name="PlacementGuide"
-preview.Anchored=true
-preview.CanCollide=false
-preview.CanTouch=false
-preview.CanQuery=false
-preview.Shape=Enum.PartType.Cylinder
-preview.Material=Enum.Material.Neon
-preview.Size=V(.07,7,7)
-preview.Parent=workspace
 -- Leave locomotion poses to Animate. Retime only its active run cycle from
 -- the trained walk speed and never retime action tracks.
 local gait,windRoot
@@ -1213,7 +1209,8 @@ Input.TouchTapInWorld:Connect(function(position,processed)
     tapSpot=lawnSpot(pen,position.X,position.Y,false)
 end)
 local function frame(dt)
-    preview.Transparency=1
+    local tap=tapSpot
+    tapSpot=nil
     placeSpot=nil
     air.Enabled=not U.reduced
     motes.CFrame=workspace.CurrentCamera.CFrame*CFrame.new(0,3,-23)
@@ -1265,7 +1262,7 @@ local function frame(dt)
     subject=nil
     local stage=attr("Tutorial") or 99
     local guided=stage<=#C.Tutorial.steps
-    local hint="Cross the red line • Find an egg!"
+    local hint=guided and "" or "Cross the red line • Find an egg!"
     U.hint.TextColor3=hex("ffffff")
     if carry then
         if attr("Danger") then
@@ -1288,7 +1285,7 @@ local function frame(dt)
                         local m=Input:GetMouseLocation()
                         spot=lawnSpot(pen,m.X,m.Y,true)
                     elseif mode==Enum.PreferredInput.Touch then
-                        spot=tapSpot
+                        spot=tap
                     end
                     local x,z,valid
                     if spot then
@@ -1297,20 +1294,14 @@ local function frame(dt)
                         x,z,valid=style.aim(pen,root,list,animal)
                     end
                     placeSpot=spot and Vector2.new(x,z) or nil
-                    local diameter=style.radius(animal)*2
-                    preview.Size=V(.07,diameter,diameter)
                     local full=#list>=C.RanchSlots[attr("Ranch")]
                     valid=valid and not full
-                    preview.CFrame=CFrame.new(pen.Lawn.Position+V(x,.34,z))*CFrame.Angles(0,0,math.pi/2)
-                    preview.Transparency=.52
-                    preview.Color=hex(valid and "58ff88" or "ff515a")
                     local pointer=mode==Enum.PreferredInput.KeyboardAndMouse and "Click" or mode==Enum.PreferredInput.Touch and "Tap" or nil
-                    hint=full and "Ranch full • Upgrade at the sign or swap" or valid and (pointer and pointer.." to place here" or "Face an open spot to place")
+                    hint=full and "" or valid and (pointer and pointer.." to place here" or "Face an open spot to place")
                         or (pointer and pointer.." an open spot on your lawn" or "Choose a clear spot inside your ranch")
                     if valid then
                         active="Place" subject=attr("Selected")
-                        if spot and spot==tapSpot then
-                            tapSpot=nil
+                        if spot and spot==tap then
                             interact()
                         end
                     end
@@ -1339,7 +1330,7 @@ local function frame(dt)
         if attr("Income")~="0" then
             hint=""
         else
-            guide(root,V(1,2,-10))
+            if not guided then guide(root,V(1,2,-10)) end
         end
     end
     -- First-session guide: Tutorial finds the live goal of the step, this draws its caption and the way there.
@@ -1365,7 +1356,8 @@ local function frame(dt)
             subject=tonumber(pet.Name:match("_(%d+)$"))
         end
     end
-    U.showHint(hint,captionKey or hint,U.menu~=nil or os.clock()<revealing or U.toast.Text~="")
+    U.showHint(hint,captionKey or hint,U.menu~=nil or os.clock()<revealing
+        or (U.toast.Text~="" and captionKey~="lessonEarn"))
     local touch=not U.console and Input.PreferredInput==Enum.PreferredInput.Touch
     local pickTarget=active=="Pick" and subject or nearPet
     showPickup(not touch and not U.menu and not carry and pickTarget or nil,active=="Pick" and "E" or "Q")

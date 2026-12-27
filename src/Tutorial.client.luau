@@ -5,7 +5,6 @@
 -- Live joins replicate in stages. Wait for the initial snapshot before indexing the map.
 if not game:IsLoaded() then game.Loaded:Wait() end
 local R=game.ReplicatedStorage
-local TS=game:GetService("TweenService")
 local Run=game:GetService("RunService")
 local Input=game:GetService("UserInputService")
 local Http=game:GetService("HttpService")
@@ -53,28 +52,6 @@ local function settle()
     cam.CameraType=Enum.CameraType.Custom
 end
 
--- One chunky arrow pointing down: a violet face with a white rim.
-local function buildArrow()
-    local m=Instance.new("Model")
-    m.Name="GuideArrow"
-    local function piece(class,size,cf,color)
-        local part=create(class,m,{Anchored=true,CanCollide=false,CanQuery=false,CanTouch=false,CastShadow=false,
-            Material=Enum.Material.SmoothPlastic,TopSurface=Enum.SurfaceType.Smooth,BottomSurface=Enum.SurfaceType.Smooth,
-            Size=size,CFrame=cf,Color=hex(color)})
-        return part
-    end
-    for _,layer in {{0,.95,"963CFF"},{.14,.78,"ffffff"}} do
-        local grow,depth,color=unpack(layer)
-        local w,h=2.7+grow*3.4,1.5+grow*1.7
-        local tip=-grow*1.15
-        piece("Part",V(1.15+grow*2,1.5+grow,depth),CF(0,1.5+(1.5+grow)/2,0),color)
-        -- A wedge has its right angle at the bottom back edge. Turn it to the top centre of the head.
-        piece("WedgePart",V(depth,h,w/2),CFrame.fromMatrix(V(-w/4,tip+h/2,0),V(0,0,1),V(0,-1,0),V(1,0,0)),color)
-        piece("WedgePart",V(depth,h,w/2),CFrame.fromMatrix(V(w/4,tip+h/2,0),V(0,0,-1),V(0,-1,0),V(-1,0,0)),color)
-    end
-    m.WorldPivot=CF()
-    return m
-end
 -- A flat landing pool, with the same silhouette as the moving trail above it.
 local function destination()
     local spot=create("Part",nil,{Name="GuideSpot",Anchored=true,CanCollide=false,CanQuery=false,CanTouch=false,
@@ -103,14 +80,8 @@ for i=1,5 do
     K.corner(soft,18)
     K.stroke(soft,violet,4+i*5).Transparency=.82
 end
-local pointer=create("ViewportFrame",gui,{Name="Pointer",BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),
-    Size=UDim2.fromOffset(74,74),Ambient=hex("d8d0ff"),LightColor=hex("fff3d2"),LightDirection=V(-.4,-1,-.8),Visible=false})
-do
-    local model=buildArrow()
-    model.Parent=pointer
-    local cam=create("Camera",pointer,{FieldOfView=30,CFrame=CFrame.lookAt(V(0,1.5,8.2),V(0,1.5,0))})
-    pointer.CurrentCamera=cam
-end
+local pointer=create("Frame",gui,{Name="Pointer",BackgroundTransparency=1,AnchorPoint=Vector2.one*.5,Visible=false})
+F.guideArrow(pointer).Rotation=180
 
 -- Live goals. Each returns {pos,top,floor,model,gui,side,progress,step}: pos is the target of the ribbon, top the
 -- height of the arrow, floor the height of the glow, model an outline, gui the HUD element to light up and
@@ -133,12 +104,9 @@ local function crack(pos)
             if d<best then egg,best=m,d end
         end
     end
-    if not egg then return {step="Crack",pos=V(0,2,-C.FirstDepth),top=9} end
+    if not egg then return {quiet=true} end
     local at=egg:GetPivot().Position
-    local marker=egg:FindFirstChild("Marker")
-    local info=marker and marker:FindFirstChild("Info")
-    -- Lift is the caption height Motion gives this egg. The arrow floats above the caption.
-    return {step="Crack",pos=at,deposit=egg,top=(marker and marker.Position.Y or at.Y+7)+(info and info:GetAttribute("Lift") or 0)+3.6}
+    return {step="Crack",pos=at,deposit=egg}
 end
 local function hatchling(pos)
     local folder=W:FindFirstChild("Hatchlings")
@@ -196,7 +164,6 @@ end
 function goals.Drill()
     local price=C.cost("Drill",math.min(#C.Drills,(attr("Drill") or 1)+1))
     if N.less(attr("Cash") or "0",price) then return saving(price) end
-    if U.menu=="Shop" and U.nextBuy and U.nextBuy.Parent then return {gui=U.nextBuy} end
     local pad=W:FindFirstChild("ShopPad")
     return pad and {pos=pad.Position,top=8} or {quiet=true}
 end
@@ -215,12 +182,21 @@ local function countResidents()
 end
 p:GetAttributeChangedSignal("Owned"):Connect(countResidents)
 countResidents()
+local capacityAt={}
 local function fullRanch(pos)
     local tier=attr("Ranch")
-    if not tier or tier>=#C.RanchSlots or residents<C.RanchSlots[tier] or pos.Z<=0
+    if not attr("Carry") or not tier or tier>=#C.RanchSlots or residents<C.RanchSlots[tier] or pos.Z<=0
+        or N.less(attr("Cash") or "0",C.cost("Ranch",tier+1))
         or attr("Danger") or attr("Training") or U.menu then return end
     local board=pen:FindFirstChild("RanchBoard")
-    if not board or (pos-board.Position).Magnitude>72 then return end
+    local lawn=pen:FindFirstChild("Lawn")
+    if not board or not lawn or (pos-lawn.Position).Magnitude>=42 then return end
+    -- A full pen can precede the treadmill lesson. Resume the main route
+    -- even if the player cannot yet afford more slots.
+    if guided() then
+        capacityAt[tier]=capacityAt[tier] or os.clock()
+        if os.clock()-capacityAt[tier]>7 then return end
+    end
     return {ranch=true,model=board,pos=board.Position,top=board.Position.Y+board.Size.Y*.5+.65,
         caption="Ranch full • Upgrade at the sign or swap",hintKey="capacity"..tier}
 end
@@ -250,7 +226,7 @@ local function resolve(pos)
         -- Recover a lost animal without replaying the completed pickup lesson.
         goal=goals.Pick(pos)
         goal.recovery=true
-    elseif key=="Drill" and (pos.Z<=2 or attr("Training")) then
+    elseif key=="Drill" and (pos.Z<=2 or attr("Training") or attr("Carry")) then
         goal={quiet=true}
     else goal=goals[key](pos) end
     local display=goal.step or key
@@ -264,7 +240,8 @@ end
 local function eggPoint(cam,m,size)
     local marker=m:FindFirstChild("Marker")
     local info=marker and marker:FindFirstChild("Info")
-    if not info or not info.Enabled then return end
+    -- Distant captions can be culled before their egg is out of sight.
+    if not info then return end
     local anchor=marker.Position+info.StudsOffsetWorldSpace+cam.CFrame:VectorToWorldSpace(info.StudsOffset)
     local pt,inside=cam:WorldToScreenPoint(anchor)
     if not inside or pt.Z<=0 then return end
@@ -280,26 +257,33 @@ local function run()
     local outline=create("Highlight",nil,{Name="GuideOutline",FillColor=violet,OutlineColor=hex("ffffff"),FillTransparency=.82,
         DepthMode=Enum.HighlightDepthMode.Occluded,Enabled=false})
     outline.Parent=workspace
-    local goal,nextGoal,current,born={},0,nil,0
+    local goal,nextGoal,current={},0,nil
     local weight,previous=0,nil
     local wasGuided=guided()
-    local scrolled,visitedAt
+    local scrolled,visitedAt,completedAt
     Run.PreRender:Connect(function(dt)
         local now=os.clock()
+        -- Allow the stall to open before announcing completion. On small
+        -- screens the toast would otherwise cover both store tabs.
+        if completedAt and now-completedAt>.35 and not U.menu and U.toast.Text=="" then
+            completedAt=nil
+            U.message("You're ready!")
+        end
+        if not wasGuided and not visitedAt and goal.quiet and weight==0 and now<nextGoal then return end
         local root=rootPart()
         if wasGuided and not guided() then
             wasGuided=false
-            visitedAt=attr("VisitedTrailShop") and attr("Trails")==0 and now or nil
+            visitedAt=attr("Trails")==0 and now or nil
+            completedAt=now
             nextGoal=0
             F.chime("milestone")
-            U.message("You're ready!")
         end
         if visitedAt then
             if U.menu=="Trails" and attr("Trails")==0 then visiting=true
             elseif visiting or now-visitedAt>1 then visiting,visitedAt=false,nil end
         end
         if root and (now>=nextGoal or goal.deposit and not eligible(goal.deposit)) then
-            nextGoal=now+.12
+            nextGoal=now+((wasGuided or visitedAt or not goal.quiet) and .12 or .4)
             goal=resolve(root.Position)
             U.goal=goal
             U.guideHint(not goal.quiet,goal.progress)
@@ -324,23 +308,37 @@ local function run()
                 local at=goal.at or pos
                 local floor=goal.floor or C.floorY(math.min(0,at.Z))+.24
                 local target=V(at.X,floor,at.Z)
-                if not current then current,born,previous=target,now,key end
+                if not current then current,previous=target,key end
                 current=current:Lerp(target,1-math.exp(-14*dt))
                 spot.CFrame=CF(current)
                 local host=goal.model or (goal.deposit and F.guideTarget(goal.deposit))
                 outline.Adornee=host
                 outline.Enabled=host~=nil
                 local cam=workspace.CurrentCamera
-                local point,inside=cam:WorldToScreenPoint(current+V(0,goal.top-floor,0))
                 local size=math.clamp(cam.ViewportSize.Y*.054,22,44)
-                local x,y=point.X,point.Y-size*.5
+                local x,y,inside
                 if goal.deposit then
                     x,y=eggPoint(cam,goal.deposit,size)
                     inside=x~=nil
+                else
+                    local point,onScreen=cam:WorldToScreenPoint(current+V(0,goal.top-floor,0))
+                    x,y,inside=point.X,point.Y-size*.5,onScreen
                 end
-                local _,bottom=U.zoneBounds()
+                local width,bottom=U.zoneBounds()
+                if width and inside and math.abs(x-gui.AbsoluteSize.X*.5)>width+size*.5 then bottom=nil end
                 local minY=math.max(0,(bottom or 0)-game:GetService("GuiService"):GetGuiInset().Y)+size*.5
-                board.Visible=inside and y>=minY and x>=size*.5 and x<=gui.AbsoluteSize.X-size*.5
+                board.Visible=inside and y>=minY and y+size*.5<=gui.AbsoluteSize.Y
+                    and x>=size*.5 and x<=gui.AbsoluteSize.X-size*.5
+                if board.Visible and U.guideObstacles then
+                    local center=Vector2.new(x,y)+game:GetService("GuiService"):GetGuiInset()
+                    for _,box in U.guideObstacles do
+                        if math.abs(center.X-box.point.X)<(size+box.w)*.5
+                            and math.abs(center.Y-box.point.Y)<(size+box.h)*.5 then
+                            board.Visible=false
+                            break
+                        end
+                    end
+                end
                 if board.Visible then
                     board.Position=UDim2.fromOffset(x,y)
                     board.Size=UDim2.fromOffset(size,size)
@@ -377,13 +375,15 @@ local function run()
         ring.Visible,pointer.Visible=lit,lit
         if not lit then return end
         local side=math.clamp(gui.AbsoluteSize.Y*.12,38,70)
+        local compact=goal.shop and math.clamp(target.AbsoluteSize.Y/70,.48,1) or 1
+        if goal.shop then side=math.clamp(target.AbsoluteSize.Y*.48,19,36) end
         pointer.Size=UDim2.fromOffset(side,side)
         local size=target.AbsoluteSize
         local at=target.AbsolutePosition-gui.AbsolutePosition+size*.5
         ring.Position=UDim2.fromOffset(at.X,at.Y)
-        ring.Size=UDim2.fromOffset(size.X+10,size.Y+10)
-        ringScale.Scale=calm and 1 or 1.02+.025*math.sin(now*5)
-        local reach=side*.58+(calm and 0 or 6*(.5+.5*math.sin(now*5)))
+        ring.Size=UDim2.fromOffset(size.X/compact+10,size.Y/compact+10)
+        ringScale.Scale=compact*(calm and 1 or 1.02+.025*math.sin(now*5))
+        local reach=goal.shop and side*.45+6*compact or side*.58+(calm and 0 or 6*(.5+.5*math.sin(now*5)))
         if goal.side=="right" then
             pointer.Rotation=90
             pointer.Position=UDim2.fromOffset(at.X+size.X*.5+reach,at.Y)

@@ -261,7 +261,8 @@ function U.showHint(text,key,blocked)
         started=seenHints[key] or now
         seenHints[key]=started
     end
-    local age=now-started
+    -- Keep Collect cash and its progress bar visible until the goal changes.
+    local age=key=="lessonEarn" and 0 or now-started
     if age>=3.3 then
         if U.hint.Text~="" then U.hint.Text="" end
         return
@@ -770,13 +771,12 @@ local function oldestReward()
     local pet,zone,rank
     for key in found do
         local id=tonumber(key)
-        local reward=C.discovery(id,first)
+        local reward=C.discovery(id)
         if not reward or claims[reward.key] or not C.eligible(reward,found) then continue end
         -- Legacy discoveries predate all recorded rescues. Break unknown ties by stable ID.
         local n=order[key] or (id==first and -1 or 0)
         if not rank or n<rank or n==rank and id<pet then
-            local group=Achievements.group(id)
-            zone=reward.zone or ((group=="christmas" or group=="void") and "event" or group)
+            zone=reward.zone
             pet,rank=id,n
         end
     end
@@ -887,7 +887,7 @@ local function index(field,cw,ch,f,focusReward)
         H.pattern(detail,15).ImageTransparency=.91
         label(detail,isKnown and spec[2] or "???",.05,.02,.9,.09)
         rarityBadge(detail,spec[4],.19,.112,.62,.063)
-        local reward,rewardId=C.discovery(id,attr("FirstResident"))
+        local reward,rewardId=C.discovery(id,read("EventOrigins"))
         local stage=create("Frame",detail,{Position=scale(.05,.185),Size=scale(.9,reward and .315 or .42),BackgroundColor3=K.ink,BackgroundTransparency=.55,BorderSizePixel=0})
         K.corner(stage,14)
         UI.Sunburst(stage,math.min(detailW-15,detailH*(reward and .32 or .43)),{Transparency=.68,ZIndex=1})
@@ -967,10 +967,14 @@ local function index(field,cw,ch,f,focusReward)
             BackgroundColor3=K.ink,BackgroundTransparency=.22,BorderSizePixel=0})
         K.corner(strip,10)
         local side=math.floor(detailH*.061)
-        H.image(strip,H.icons.Cash,scale(.085,.5),side,-8)
-        H.image(strip,H.icons.Speed,scale(.575,.5),side,-8)
-        label(strip,"+$"..N.fmt(reward.cash),.16,.14,.32,.72,"9dff6e").AutoLocalize=false
-        label(strip,"+"..N.fmt(reward.speed),.65,.14,.32,.72,"64eaff").AutoLocalize=false
+        if reward.zone=="event" and not isKnown then
+            label(strip,"Grows by biome",.04,.14,.92,.72,"9dff6e")
+        else
+            H.image(strip,H.icons.Cash,scale(.085,.5),side,-8)
+            H.image(strip,H.icons.Speed,scale(.575,.5),side,-8)
+            label(strip,"+$"..N.fmt(reward.cash),.16,.14,.32,.72,"9dff6e").AutoLocalize=false
+            label(strip,"+"..N.fmt(reward.speed),.65,.14,.32,.72,"64eaff").AutoLocalize=false
+        end
         local b=UI.Button(detail,{Name="ClaimRewards",Text=done and "Claimed" or ready and "Claim Rewards" or "Locked",
             Theme=ready and "green" or "gray",Style="Chunky",Size=Vector2.new(detailW*.9,detailH*.091),
             Position=scale(.5,.938),TextSize=23,TextHeight=.72,TextThickness=2.6,ZIndex=8})
@@ -1334,16 +1338,12 @@ do
         for _,reward in C.Rewards do
             if not claims[reward.key] and C.eligible(reward,found) then n+=1 end
         end
-        local first=attr("FirstResident")
-        local reward,index=C.discovery(first,first)
-        if index==0 and not claims[reward.key] and C.eligible(reward,found) then n+=1 end
         count.Text=tostring(n)
         badge.Visible=n>0
         syncMotion()
     end
     p:GetAttributeChangedSignal("Found"):Connect(updateBadge)
     p:GetAttributeChangedSignal("Claims"):Connect(updateBadge)
-    p:GetAttributeChangedSignal("FirstResident"):Connect(updateBadge)
     updateBadge()
 end
 -- Two future shortcuts fit between the event panel and Ranch.
@@ -1444,7 +1444,7 @@ local function refresh()
         elseif U.menu then U.open(U.menu,U.scroll.CanvasPosition,U.stall) end
     end)
 end
-for _,k in {"Revision","Bag","DrillSet","TrailSet","Tier","Trail","Selected","Danger","Owned","Claims","Mill","Ranch","Found","Carry"} do
+for _,k in {"Revision","Bag","DrillSet","TrailSet","Tier","Trail","Selected","Danger","Owned","Claims","Mill","Ranch","Found","Carry","EventOrigins"} do
     p:GetAttributeChangedSignal(k):Connect(refresh)
 end
 -- Counters change with every cracked egg, so only an open achievement page follows them.

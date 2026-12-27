@@ -655,17 +655,41 @@ for _,event in C.Events do
     assert(not C.Rocks[event.fossil],"Duplicate event fossil")
     C.Rocks[event.fossil]={event.name,event.tier,C.Economy[event.rank].hp,event.mineral,event.drops,event.tint,event=event.id}
 end
-local discoveryIds={}
+-- Append only. Bonus pages are independent of normal biome completion.
+local discoveryIds,topReward={},{}
 for i,reward in C.Rewards do
-    if reward.zone>0 and #reward.ids==1 then discoveryIds[reward.ids[1]]=i end
-end
--- ID zero is reserved for a first resident without a regular discovery reward.
-function C.discovery(id,first)
-    local index=discoveryIds[id]
-    if index then return C.Rewards[index],index end
-    if id and id==first and C.Bonus[id] then
-        return {key="first_bonus_resident",ids={id},cash="100",speed="10"},0
+    local zone=reward.zone
+    if zone>0 and #reward.ids==1 then
+        discoveryIds[reward.ids[1]]=i
+        if not topReward[zone] or N.less(topReward[zone].cash,reward.cash) then topReward[zone]=reward end
     end
+end
+local function payout(reward,zone,factor)
+    local base=topReward[zone] or topReward[1]
+    reward.cash=N.scale(base.cash,factor)
+    reward.speed=N.scale(base.speed,factor)
+    return reward
+end
+local function bonus(id,page,zone,factor)
+    local row={key="bonus_find_"..id,zone=page,ids={id},name=C.Animals[id][2],factor=factor}
+    table.insert(C.Rewards,payout(row,zone,factor))
+    discoveryIds[id]=#C.Rewards
+end
+for id=104,115 do bonus(id,"event",1,2) end
+for zone=1,12 do bonus(115+zone,"guardian",zone,3) end
+for zone=1,12 do bonus(127+zone,"secret",zone,zone==12 and 8 or 5) end
+
+-- Never mutate the shared catalog with a player's first event biome.
+function C.rewardFor(index,origins)
+    local row=C.Rewards[index]
+    if row and row.zone=="event" and origins then
+        return payout(table.clone(row),origins[tostring(row.ids[1])],row.factor)
+    end
+    return row
+end
+function C.discovery(id,origins)
+    local index=discoveryIds[id]
+    if index then return C.rewardFor(index,origins),index end
 end
 function C.eligible(reward,found)
     local count=0

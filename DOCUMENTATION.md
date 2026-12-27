@@ -496,6 +496,27 @@ Drills can be bought in any order once affordable. Owned drills re-equip for fre
 
 All currency, income, damage, HP and Speed values are nonnegative decimal strings handled by `Amount` (`N.add`, `N.sub`, `N.scale`, `N.less`, `N.ratio`, `N.log`, `N.fmt`). Integer math on digits keeps late-game values exact.
 
+### Bonus Index payouts
+
+The first successful rescue of each bonus species unlocks a server-verified claim keyed by `bonus_find_<speciesId>`. The new species payouts replace the former first bonus resident fallback. Existing ordinary claims retain their positions and keys. An earlier fallback grant is not deducted. Event pets pay twice the highest ordinary discovery payout for their first rescue biome, Guardians three times, Secrets five times and Medusa eight times. The amounts below are cash / Speed. Event amounts apply per species, once across all biomes.
+
+| Biome | Secret | Event | Guardian | Secret |
+|---|---|---:|---:|---:|
+| Primal Jungle | Feathered Serpent | $3,200 / 320 | $4,800 / 480 | $8,000 / 800 |
+| Oasis | Genie | $96,000 / 3,200 | $144,000 / 4,800 | $240,000 / 8,000 |
+| Plush World | Evil Puppet | $140,000 / 6,000 | $210,000 / 9,000 | $350,000 / 15,000 |
+| Cursed Lands | Grim Reaper | $2,800,000 / 280,000 | $4,200,000 / 420,000 | $7,000,000 / 700,000 |
+| Monster Factory | Time Oracle | $64,000,000 / 10,000,000 | $96,000,000 / 15,000,000 | $160,000,000 / 25,000,000 |
+| Celestial Kingdom | Seraph | $1,280,000,000 / 300,000,000 | $1,920,000,000 / 450,000,000 | $3,200,000,000 / 750,000,000 |
+| Sunbaked Savanna | Totem Spirit | $25,600,000,000 / 9,000,000,000 | $38,400,000,000 / 13,500,000,000 | $64,000,000,000 / 22,500,000,000 |
+| Frostpine Hollow | Ice Queen | $448,000,000,000 / 240,000,000,000 | $672,000,000,000 / 360,000,000,000 | $1,120,000,000,000 / 600,000,000,000 |
+| Marble Sanctum | Hydra | $7,040,000,000,000 / 6,000,000,000,000 | $10,560,000,000,000 / 9,000,000,000,000 | $17,600,000,000,000 / 15,000,000,000,000 |
+| Neon Circuit | Neon Samurai | $112,000,000,000,000 / 120,000,000,000,000 | $168,000,000,000,000 / 180,000,000,000,000 | $280,000,000,000,000 / 300,000,000,000,000 |
+| Gilded Vault | Golden Dragon | $3,120,000,000,000,000 / 4,000,000,000,000,000 | $4,680,000,000,000,000 / 6,000,000,000,000,000 | $7,800,000,000,000,000 / 10,000,000,000,000,000 |
+| Volcanic Ascent | Medusa | $42,000,000,000,000,000 / 16,000,000,000,000,000 | $63,000,000,000,000,000 / 24,000,000,000,000,000 | $168,000,000,000,000,000 / 64,000,000,000,000,000 |
+
+Jackpot Pets are reserved as a separate future collection exclusive to the slot machine. No IDs, prizes, odds, UI or gameplay are active for it. Keep retired fossil 24 reserved.
+
 ### Rank progression and Index rewards
 
 Balance defines damage, HP, training, next drill price and current mill price by rank. Index claims use the stable key `<biomeId>_find<speciesId>`. A discovery pays once. Cash and Speed rise geometrically across local rarity ranks, with the percentage rounded to the nearest whole point. The highest rarity pays ×16 in Jungle, ×32 in Oasis, ×4 in Vault and Volcano and ×2 elsewhere. Jungle starts at $100 and 10 Speed, Oasis at $1,500 and 50 Speed.
@@ -633,10 +654,12 @@ The server owns damage, rolls, collection flags, cash, training, purchases, inve
 | Ranch, Mill | Ranch level and treadmill level |
 | Trails, Trail | Highest shop rank and equipped stable ID. TrailSet stores individual ownership by ID. The client receives the equipped rank |
 | VisitedTrailShop | Optional visit after the drill upgrade, on the plaza with enough cash. Owning a trail also satisfies the guide. |
+| Tutorial | Next server-verified objective in Balance.Tutorial.steps. Completed objectives stay complete, including after dropping an animal. Existing purchases count when their step is reached. |
 | Animals | Ranch residents |
 | Bag | Pack (up to 48) |
 | Found, Variants | Discovered species and species-mutation pairs |
 | Claims | Claimed reward keys |
+| EventOrigins | First rescue biome by event species ID. Existing profiles use the first retained specimen with a biome, checking residents before the pack. Missing origins use biome 1. |
 | SpeedAwards | Biome IDs whose Speed milestone was celebrated |
 | Runes | Legacy stacks, inactive |
 | Offer | Legacy choices, inactive |
