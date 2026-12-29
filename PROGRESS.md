@@ -1,5 +1,13 @@
 # Progress
 
+## Rift Incubator Stage 1 — visual approval pending
+
+Revised the tall violet tear and faceted egg beside Trail Shop. Four rebuilt Blender rigs in 3d_models/Rift replace the earlier drafts. Rift Turtle remains approved and unchanged. Preserve the developer-selected [lineup lighting](tools/Rift/Lineup.luau) for future Rift presentation. Checked articulated flight, the stationary eclipse with flowing currents, cosmetic breath and reduced effects. Verified mirrors, removed Play fixtures and saved locally. See [RIFT_PROGRESS.md](RIFT_PROGRESS.md) for images, tests and remaining approval. No Stage 2 work.
+
+Studio F4 now previews the five Rift pets locally through Pet species. Verified all five animated models using field submission, replacement, clear and the unchanged server fallback for unknown species. No reward registration or profile changes. Stopped Play and saved locally.
+
+Rift preview size revision pending developer review. Applied 3.5x to Dragon, 3x to Leviathan and Gorilla, 2x to Fox and Turtle before existing size traits. Matte animated moon surface uses the existing mesh. Tested each default preview on a ranch lawn in Studio. No gameplay or economy changes.
+
 ## Bonus Index rewards
 
 Added 36 one-time discoveries after the 96 existing entries. Event prizes use the first rescue biome. Jackpot Pets remain a separate future collection. Verified the full catalog, identical ordinary and Secret rates before and after, three bonus classes, duplicate rescues, locked and repeated claims, the existing Index button and badge from three to zero in Studio. Play stopped and mirrors checked. Approval pending.

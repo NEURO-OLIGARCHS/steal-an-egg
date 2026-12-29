@@ -1,0 +1,37 @@
+{
+ "errors": [],
+ "warnings": [
+  "palette slots never used: blush, glowStar",
+  "FX anchor Crown missing (runtime effects fall back to defaults)",
+  "FX anchor Mouth missing (runtime effects fall back to defaults)",
+  "FX anchor FootL missing (runtime effects fall back to defaults)",
+  "FX anchor FootR missing (runtime effects fall back to defaults)",
+  "FX anchor Impact missing (runtime effects fall back to defaults)"
+ ],
+ "info": {
+  "creature": "RiftGorilla",
+  "family": "rift",
+  "triangles": 4452,
+  "bones": 15,
+  "mesh_objects": 9,
+  "runtime_parts_estimate": 17,
+  "height": 7.729,
+  "clips": {
+   "Idle": {
+    "min_z": 0.002,
+    "frames": 162,
+    "loop": true
+   },
+   "Run": {
+    "min_z": 0.002,
+    "frames": 24,
+    "loop": true
+   },
+   "Walk": {
+    "min_z": 0.002,
+    "frames": 36,
+    "loop": true
+   }
+  }
+ }
+}

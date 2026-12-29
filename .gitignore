@@ -9,3 +9,6 @@ __pycache__/
 *.pyc
 *.blend1
 /CreaturePipeline/exports/*/luau/
+
+/references/creatures/rift/
+/references/rift/

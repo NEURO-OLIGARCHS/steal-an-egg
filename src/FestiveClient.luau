@@ -92,6 +92,7 @@ function Festive.step(now,_,camera,reduced)
         if not m.Parent then exhibits[m]=nil continue end
         if (home.Position-at).Magnitude<85 then
             m:PivotTo(home*CF(0,math.sin(now*1.3+home.X)*.06,0)*A(0,now*.55,0))
+            if m:GetAttribute("RigReady") then require(R.Content.Rig).pose(m,"Idle",now,reduced) end
         end
     end
     local over=at.Z>5 and at.Y<75 and Clock.season("christmas")

@@ -54,6 +54,7 @@ local palettes={
     Prismatic={"ff4950","ff932e","ffe439","31ec7d","27cbff","825aff","fa45fc"},
     Event={"fff3c4","ff8f6b","f23a5c","8f1650"},
     Guardian={"e8ffa8","5cf09a","12a06b","0b4a58"},
+    ["RIFT EXCLUSIVE"]={"eaddff","b378ff","6824bc","200e48"},
     Secret={"ffd1f6","ff3fd0","8d1fd8","2a0f63"},
 }
 local styles={}
@@ -143,7 +144,7 @@ local function preview(parent,a,x,y,w,h,hero,ui)
         -- World meshes can still be releasing their budget just after a teleport.
         if hero and model:FindFirstChild("Bounds") then
             for attempt=1,3 do
-                if model:FindFirstChild("Sculpt") or not view.Parent then break end
+                if Models.visible(model) or not view.Parent then break end
                 task.wait(.25*attempt)
                 if view.Parent then Models.attach(model) end
             end
@@ -165,6 +166,10 @@ local function preview(parent,a,x,y,w,h,hero,ui)
         end
         local size,center=hi-lo,(lo+hi)*.5
         local span=math.max(size.X*h/w,size.Y)
+        if C.Rift.pets[a[1]] then
+            view.Ambient=hex("b097d9")
+            view.LightColor=hex("e1c2ff")
+        end
         local distance=hero and math.max(span,math.sqrt(size.X^2+size.Z^2)*h/w)*2.12 or span*1.47+size.Z*.2
         local camera=UI.new("Camera",{FieldOfView=28,CFrame=CFrame.new(center+Vector3.zAxis*distance)},view)
         model.Parent=view
@@ -294,16 +299,25 @@ function Menu:card(item)
         val.TextXAlignment=Enum.TextXAlignment.Right
     end
     local bottom=step*3+6
-    if item.owned then
+    if C.Rift.canApply(spec) and not self.swapping then
+        local width=item.owned and sw-24 or math.floor(sw*.42)
+        action(stats,"Mutate","Mutate","purple",sw-12-width,bottom+1,width,wide and 49 or 37,21,function()
+            self.ui.mutate(item.owned,item.index,self.revision)
+        end)
+    end
+    if item.owned and C.Rift.canApply(spec) and not self.swapping then
+        -- The button uses the equipped status row.
+    elseif item.owned then
         box(stats,"Rule",16,bottom,sw-32,2,white).BackgroundTransparency=.82
         picture(stats,paw,sw/2-91,bottom+22,35)
         caption(stats,"Placed","Ranch",sw/2-62,bottom+1,158,40,25,hex("c8ff6a"))
     else
-        local manual=UI.new("TextButton",{Name="Manual",Text="",AutoButtonColor=false,Size=px(sw-24,wide and 50 or 39),
-            Position=px(sw/2,bottom+(wide and 27 or 20)),AnchorPoint=V(.5,.5),BackgroundColor3=hex("206dc2"),ZIndex=8},stats)
+        local manualW=C.Rift.canApply(spec) and not self.swapping and math.floor(sw*.48) or sw-24
+        local manual=UI.new("TextButton",{Name="Manual",Text="",AutoButtonColor=false,Size=px(manualW,wide and 50 or 39),
+            Position=px(12+manualW/2,bottom+(wide and 27 or 20)),AnchorPoint=V(.5,.5),BackgroundColor3=hex("206dc2"),ZIndex=8},stats)
         UI.Corner(manual,14)
         UI.Stroke(manual,hex("0d2248"),2)
-        caption(manual,"Label",attr("Selected")==item.index and "In hand" or "Place manually",4,0,sw-32,wide and 50 or 39,24)
+        caption(manual,"Label",attr("Selected")==item.index and "In hand" or "Place manually",4,0,manualW-8,wide and 50 or 39,24)
         Motion.BindButton(manual,1.02,nil,function()
             signal:FireServer("Select",item.index)
             self.ui.close()
@@ -568,4 +582,5 @@ function Menu.open(overlay,ui,packFirst)
     self:refresh()
     return self
 end
+Menu.preview=preview
 return Menu

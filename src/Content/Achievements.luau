@@ -5,7 +5,7 @@
 local Creatures=require(script.Parent.Creatures)
 local A={}
 -- Bonus species by ID range. The biome index never asks for them.
-A.groups={christmas={104,111},void={112,115},guardian={116,127},secret={128,139}}
+A.groups={christmas={104,111},void={112,115},guardian={116,127},secret={128,139},rift={148,152}}
 local MEDUSA,VOID,CHRISTMAS=139,10,11
 function A.group(id)
     for name,r in A.groups do if id>=r[1] and id<=r[2] then return name end end

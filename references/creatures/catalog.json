@@ -306,6 +306,15 @@
         "usage":  "local-only"
     },
     {
+        "sha256":  "49D65EE1C6CFEB17F2E3F06768E5BA8E91CFA661F147B8DA7F6BA0CE15CB1BF4",
+        "path":  "rift/Lineup.png",
+        "biome":  "rift",
+        "traits":  "Approved five-pet lineup. Lettered sheet for manual modeling only. Exclude from generation.",
+        "asset":  "GlowFox, RiftTurtle, RiftGorilla, RiftLeviathan, EclipseDragon",
+        "status":  "reviewed",
+        "usage":  "local-only"
+    },
+    {
         "sha256":  "268E13EDF0FEE486AFDEA4DC10163C575B17152656D71A630C3B59A769116E4F",
         "path":  "savanna/2026-12-16-061723.png",
         "biome":  "savanna",

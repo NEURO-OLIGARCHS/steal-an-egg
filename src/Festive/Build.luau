@@ -7,7 +7,7 @@ local pi=math.pi
 local B={}
 local BULB={"ff4058","ffce2e","2fd468","2fb4ff"}
 local WHITE,SNOW,SHADE="fbfdff","f3f9ff","e6f1fd"
-local PLANT={32,114,151,226,264}
+local PLANT={114,151,226,264}
 local LAMPS={59.3,86.7,176,201}
 local AVENUE,SHOP,PAD=59,82,70
 -- Flags: L neon, s studs, c solid, o ball, y cylinder along the up axis, w wedge, d shadow, g gloss.
@@ -385,13 +385,13 @@ end
 function B.avenues(pm,ch)
     for _,side in {-1,1} do
         local x=side*AVENUE
-        for half,list in {{32,59.3,86.7,114},{151,176,201,226,264}} do
+        for half,list in {{59.3,86.7,114},{151,176,201,226,264}} do
             local host=group(pm,"Avenue")
             local cold=group(ch,"AvenueFrost")
             for i,z in list do
                 local tree=table.find(PLANT,z)
                 if tree then
-                    local cf=CF(x,1.2,z)*A(0,tree*.35,0)
+                    local cf=CF(x,1.2,z)*A(0,(tree+1)*.35,0)
                     pine(host,cf,1.04,true)
                     frost(cold,cf,1.04,true)
                     part(cold,"Snow",V(10.6,.35,8.6),CF(x,1.6,z),SNOW,"s")
@@ -708,6 +708,7 @@ function B.build(world)
     -- Clear of the view into the biomes. Runners from ranch 3 pass below it.
     B.schedule(pm,ch,CF(112,0,34)*A(0,pi/2,0))
     B.emblem(pm,ch,CF(0,0,26))
+    require(game.ReplicatedStorage.RiftIncubator).build(pm)
     for _,pen in world.Pens:GetChildren() do B.stand(pen) end
     hub.Parent=world
     return hub

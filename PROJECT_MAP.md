@@ -33,6 +33,7 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | Content.JungleEggs, OasisEggs | Biome decorations and approved StringValue exports. Preserve all children when syncing. Existing Blender scripts live in tools/Jungle and tools/Oasis. |
 | ReplicatedStorage.OreVisuals | Client ore skins and HP-driven breakup for every EggVisuals design plus 17 and 25. Ore.range sets load distances. Preserve the JadeBloom, CinderCrown and PolarisGeode model children when syncing the module. ServerStorage.OreConcepts holds the original studies. |
 | ReplicatedStorage.SakuraPractice | Local Sakura Oni plaza performance. Motion steps the four clips in Content.Rigs.SakuraOni through Rig.pose |
+| ReplicatedStorage.RiftIncubator | Festive/Build creates Hub.Permanent.RiftIncubator in Edit. Motion drives the client mesh layers. Content.Rig uses Content.RiftEffects for the dragon. Studio F4 calls Content.RiftPreview for local visual inspection only. See RIFT_PROGRESS.md for Blender masters, lineup lighting and approval status |
 | ReplicatedStorage.LocustVigil | Non-interactive Locust performance opposite Sakura Oni. Motion plays the four Content.Rigs.Locust clips with Rig.pose. Blender, GLB and the standalone viewer are in 3d_models/Locust |
 | ReplicatedStorage.UiKit | Shared UI style: candy surfaces with a bottom lip, navy pills, patterned fields, rarity shimmer, counting numbers |
 | StarterPlayer.StarterPlayerScripts.ExpeditionClient | Input, steering, wall sweeps, targeting, training and local atmosphere |

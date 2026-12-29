@@ -1910,7 +1910,7 @@ local function register(m,retry)
     if not spec then return end
     local rarity=spec[4]
     local info=m:FindFirstChild("Marker") and m.Marker:FindFirstChild("Info")
-    if info then K.rarity(info.Title,rarity) end
+    if info and rarity~=C.Rift.tier then K.rarity(info.Title,rarity) end
     local ticket={}
     registering[m]=ticket
     local ok,err=pcall(Models.attach,m,true)
@@ -2905,6 +2905,7 @@ local function nextFossil(camera)
     end
 end
 local practice=require(R.SakuraPractice)(W,F.sound,FX)
+local riftStep=require(R.RiftIncubator).start(W)
 local EventClock=require(R.Content.EventClock)
 EventFX.init(W,{sound=F.sound,shake=shake})
 F.meteors=EventFX.meteors
@@ -2925,6 +2926,7 @@ function F.step(dt)
     local now=os.clock()
     MutationFX.reduced=F.reduced
     practice(dt,workspace.CurrentCamera,F.reduced)
+    riftStep(now,workspace.CurrentCamera,F.reduced)
     drill(now,dt)
     local camera=workspace.CurrentCamera
     local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
@@ -2972,6 +2974,25 @@ function F.step(dt)
         end
         local age=now-pose.start
         local id=m:GetAttribute("Animal")
+        if C.Rift.pets[id] and m:GetAttribute("RigReady") then
+            local at,speed=Style.sample(m,workspace:GetServerTimeNow())
+            at=at or pose.base.Position
+            local dir=(m:GetAttribute("Look") or at)-at
+            local yaw=pose.angle or math.pi
+            if Vector2.new(dir.X,dir.Z).Magnitude>.05 then
+                local delta=math.atan2(dir.X,dir.Z)-yaw
+                yaw+=math.atan2(math.sin(delta),math.cos(delta))*(1-math.exp(-7*dt))
+            end
+            pose.angle=yaw
+            local center=m:GetAttribute("RiftCenter")
+            if center then
+                local pad=m:GetAttribute("RiftPad")
+                at=V(math.clamp(at.X,center.X-33+pad,center.X+33-pad),at.Y,math.clamp(at.Z,center.Z-28+pad,center.Z+28-pad))
+            end
+            m:PivotTo(CF(at)*A(0,yaw,0))
+            Rig.pose(m,speed>.1 and "Walk" or "Idle",age,F.reduced)
+            continue
+        end
         local profile=C.Animals[id][5]
         local petAge=pose.petted and now-pose.petted or math.huge
         local petting=petAge<.7

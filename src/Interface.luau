@@ -700,6 +700,7 @@ end
 local Run=game:GetService("RunService")
 -- Bonus pages list event, guardian and secret species. They never count towards the biome index.
 local bonusPages={
+    {id="rift",name="Rift Pets",groups={"rift"},tint="7437c2"},
     {id="secret",name="Secrets",groups={"secret"},tint="8c1d7e"},
     {id="guardian",name="Guardians",groups={"guardian"},tint="1f8a57"},
     {id="event",name="Event pets",groups={"christmas","void"},tint="b3394b"},
@@ -719,6 +720,7 @@ local function bonusList(page,found)
 end
 -- Where a species comes from: name, hint and whether it follows an event instead of a biome.
 local function origin(id)
+    if C.Rift.pets[id] then return "Rift Incubator","Open Rift Eggs",true end
     local group=Achievements.group(id)
     if group=="christmas" or group=="void" then return Clock.events[group].name,bonusHints[group],true end
     local z=group and C.Zones[id-Achievements.groups[group][1]+1]
@@ -809,6 +811,13 @@ local function index(field,cw,ch,f,focusReward)
             if Achievements.check(i,counters,data) then known+=1 end
         end
     end
+    if zone=="rift" then
+        total,known=0,0
+        for id in C.Rift.pets do
+            total+=1
+            if found[tostring(id)] then known+=1 end
+        end
+    end
     -- Collection progress bar on the frame header.
     local barW=math.floor(panel.Size.X.Offset*.27)
     local _,track=K.pill(panel,UDim2.new(.5,-barW/2-30,0,8),offset(barW,38))
@@ -848,10 +857,15 @@ local function index(field,cw,ch,f,focusReward)
         if id==zone then focus=x end
     end
     page("feats","Achievements","a8641a")
+    local unlocked=bonusList(bonusPages[1],found)
+    local nRift=0
+    for _,id in unlocked do if found[tostring(id)] then nRift+=1 end end
+    page("rift","Rift Pets","7437c2",nRift,#unlocked)
     for id,z in C.Zones do
         if not z.collection then page(id,z.name,nil,counts[id],#z.animals) end
     end
     for _,row in bonusPages do
+        if row.id=="rift" then continue end
         local list,have=bonusList(row,found),0
         for _,id in list do if found[tostring(id)] then have+=1 end end
         page(row.id,row.name,row.tint,have,#list)
@@ -881,11 +895,12 @@ local function index(field,cw,ch,f,focusReward)
         end
         local spec=C.Animals[id]
         local isKnown=found[tostring(id)]
+        local rift=C.Rift.pets[id]
         local tint=C.Colors[spec[4]]
         finish(detail,tint,16)
         H.foil(detail,hex(tint),not U.reduced)
         H.pattern(detail,15).ImageTransparency=.91
-        label(detail,isKnown and spec[2] or "???",.05,.02,.9,.09)
+        label(detail,id==C.Rift.dragon and "☾ Eclipse Dragon ☽" or (isKnown or rift) and spec[2] or "???",.05,.02,.9,.09,id==C.Rift.dragon and "ffe596" or nil)
         rarityBadge(detail,spec[4],.19,.112,.62,.063)
         local reward,rewardId=C.discovery(id,read("EventOrigins"))
         local stage=create("Frame",detail,{Position=scale(.05,.185),Size=scale(.9,reward and .315 or .42),BackgroundColor3=K.ink,BackgroundTransparency=.55,BorderSizePixel=0})
@@ -894,7 +909,7 @@ local function index(field,cw,ch,f,focusReward)
         -- Build the interactive panel immediately. Only the current selection needs a live model.
         local placeholder=thumbnails:static(stage,spec[1],1)
         if placeholder and not isKnown then placeholder.ImageColor3=hex("1c1730") end
-        if not isKnown then label(stage,"?",.38,.3,.24,.4).ZIndex=6 end
+        if not isKnown and not rift then label(stage,"?",.38,.3,.24,.4).ZIndex=6 end
         local function preview()
             if not stage.Parent or not detail.Parent then return end
             local model=require(R.Content.Models).clone(spec[1],true)
@@ -908,7 +923,7 @@ local function index(field,cw,ch,f,focusReward)
             local focus=model:GetBoundingBox().Position
             local cam=view.CurrentCamera
             cam.CFrame=CFrame.lookAt(focus+(cam.CFrame.Position-focus)*1.55,focus)
-            if not isKnown then
+            if not isKnown and not rift then
                 view.ImageColor3=hex("1c1730")
             else
                 local base=model:GetPivot()
@@ -929,6 +944,11 @@ local function index(field,cw,ch,f,focusReward)
         for j=2,#C.Mutations do if variants["a"..id.."m"..j] then owned+=1 end end
         local rows=isKnown and {{"Income",event and "Grows by biome" or "$"..N.fmt(spec[3]).."/s","9dff6e"},{place,home,"ffffff"},{"Variants",owned.." / "..(#C.Mutations-1),"ffef5c"}}
             or {{place,home,"ffffff"},{"Hint",hint,"d7d0f0"}}
+        if rift then
+            local source=read("EventOrigins")[tostring(id)] or C.Rift.nextZone(read("Rift")) or C.highest(attr("Speed"))
+            local income=C.base({id,[9]=source})
+            rows={{"Hatch odds",rift.odds.."%","ffe596"},{"Base income","$"..N.fmt(income).."/s","9dff6e"},{"Biome",C.Zones[source].name,"fafaff"}}
+        end
         for r,row in rows do
             local y=.06+(r-1)*.31
             local k=label(stats,row[1],.06,y,.4,.26,"cfc8ea")
@@ -967,7 +987,9 @@ local function index(field,cw,ch,f,focusReward)
             BackgroundColor3=K.ink,BackgroundTransparency=.22,BorderSizePixel=0})
         K.corner(strip,10)
         local side=math.floor(detailH*.061)
-        if reward.zone=="event" and not isKnown then
+        if reward.zone=="rift" then
+            label(strip,isKnown and "Index reward  +$"..N.fmt(reward.cash) or "Discover at the incubator",.04,.14,.92,.72,"9dff6e")
+        elseif reward.zone=="event" and not isKnown then
             label(strip,"Grows by biome",.04,.14,.92,.72,"9dff6e")
         else
             H.image(strip,H.icons.Cash,scale(.085,.5),side,-8)
@@ -995,7 +1017,7 @@ local function index(field,cw,ch,f,focusReward)
     if bonus then
         local strip=create("Frame",f,{Name="Bonus",Position=offset(4,4),Size=offset(leftW-20,32),BackgroundColor3=hex(bonus.tint),BorderSizePixel=0})
         K.corner(strip,12)
-        label(strip,"Bonus  •  Not needed for the index",.03,.12,.94,.76,"fff3b0")
+        label(strip,zone=="rift" and "RIFT EXCLUSIVE  •  Rift Incubator" or "Bonus  •  Not needed for the index",.03,.12,.94,.76,"fff3b0")
         top=36
     end
     local columns=math.max(2,math.floor((leftW-8)/128))
@@ -1027,12 +1049,14 @@ local function index(field,cw,ch,f,focusReward)
             view.Position=scale(0,0)
             return view
         end)
-        if not isKnown then
+        if not isKnown and not C.Rift.pets[id] then
             pet.ImageColor3=hex("1c1730")
             label(card,"?",.36,.2,.28,.3,"b8b0d8").ZIndex=5
         end
-        label(card,isKnown and spec[2] or "???",.04,.605,.92,.17)
-        rarityBadge(card,spec[4],.045,.79,.91,.175)
+        label(card,(isKnown or C.Rift.pets[id]) and spec[2] or "???",.04,.605,.92,.17)
+        if C.Rift.pets[id] then
+            label(card,(isKnown and "✓  " or "")..C.Rift.pets[id].odds.."%",.045,.79,.91,.175,"ffe596")
+        else rarityBadge(card,spec[4],.045,.79,.91,.175) end
     end
     local y=top+8+math.ceil(#roster/columns)*(cardH+6)
     f.CanvasSize=offset(0,y+6)
@@ -1161,7 +1185,9 @@ do
         view.ZIndex=2
     end
 end
-local titles={Shop="Shop",Trails="Shop",Gift="7-Day Rewards",Index="Index",Settings="Settings"}
+local RiftMenu=require(R.RiftMenu)
+RiftMenu.bind(U)
+local titles={Rift="Rift Incubator",Mutate="Mutation items",Shop="Shop",Trails="Shop",Gift="7-Day Rewards",Index="Index",Settings="Settings"}
 local function settings(field)
     local function option(i,name,caption,enabled,change)
         local y=12+(i-1)*88
@@ -1227,7 +1253,8 @@ function U.open(mode,keep,stall)
     local store=mode=="Shop" or mode=="Trails"
     local portraitMode=gui.AbsoluteSize.X<gui.AbsoluteSize.Y
     local w,h=920,566
-    if mode=="Gift" then w,h=750,424
+    if mode=="Rift" or mode=="Mutate" then w,h=portraitMode and 600 or 942,portraitMode and 840 or 578
+    elseif mode=="Gift" then w,h=750,424
     elseif mode=="Settings" then w,h=548,442
     elseif mode=="Index" then w,h=portraitMode and 695 or 980,portraitMode and 822 or 591
     elseif portraitMode then w,h=608,686 end
@@ -1255,7 +1282,10 @@ function U.open(mode,keep,stall)
     local f=create("ScrollingFrame",field,{Name="Items",Position=offset(3,3),Size=offset(cw-6,ch-6),BackgroundTransparency=1,
         BorderSizePixel=0,ScrollBarThickness=8,CanvasSize=offset(0,0),ScrollBarImageColor3=hex("49dfff")})
     U.scroll=f
-    if mode=="Gift" then
+    if mode=="Rift" or mode=="Mutate" then
+        f.Visible=false
+        RiftMenu.draw(U,field,cw,ch)
+    elseif mode=="Gift" then
         f.Visible=false
     elseif mode=="Settings" then
         f.Visible=false
@@ -1444,7 +1474,7 @@ local function refresh()
         elseif U.menu then U.open(U.menu,U.scroll.CanvasPosition,U.stall) end
     end)
 end
-for _,k in {"Revision","Bag","DrillSet","TrailSet","Tier","Trail","Selected","Danger","Owned","Claims","Mill","Ranch","Found","Carry","EventOrigins"} do
+for _,k in {"Revision","Bag","DrillSet","TrailSet","Tier","Trail","Selected","Danger","Owned","Claims","Mill","Ranch","Found","Carry","EventOrigins","Rift"} do
     p:GetAttributeChangedSignal(k):Connect(refresh)
 end
 -- Counters change with every cracked egg, so only an open achievement page follows them.
@@ -1509,7 +1539,10 @@ if game:GetService("RunService"):IsStudio() then
     caption("Pet species",16,174,102,18)
     -- Mutation ID for the next spawn. 0 spawns one of each.
     local mutation=1
-    local function spawnPet(text) signal:FireServer("Studio","Spawn",text,mutation) end
+    local function spawnPet(text)
+        if require(R.Content.RiftPreview)(text,U) then return end
+        signal:FireServer("Studio","Spawn",text,mutation)
+    end
     local species=field("Spawn",199,204,"e.g. Frosttusk",spawnPet)
     control("Spawn",231,200,93,"27ae81",function() spawnPet(species.Text) end)
     caption("Mutation",16,248,102,18)
@@ -1522,8 +1555,8 @@ if game:GetService("RunService"):IsStudio() then
             text.TextColor3=hex(other>1 and not on and C.Mutations[other][3] or "ffffff")
         end
     end
-    for i=1,#C.Mutations+1 do
-        local id=i<=#C.Mutations and i or 0
+    for i=1,C.Rift.mutation do
+        local id=i<C.Rift.mutation and i or 0
         local name=id==0 and "All" or id==1 and "None" or C.Mutations[id][1]
         chips[id]=control(name,16+(i-1)%5*62.5,273+(i-1)//5*42,58,"201c39",function() choose(id) end)
     end

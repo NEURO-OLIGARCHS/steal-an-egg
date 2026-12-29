@@ -1,4 +1,4 @@
--- Runtime for creatures authored in Blender with CreaturePipeline (data under Content.Rigs).
+-- Runtime for creatures authored in Blender (data under Content.Rigs).
 -- Bakes the exported geometry into MeshParts with EditableMesh (no upload needed), builds the bone hierarchy
 -- as Motor6D joints and plays the exported clips. Rig space: origin at the rest bounding-box centre, faces +Z.
 local AssetService=game:GetService("AssetService")
@@ -28,7 +28,7 @@ local DEFAULT_STYLE={
     light={anchor="Gem",color="ffb04a",range=15,levels={.9,3.2,2.4}},
 }
 
-function Rig.bakeMesh(g)
+function Rig.bakeMesh(g,moon)
     local deadline=os.clock()+.002
     local function checkpoint()
         if os.clock()>deadline then
@@ -58,6 +58,7 @@ function Rig.bakeMesh(g)
             mesh:SetFaceColors(face,{colors[t[i+2]],colors[t[i+5]],colors[t[i+8]]})
         end
     end
+    if moon then require(script.Parent.RiftMoon).map(mesh) end
     local part,source=finish(mesh,"Unable to compact rig mesh")
     part.Name=g.id
     part.Anchored=false
@@ -66,7 +67,7 @@ function Rig.bakeMesh(g)
     part.CanTouch=false
     part.CanQuery=false
     part.CastShadow=g.material~="Neon"
-    part.Color=Color3.new(1,1,1)
+    part.Color=moon and Color3.fromRGB(9,4,18) or Color3.new(1,1,1)
     part.Material=Enum.Material[g.material]
     return part,source
 end
@@ -137,7 +138,7 @@ function Rig.warm(key,owner,prefetch)
     local active,failure=0,nil
     -- Overlap the asynchronous engine conversions, with a bounded number of live meshes.
     local function bake(group,item)
-        local ok,part,mesh=pcall(Rig.bakeMesh,group)
+        local ok,part,mesh=pcall(Rig.bakeMesh,group,key=="EclipseDragon" and item.id=="Moon")
         if ok then
             if mesh then entry.editable=true end
             entry.parts[item.id]={part=part,mesh=mesh,center=V(unpack(item.center)),bone=item.bone,material=item.material,id=item.id}
@@ -376,14 +377,20 @@ local function sample(L,clip,bone,t)
     return cf
 end
 
+local function eclipse(L,t,idle,reduced)
+    if not L.eclipse then L.eclipse=require(script.Parent.RiftEffects)(L,sample) end
+    L.eclipse(t,idle,reduced)
+end
+
 -- Local performances use an explicit clock for foot planting and prop contact.
-function Rig.pose(m,name,t)
+function Rig.pose(m,name,t,reduced)
     local L=live[m]
     if not L then return end
     local clip=L.clips[name]
     for bone,motor in L.motors do
         motor.Transform=sample(L,clip,bone,t) or CFrame.identity
     end
+    if L.data.name=="EclipseDragon" then eclipse(L,t,name=="Idle",reduced) end
 end
 
 local function crossed(prev,now,at)
@@ -516,6 +523,7 @@ function Rig.update(m,dt,state,root,reduced)
         end
         motor.Transform=base
     end
+    if L.data.name=="EclipseDragon" then eclipse(L,L.idleT,state=="Idle",reduced) end
     -- effects
     local fx=L.fx
     local chase=state=="Chase"

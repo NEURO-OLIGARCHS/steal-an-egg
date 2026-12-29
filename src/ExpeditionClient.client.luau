@@ -330,7 +330,8 @@ end
 local placeSpot
 local function interact()
     if U.menu then return end
-    if active=="Mine" then held=true
+    if active=="Rift" then U.rift("Pets")
+    elseif active=="Mine" then held=true
     elseif active=="Place" and placeSpot then signal:FireServer(active,subject,placeSpot)
     elseif active then signal:FireServer(active,subject) end
 end
@@ -356,6 +357,7 @@ Input.InputBegan:Connect(function(key,consumed)
     if key.KeyCode==Enum.KeyCode.Q or key.KeyCode==Enum.KeyCode.ButtonY then U.secondary() return end
     if key.KeyCode==Enum.KeyCode.E or key.KeyCode==Enum.KeyCode.ButtonX then interact()
     elseif key.UserInputType==Enum.UserInputType.MouseButton1 then
+        if require(R.RiftMenu).tap(U,key.Position.X,key.Position.Y,false) then return end
         if active=="Mine" then held=true
         elseif active=="Place" and placeSpot then interact() end
     elseif key.KeyCode.Value>=Enum.KeyCode.One.Value and key.KeyCode.Value<=Enum.KeyCode.Nine.Value then U.select(key.KeyCode.Value-Enum.KeyCode.One.Value) end
@@ -1204,6 +1206,7 @@ end
 local tapSpot
 Input.TouchTapInWorld:Connect(function(position,processed)
     if processed or U.menu then return end
+    if require(R.RiftMenu).tap(U,position.X,position.Y,true) then return end
     local pen=W.Pens:FindFirstChild(tostring(attr("Pen")))
     if not pen or not pen:FindFirstChild("Lawn") or attr("Danger") then return end
     tapSpot=lawnSpot(pen,position.X,position.Y,false)
@@ -1348,6 +1351,19 @@ local function frame(dt)
             active="Pick" subject=loose
         end
     end
+    local permanent=W.Hub:FindFirstChild("Permanent")
+    local stand=permanent and permanent:FindFirstChild("RiftIncubator")
+    local open=stand and stand:FindFirstChild("OpenEgg")
+    if open and not attr("Danger") then
+        local range=(open.Position-pos).Magnitude
+        if not active and not onBelt and range<=12 then
+            active="Rift"
+            hint="Rift Incubator • View rewards and odds"
+        elseif U.freeRift and not guided and not carry and not onBelt and not U.menu and range>12 and pos.Z>=0 and not routed then
+            guide(root,open.Position,false)
+            hint="Your free Rift Egg is ready!"
+        end
+    end
     updateRoute(pos,routed and routeGoal or nil,dt)
     if not active and not carry and not onBelt and pos.Z>25 then
         local pet=nearest(W.Residents,pos,8)
@@ -1366,7 +1382,7 @@ local function frame(dt)
     local drill=touch and active=="Mine" and not U.menu
     U.drill.Visible=drill
     U.action.Visible=active~=nil and not drill and not U.menu and not (active=="Pick" and not touch)
-    U.verb.Text=(touch and "" or (U.console or Input.PreferredInput==Enum.PreferredInput.Gamepad) and "[X]  " or "[E]  ")..(active=="Mine" and "Hold to drill" or active=="Pick" and "Pick up" or active=="Pet" and "Pet animal" or "Place animal")
+    U.verb.Text=(touch and "" or (U.console or Input.PreferredInput==Enum.PreferredInput.Gamepad) and "[X]  " or "[E]  ")..(active=="Mine" and "Hold to drill" or active=="Pick" and "Pick up" or active=="Pet" and "Pet animal" or active=="Rift" and "Rift Incubator" or "Place animal")
     local target=active=="Mine" and subject or nil
     U.mining=target
     if target~=targeted then showHP(targeted,false) showHP(target,true) targeted=target end

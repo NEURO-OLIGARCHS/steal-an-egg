@@ -1541,7 +1541,7 @@ for side=-1,1,2 do
             block(ground,"Inlay",V(.55,.09,11),CF(x*side,.045,j*14+4),"f9c781","Stud")
         end
     end
-    for _,z in {32,114,151,226,264} do
+    for _,z in {114,151,226,264} do
         local x=side*59
         block(ground,"Planter",V(11,1.3,9),CF(x,.45,z),"eaa365","Stud")
         block(ground,"Grass",V(10,.5,8),CF(x,1.2,z),"7ddb50","Stud")

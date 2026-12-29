@@ -148,6 +148,7 @@ end
 local faces={"Eye","Iris","Pupil","Mouth","Fang","Tooth","Teeth","Glint","Shine","Tongue"}
 function Models.finish(part,variant)
     local look=mutations.looks[variant]
+    if part.Name=="Moon" or part.Name=="Moon_Glow" then return end
     if not look or part.Name=="Bounds" or part.Name=="cubo_231e1e" or part.Transparency>=1 then return end
     if part:GetAttribute("Finished") then return end
     part:SetAttribute("Finished",true)
@@ -176,7 +177,13 @@ function Models.attach(m,streamed)
     if not key or m:FindFirstChild("Sculpt") then return end
     if key=="Twinforge" then return require(content.Twinforge).attach(m) end
     if m:GetAttribute("Rigged") then
-        require(content.Rig).attach(m,streamed)
+        local rig=require(content.Rig)
+        rig.attach(m,streamed)
+        local state=rig.state(m)
+        local variant=m:GetAttribute("Mutation")
+        if state and (state.data.family=="Rift" or state.data.family=="rift") then
+            for _,part in state.pieces do Models.finish(part,variant) end
+        end
         return
     end
     local pet=petMeshes and petMeshes:FindFirstChild(key)

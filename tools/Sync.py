@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SERVER = {"Ranch", "Guardians", "Events", "EventDirector", "Rankings", "Roaming", "HatchRoll", "Profiles", "Showcase"}
+SERVER = {"RiftService", "Ranch", "Guardians", "Events", "EventDirector", "Rankings", "Roaming", "HatchRoll", "Profiles", "Showcase"}
 EDIT_ONLY = {"BuildWorld", "BalanceCheck"}
 
 

@@ -5,6 +5,22 @@ local Http=game:GetService("HttpService")
 local C=require(R.Balance)
 local S=require(R.Specimens)
 local Profiles=require(script.Parent.Profiles)
+local Rift=require(script.Parent.RiftService)
+local function checkpoint(s)
+    -- Coalesce rapid openings. Release still snapshots the whole profile on disconnect.
+    if s.riftSave then s.riftDirty=true return end
+    s.riftSave=true
+    task.defer(function()
+        if not s.profile.closing then Profiles.save(s.profile,false) end
+        task.delay(6,function()
+            s.riftSave=nil
+            if s.riftDirty and not s.profile.closing then
+                s.riftDirty=nil
+                checkpoint(s)
+            end
+        end)
+    end)
+end
 local W=workspace.Expedition
 local V,CF,hex=Vector3.new,CFrame.new,Color3.fromHex
 local random=Random.new()
@@ -118,9 +134,14 @@ local tutorial
 local function stats(p,state)
     local d=state.profile.data
     if N.less(d.Peak,d.Cash) then d.Peak=d.Cash end
-    local income="0"
-    for _,a in d.Animals do income=N.add(income,C.rate(a)) end
-    state.income=N.scale(income,director and director.income or 1)
+    Rift.scale(d)
+    state.income=Rift.income(d,director and director.income,os.time())
+    for i,a in d.Animals do
+        if a[1]==C.Rift.dragon and state.models[i] then
+            local marker=state.models[i]:FindFirstChild("Marker")
+            if marker then marker.Info.Yield.Text="$"..N.fmt(C.rate(a)).."/s" end
+        end
+    end
     state.speed=movementSpeed(state,d)
     state.power=C.Drills[d.Tier][2]
     state.revision=(state.revision or 0)+1
@@ -136,6 +157,7 @@ local function stats(p,state)
     local _,h=character(p)
     if h then h.WalkSpeed=state.speed end
     tutorial(p,state)
+    p:SetAttribute("Rift",Http:JSONEncode(d.Rift))
 end
 -- First-session guide: skip every step whose goal is already met, so out-of-order play never stalls it.
 local steps=#C.Tutorial.steps
@@ -163,6 +185,10 @@ function tutorial(p,s)
     s.chaseScale=(d.Rescues==0 and d.Tutorial<=steps) and C.Tutorial.firstChase or 1
     p:SetAttribute("VisitedTrailShop",d.VisitedTrailShop)
     p:SetAttribute("Tutorial",d.Tutorial)
+    if Rift.unlock(d) then
+        p:SetAttribute("Rift",Http:JSONEncode(d.Rift))
+        checkpoint(s)
+    end
 end
 local function appearance(state)
     local d=state.profile.data
@@ -170,7 +196,9 @@ local function appearance(state)
 end
 local function animal(a,pos,height,loosePet)
     local spec=C.Animals[a[1]]
-    height*=C.scale(a[3],a[1])
+    local rift=C.Rift.pets[a[1]]
+    height=(rift and rift.height or height)*C.scale(a[3],a[1])
+    if rift then height=math.min(height,rift.height*1.12) end
     local m=S.creature(spec[1],pos,height)
     m:SetAttribute("SizeId",a[3] or 2)
     local tint=C.Colors[spec[4]]
@@ -180,7 +208,7 @@ local function animal(a,pos,height,loosePet)
         for _,part in m:GetDescendants() do
             if part:IsA("BasePart") then Models.finish(part,a[2]) end
         end
-    elseif spec[4]>=4 then
+    elseif not rift and spec[4]>=4 then
         local glow=Instance.new("Highlight",m)
         glow.FillColor=hex(tint)
         glow.OutlineColor=hex(tint)
@@ -199,6 +227,20 @@ local function animal(a,pos,height,loosePet)
     end
     local gui=S.label(m,pos+V(0,height+(loosePet and 1.94 or 1.48),0),"","ffffff",58)
     S.petLabel(gui,spec[4],N.fmt(C.rate(a)),loosePet)
+    if rift then
+        gui.Size=UDim2.fromOffset(238,66)
+        gui.Title.Size=UDim2.fromScale(1,.32)
+        gui.Title.Text=a[1]==C.Rift.dragon and "☾  ECLIPSE DRAGON  ☽" or spec[2]
+        gui.Title.TextColor3=hex(a[1]==C.Rift.dragon and "ffe596" or "ffffff")
+        local badge=gui.Title:Clone()
+        badge.Name="RiftOdds"
+        badge.Position=UDim2.fromScale(0,.33)
+        badge.Text="RIFT EXCLUSIVE  •  "..rift.odds.."%"
+        badge.TextColor3=hex("dc9dff")
+        badge.Parent=gui
+        gui.Yield.Size=gui.Title.Size
+        gui.Yield.Position=UDim2.fromScale(0,.66)
+    end
     m:SetAttribute("Animal",a[1])
     m:SetAttribute("Mutation",a[2])
     return m
@@ -221,6 +263,10 @@ local function placeAnimal(state,i)
     local a=state.profile.data.Animals[i]
     local m=animal(a,Style.position(state.pen,state.profile.data.Animals,i),(3.2+C.petGrade(C.Animals[a[1]][4])*.28)*C.PetScale)
     m:PivotTo(m:GetPivot()*CFrame.Angles(0,math.pi,0))
+    if C.Rift.pets[a[1]] then
+        m:SetAttribute("RiftCenter",state.pen.Lawn.Position)
+        m:SetAttribute("RiftPad",math.min(27,m.Bounds.Size.Y*C.Animals[a[1]][6]*1.05))
+    end
     m:SetAttribute("Owner",state.profile.key)
     m:SetAttribute("Home",m:GetPivot().Position)
     m.Name=state.slot.."_"..i
@@ -359,6 +405,7 @@ local function spawnAnimal(a,pos,zone,owner,finder,lock,extra)
     local info={animal=a,zone=zone,untilTime=now+lifetime,pos=pos,owner=owner or finder,release=now+(owner and (lock or 0)+C.Reserve or (lock or 0)+C.FinderReserve),lock=now+(lock or 0)}
     if extra then
         info.regrab=extra.regrab
+        info.testSpawn=extra.testSpawn
         info.private=extra.private
         if extra.private then info.owner=extra.private info.release=info.untilTime end
     end
@@ -507,7 +554,7 @@ local function pick(p,s,root,m)
     m:Destroy()
     s.carry=info.animal
     s.carryAt=clock()
-    s.carryInfo={untilTime=info.untilTime,private=info.private}
+    s.carryInfo={untilTime=info.untilTime,private=info.private,zone=info.zone,testSpawn=info.testSpawn}
     if info.testSpawn and root.Position.Z>=0 then
         return secure(p,s)
     end
@@ -525,6 +572,8 @@ end
 function secure(p,s)
     local d=s.profile.data
     local a=s.carry
+    if not a or not s.carryInfo then return end
+    local earned=Rift.deliver(d,s.carryInfo)
     table.insert(d.Bag,a)
     local isNew=not d.Found[tostring(a[1])]
     if isNew then
@@ -553,6 +602,10 @@ function secure(p,s)
     selectSlot(p,s,#d.Bag)
     stats(p,s)
     signal:FireClient(p,"Secured",a[1],isNew)
+    if earned then
+        notify(p,"Rift capsule earned!","coin")
+        checkpoint(s)
+    end
 end
 local function deposit(p,s,root,index,spot)
     local d=s.profile.data
@@ -724,11 +777,11 @@ local function studioAction(p,s,command,value,mutation)
         if not (sizeId and C.Sizes[sizeId]) then sizeId=2 named=value end
         local query=named:lower():gsub("%s+","")
         for id,pet in C.Animals do
-            if pet[2]:lower():gsub("%s+","")==query or pet[1]:lower()==query then
+            if not C.Rift.pets[id] and (pet[2]:lower():gsub("%s+","")==query or pet[1]:lower()==query) then
                 -- Mutation 0 lays out every mutation in two rows of four.
                 local all=mutation==0
-                local variant=type(mutation)=="number" and C.Mutations[mutation] and mutation or 1
-                for v=all and 2 or variant,all and #C.Mutations or variant do
+                local variant=type(mutation)=="number" and mutation~=C.Rift.mutation and C.Mutations[mutation] and mutation or 1
+                for v=all and 2 or variant,all and C.Rift.mutation-1 or variant do
                     local i=v-2
                     local spot=all and V((i%4-1.5)*12,0,-10-i//4*13) or V(0,0,-6)
                     local pos=root.CFrame:PointToWorldSpace(spot)
@@ -755,6 +808,52 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
     local d=s.profile.data
     if type(action)~="string" then return end
 
+    if action=="RiftOpen" or action=="RiftConfirm" or action=="RiftApply" then
+        if s.carry or root.Position.Z<0 or not Profiles.safe(s.profile) then return end
+        local function reject(reason)
+            signal:FireClient(p,"RiftError",reason or "Selection changed. Choose the animal again.")
+        end
+        if revision~=s.revision or arg~=d.Rift.serial then return reject() end
+        if action=="RiftOpen" then
+            local stand=W.Hub.Permanent.RiftIncubator.OpenEgg
+            if not ((root.Position-stand.Position).Magnitude<=C.Rift.range) then return reject("Move closer to the incubator.") end
+            if clock()<(s.nextRift or 0) then return reject("Wait a moment.") end
+            local result,reason=Rift.open(d,arg,option,os.time())
+            if not result then return reject(reason) end
+            s.nextRift=clock()+.65
+            checkpoint(s)
+            if result.kind=="pet" then
+                p:SetAttribute("EventOrigins",Http:JSONEncode(d.EventOrigins))
+                if consider(s,d.Bag[#d.Bag]) then exhibit(s) end
+            end
+            stats(p,s)
+            signal:FireClient(p,"RiftResult",result)
+        elseif action=="RiftConfirm" then
+            local a=Rift.target(d,arg,option)
+            if not a then return reject() end
+            local token=Http:GenerateGUID(false)
+            s.confirm={animal=a,request=option,token=token,expires=clock()+60}
+            local after=table.clone(a)
+            after[2]=option.mutation
+            signal:FireClient(p,"RiftQuote",token,{old=C.rate(a),new=C.rate(after),revision=revision,serial=arg,
+                mutation=option.mutation,index=option.index,owned=option.owned})
+        else
+            local q=s.confirm
+            if not q or q.token~=option or clock()>q.expires or Rift.target(d,arg,q.request)~=q.animal then return reject() end
+            s.confirm=nil
+            local a=Rift.apply(d,arg,q.request)
+            if not a then return reject() end
+            checkpoint(s)
+            if q.request.owned then
+                local index=q.request.index
+                s.models[index]:Destroy()
+                placeAnimal(s,index)
+            elseif s.selected==q.request.index then selectSlot(p,s,s.selected) end
+            stats(p,s)
+            signal:FireClient(p,"RiftApplied",C.Mutations[a[2]][1])
+        end
+        return
+    end
     if action=="Mine" then mine(p,s,root,arg) return end
     if action=="Pick" and typeof(arg)=="Instance" then pick(p,s,root,arg) return end
     if action=="Drop" then
@@ -762,7 +861,7 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
         if not s.carry or not info or not s.zone or root.Position.Z>=-3 or clock()-s.carryAt<C.DropDelay then return end
         if clock()<(s.knockUntil or 0) or root.Position.Y>C.floorY(root.Position.Z)+9 then return end
         local spot=footing(root.Position)
-        local m=spawnAnimal(s.carry,spot,s.zone,p,nil,nil,{regrab=true,private=info.private,
+        local m=spawnAnimal(s.carry,spot,s.zone,p,nil,nil,{regrab=true,private=info.private,testSpawn=info.testSpawn,
             life=math.clamp(info.untilTime-clock(),12,C.Lifetime)})
         watch(s.zone,m,spot,clock())
         clearCarry(p,s)
@@ -879,7 +978,9 @@ local function train(p,s,dt,h)
     if s.training<C.TrainSeconds then return end
     s.training-=C.TrainSeconds
     local amount=C.training(d.Mill,C.TrailRank[d.Trail])
+    local before=C.highest(d.Speed)
     addSpeed(p,d,amount)
+    if C.highest(d.Speed)~=before then stats(p,s) end
     s.speed=movementSpeed(s,d)
     h.WalkSpeed=s.speed
     p:SetAttribute("Speed",d.Speed)
@@ -970,6 +1071,11 @@ Run.Heartbeat:Connect(function(dt)
             warn("Player update failed for "..p.Name,err)
         end
         s.profile.data.Playtime+=seconds
+        local data=s.profile.data
+        if seconds>0 and data.Rift.boostEnd>0 and data.Rift.boostEnd<=os.time() then
+            data.Rift.boostEnd=0
+            stats(p,s)
+        end
         if seconds>0 and s.income~="0" then
             s.profile.data.Cash=N.add(s.profile.data.Cash,N.scale(s.income,seconds))
             p:SetAttribute("Cash",s.profile.data.Cash)

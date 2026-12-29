@@ -21,6 +21,8 @@ local looks={
     -- Void: nearly black violet. Only the lightest parts catch the cyan rim.
     [10]={shade={"030108","1b0a3c","7af2ff"},ramp={{0,"030108"},{.42,"12062a"},{.8,"2b1062"},{.92,"4c2ab4"},{1,"7af2ff"}},
         neon="7af2ff",material="SmoothPlastic",reflect=.1,light="6f4dff"},
+    [12]={shade={"100921","54228c","e9acff"},ramp={{0,"080517"},{.35,"201036"},{.47,"482172"},{.5,"be59ff"},{.54,"311555"},{.76,"673399"},{.81,"e7afff"},{.85,"9142de"},{1,"f7d8ff"}},
+        neon="e691ff",material="SmoothPlastic",light="9b42ee"},
     -- Christmas: evergreen shadows, red coat, snow on top. Narrow steps keep green and red from mixing into brown.
     [11]={shade={"0a4a2b","e02634","ffffff"},ramp={{0,"062f1d"},{.36,"0f6b3a"},{.48,"168a47"},{.55,"b01526"},{.85,"ee2c3d"},{.92,"fff0ec"},{1,"ffffff"}},
         neon="ffe08a",material="SmoothPlastic",reflect=.04,light="ffbe66"},
@@ -131,6 +133,10 @@ local layers={
         {on="foot",art="Puff",color="150830",rate=5,life={1.2,1.9},size=.27,speed={.05,.16},spread=60,fade=.35,spin=35},
         {on="ring",art="Ring",size=1.04,color="5ff0ff",spin=30,fade=.05},
         {on="ring",art="Ring",size=.84,color="7d3cff",spin=-45,fade=.3},
+    },
+    [12]={
+        {on="field",art="Glint",rate=4,life={.7,1.3},size=.12,pulse=true,color="f1abff",glow=.85,spin=45},
+        {on="foot",art="FlameVoid",rate=3,life={.8,1.25},size=.19,speed={.18,.49},color="9f45ff",fade=.4},
     },
     [11]={
         {on="top",art="FlakeIce",rate=7,life={1.8,2.6},size=.11,speed={.1,.3},spread=80,gravity=-.26,wind=.08,spin=90},
@@ -369,6 +375,31 @@ function FX.dress(m)
                 table.insert(entry.emitters,{e=e,rate=9,near=true})
             end
             table.insert(entry.orbits,{p=p,trail=trail,a=i*math.pi*2/(variant==5 and 2 or 3)})
+        end
+    end
+    if variant==12 then
+        -- Two asymmetric lightning fissures hug the flanks, scaled to the visible mesh.
+        for _,sign in {-1,1} do
+            local prev
+            local field=host("field")
+            for i,point in {V(.29,-.29,.29),V(.4,-.14,.24),V(.37,-.04,.28),V(.43,.11,.21),V(.29,.25,.23)} do
+                local knot=Instance.new("Attachment")
+                knot.Position=point*V(sign,1,1)*size
+                knot.Parent=field
+                if prev then
+                    local seam=Instance.new("Beam")
+                    seam.Attachment0=prev
+                    seam.Attachment1=knot
+                    seam.Width0=i==2 and 0 or s*.012
+                    seam.Width1=i==5 and 0 or s*.012
+                    seam.LightEmission=.78
+                    seam.Color=ColorSequence.new(hex("ac48ff"),hex("ecaaff"))
+                    seam.Segments=1
+                    seam.FaceCamera=true
+                    seam.Parent=field
+                end
+                prev=knot
+            end
         end
     end
     if variant==11 then

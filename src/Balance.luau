@@ -100,6 +100,15 @@ C.Tiers={"Common","Uncommon","Rare","Epic","Legendary","Mythical","Divine","Cele
 C.Colors={"f4ffe4","82ff55","45dfff","b275ff","ffce35","ff579e","ff363e","7466ff",
     "cf43ff","ff8535","6946ff","ffa2d9","69ffef","ffedac","afffff","ff5b6e","3fe08a","ff2bd0"}
 C.EventTier,C.GuardianTier,C.SecretTier=16,17,18
+C.Rift=require(Content.Rift)
+C.Tiers[C.Rift.tier]="RIFT EXCLUSIVE"
+C.Colors[C.Rift.tier]="ce86ff"
+function C.highest(speed)
+    for i=#C.Zones,2,-1 do
+        if not N.less(speed,C.Zones[i].recommended) then return i end
+    end
+    return 1
+end
 -- Retain the original physical scale for placement, height and reach.
 function C.petGrade(rarity) return math.clamp(rarity,1,7) end
 -- One coordinate system for terrain, triggers, spawns and projected routes.
@@ -325,6 +334,8 @@ C.Mutations={{"",100,"ffffff",0,0,0},{"Golden",250,"ffcc24",500,0,1},{"Crystal",
     {"Infernal",210,"ff6a1f",110,.51,4},{"Shadow",300,"8a4dff",35,.85,6},{"Celestial",400,"fff0a0",5,1.19,8},
     -- Event only. A zero weight keeps them out of ordinary rolls.
     {"Void",450,"8a2bff",0,0,9},{"Christmas",380,"ff4d5e",0,0,8}}
+C.Mutations[C.Rift.mutation]={"Rift",250,"b863ff",0,0,9}
+C.RiftPool,C.RiftTickets=C.Rift.catalog(C.Mutations)
 C.Sounds={impact=9119319842,tap=9120917813,air=9113070119,wood=85627339784091,pluck=98343299757051,
     alert=9120040597,breakRock=102760501381978,whoosh=132163823091536,crack=9113959343,
     pop=9120917813,coin=85627339784091,
@@ -509,6 +520,7 @@ for zone=1,12 do
     C.Bonus[127+zone]=300
 end
 C.Bonus[139]=450
+for id,pet in C.Rift.pets do C.Bonus[id]=pet.share end
 C.Peak={}
 -- Event animals start from the middle ground between a biome's average and its best animal, so
 -- they are a clear gain in every biome without skipping the first upgrades.
@@ -518,6 +530,8 @@ function C.base(a)
     local share=C.Bonus[a[1]]
     if not share then return C.Animals[a[1]][3] end
     local zone=a[1]>=116 and a[1]<=127 and a[1]-115 or a[1]>=128 and a[1]<=139 and a[1]-127 or a[9] or 1
+    -- Slot 9 is immutable. Slot 10 is recalculated only for the active dragon.
+    if a[1]==C.Rift.dragon and a[10] then zone=math.max(zone,a[10]) end
     local from=C.Animals[a[1]][4]==C.EventTier and C.Anchor or C.Peak
     return N.scale(from[math.clamp(zone,1,#C.Zones)],share,100)
 end
@@ -679,9 +693,21 @@ for id=104,115 do bonus(id,"event",1,2) end
 for zone=1,12 do bonus(115+zone,"guardian",zone,3) end
 for zone=1,12 do bonus(127+zone,"secret",zone,zone==12 and 8 or 5) end
 
+for id=C.Rift.first,C.Rift.dragon do
+    local row={key="rift_find_"..id,zone="rift",ids={id},name=C.Animals[id][2],cash=C.Animals[id][3]}
+    table.insert(C.Rewards,row)
+    discoveryIds[id]=#C.Rewards
+end
+
 -- Never mutate the shared catalog with a player's first event biome.
 function C.rewardFor(index,origins)
     local row=C.Rewards[index]
+    if row and row.zone=="rift" and origins then
+        local id=row.ids[1]
+        local personal=table.clone(row)
+        personal.cash=C.base({id,[9]=origins[tostring(id)]})
+        return personal
+    end
     if row and row.zone=="event" and origins then
         return payout(table.clone(row),origins[tostring(row.ids[1])],row.factor)
     end

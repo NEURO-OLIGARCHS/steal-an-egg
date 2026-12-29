@@ -84,6 +84,7 @@ function Profiles.migrate(d)
     assert(C.RanchSlots[d.Ranch]>=#d.Animals and C.Drills[d.Tier] and C.Drills[d.Drill])
     assert((d.Trail==0 or (C.TrailRank[d.Trail] and d.TrailSet[tostring(d.Trail)])) and (d.Mill==0 or C.Economy[d.Mill]))
     assert(type(d.Claims)=="table")
+    require(script.Parent.RiftService).init(d)
     return d
 end
 local function fresh() return Profiles.migrate(defaults()) end

@@ -89,6 +89,27 @@ def run(out_dir, res=(900, 900), clips=None):
         "head": ((8, -17, 12.8), (0, -5.6, 10.8)),
     }
     wanted = (os.environ.get("CP_VIEWS") or "front34,back34").split(",")  # extra views only for debugging
+    if meta["family"] == "rift":
+        # Fit extended wings and tails from their projected vertices in both views.
+        cam.data.type = "ORTHO"
+        pts = [o.matrix_world @ v.co for o in bpy.context.scene.objects
+               if o.type == "MESH" and o.parent == arm for v in o.data.vertices]
+        cam.data.ortho_scale = 0.1
+        for name, side in (("front34", 1), ("back34", -1)):
+            angle = {"GlowFox": .88, "EclipseDragon": .824, "RiftLeviathan": .64}.get(meta["name"], .45)
+            eye = Vector((side * angle, -side, .21)).normalized() * (h * 4)
+            q = (-eye).to_track_quat("-Z", "Y")
+            projected = [q.inverted() @ p for p in pts]
+            lo, hi = [Vector([fn(p[i] for p in projected) for i in range(3)]) for fn in (min,max)]
+            centre = q @ ((hi+lo)/2)
+            views[name] = (centre+eye, centre)
+            cam.data.ortho_scale = max(cam.data.ortho_scale, max((hi-lo)[:2])*1.14)
+        sc = Vector
+        world = bpy.context.scene.world
+        world.node_tree.nodes["Background"].inputs["Color"].default_value = (.085,.056,.21,1)
+        bpy.data.objects["PV_Ground"].hide_render = True
+        bpy.data.lights["PV_Fill"].energy = 3.2
+        bpy.data.lights["PV_Fill"].color = (.74,.35,1)
     for name, (pos, tgt) in views.items():
         if name not in wanted:
             continue

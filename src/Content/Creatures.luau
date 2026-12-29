@@ -147,4 +147,9 @@ return {
     [145]={"FireHorse","Fire Horse",17,14,"stomp",0.535},
     [146]={"Phoenix","Phoenix",17,15,"flap",0.719},
     [147]={"FireDragon","Fire Dragon",17,15,"flap",0.861},
+    [148]={"GlowFox","Glow Fox",1,19,"hop",.68},
+    [149]={"RiftTurtle","Rift Turtle",1,19,"stomp",.6},
+    [150]={"RiftGorilla","Rift Gorilla",1,19,"stomp",.65},
+    [151]={"RiftLeviathan","Rift Leviathan",1,19,"float",1.08},
+    [152]={"EclipseDragon","Eclipse Dragon",1,19,"flap",1.19},
 }
