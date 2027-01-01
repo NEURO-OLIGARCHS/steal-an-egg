@@ -44,19 +44,107 @@ local function weather()
         emitters[i]={e=e,rate=row[3]}
     end
 end
+local function illumination(stand,m)
+    local C=require(R.Balance)
+    local id=m:GetAttribute("Animal")
+    local tier=C.Animals[id][4]
+    local tint=hex(C.Rift.pets[id] and "b24aff" or tier==C.SecretTier and "ff4286" or "ffbc41")
+    local tip=hex(C.Rift.pets[id] and "ff9bff" or "fff491")
+    local stage=stand:GetAttribute("Stage")
+    local gems={}
+    for _,piece in stand:GetChildren() do
+        if piece.Name=="Halo" or piece.Name=="Inlay" or piece.Name=="Jewel" then
+            piece.Color=tint
+            table.insert(gems,piece)
+        end
+    end
+    local holder=Instance.new("Folder")
+    holder.Name="TrophyLight"
+    holder.Parent=stand
+    local orbs={}
+    for i=1,3 do
+        local orb=Instance.new("Part")
+        orb.Name="Spark"
+        orb.Anchored=true
+        orb.CastShadow=false
+        orb.CanTouch=false
+        orb.CanCollide=false
+        orb.CanQuery=false
+        orb.Material=Enum.Material.Neon
+        orb.Size=V(.25,.46,.25)
+        orb.Color=tip
+        orb.Transparency=1
+        orb.CFrame=stage
+        orb.Parent=holder
+        local trail=Instance.new("Trail")
+        local a,b=Instance.new("Attachment",orb),Instance.new("Attachment",orb)
+        a.Position=V(0,.14,0)
+        b.Position=-a.Position
+        trail.Attachment0=a
+        trail.Attachment1=b
+        trail.FaceCamera=true
+        trail.Lifetime=.46
+        trail.LightEmission=1
+        trail.Color=ColorSequence.new(tip,tint)
+        trail.Transparency=NumberSequence.new(.2,1)
+        trail.Enabled=false
+        trail.Parent=orb
+        orbs[i]=orb
+    end
+    local light=Instance.new("PointLight")
+    light.Color=tint
+    light.Brightness=1.6
+    light.Range=12
+    light.Enabled=false
+    light.Parent=stand.Mirror
+    local active=false
+    local function step(now,enabled)
+        if enabled~=active then
+            active=enabled
+            light.Enabled=active
+            for _,orb in orbs do
+                orb.Transparency=active and 0 or 1
+                orb.Trail.Enabled=active
+            end
+        end
+        if not active then return end
+        for i,orb in orbs do
+            local angle=now*1.16+i*math.pi*2/3
+            orb.CFrame=stage*A(0,angle,0)*CF(4.32,.48+.58*math.sin(2*angle),0)*A(.62,angle,.7)
+        end
+    end
+    local function clear()
+        holder:Destroy()
+        light:Destroy()
+        for _,piece in gems do
+            piece.Color=hex(piece.Name=="Halo" and "ffcd4a" or piece.Name=="Jewel" and "ffe77d" or "ffce56")
+        end
+    end
+    return step,clear
+end
 local function watch(stand)
     local function show(m)
         if m.Name~="Exhibit" then return end
-        Models.attach(m,true)
+        local home=m:GetPivot()
+        local delay=.8
+        repeat
+            local ok=pcall(Models.attach,m,true)
+            if not m.Parent then return end
+            if ok and Models.visible(m) then break end
+            task.wait(delay)
+            delay=math.min(delay*2,8)
+        until not m.Parent
+        if m.Parent~=stand then return end
         Models.dress(m)
-        if m.Parent then exhibits[m]=m:GetPivot() end
+        local step,clear=illumination(stand,m)
+        exhibits[m]={home=home,step=step,clear=clear}
     end
     local plate=stand:FindFirstChild("Plate")
     local gui=plate and plate:FindFirstChildOfClass("SurfaceGui")
     if gui then gui.RootLocalizationTable=require(R.HudLocale) end
     stand.ChildAdded:Connect(show)
     stand.ChildRemoved:Connect(function(m)
-        exhibits[m]=nil
+        if exhibits[m] then exhibits[m].clear() exhibits[m]=nil end
         if m:GetAttribute("Sculpture") then Models.detach(m) end
     end)
     for _,m in stand:GetChildren() do task.spawn(show,m) end
@@ -88,10 +176,14 @@ end
 function Festive.step(now,_,camera,reduced)
     local at=camera
     -- Exhibits turn slowly and only near the camera.
-    for m,home in exhibits do
-        if not m.Parent then exhibits[m]=nil continue end
-        if (home.Position-at).Magnitude<85 then
-            m:PivotTo(home*CF(0,math.sin(now*1.3+home.X)*.06,0)*A(0,now*.55,0))
+    for m,item in exhibits do
+        if not m.Parent then item.clear() exhibits[m]=nil continue end
+        local home=item.home
+        local distance=(home.Position-at).Magnitude
+        item.step(now,not reduced and distance<68)
+        if distance<85 then
+            local lift=reduced and 0 or math.sin(now*1.65+home.X)*.19
+            m:PivotTo(home*CF(0,lift,0)*A(0,now*.43,0))
             if m:GetAttribute("RigReady") then require(R.Content.Rig).pose(m,"Idle",now,reduced) end
         end
     end

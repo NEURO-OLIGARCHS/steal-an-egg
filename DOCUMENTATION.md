@@ -84,7 +84,7 @@ Biomes are data modules in `ReplicatedStorage.Content.Biomes`, sorted by `order`
 | 9 | Marble Sanctum (marble) | 5T | 246.29 | Regent (Regent) | 234.56 | 7.20 | 1.96 s | Aureon, Laurelpup, Atrium Colt, Laurelfawn, Alabaster Ox, Marblehorn, Atrium Warden, Lumane |
 | 10 | Neon Circuit (neon) | 120T | 286.93 | Overcharge (Overcharge) | 273.27 | 7.45 | 1.82 s | Bytebit, Glitchpup, Voltbreaker, Hexshell, Pulse Relay, Pixelynx, Spline Drake, Voltail |
 | 11 | Gilded Vault (vault) | 2.4Qa | 328.11 | Jade Colossus (Jadecolossus) | 312.48 | 7.70 | 1.70 s | Coinpurr, Coincub, Topaz Prince, Gilt Antler, Gemhorn, Obsidian Rex, Crownstripe, Mintcrest |
-| 12 | Volcanic Ascent (volcano) | 40Qa | 369.32 | Caldera Warden (Pyrotusk) | 351.73 | 7.70 | 1.70 s | Own roster 140-147 |
+| 12 | Volcanic Ascent (volcano) | 40Qa | 369.32 | Caldera Warden (Pyrotusk) | 351.73 | 7.70 | 1.70 s | Own roster 140-147 and 153-155 |
 
 Guardian base speed equals the recommended walk speed divided by the chase margin (1.05). Crownfang uses starting speed divided by the same margin so an untrained player can escape. Acceleration scales with top speed.
 
@@ -175,10 +175,10 @@ Divine is red and Celestial blends blue and purple. Mythical and higher labels s
 | 90 | Cogpup | Monster Factory | Rare | 10 | 1,000,000 | hop | Cogpup |
 | 23 | Ticktock | Monster Factory | Epic | 10 | 1,000,000 | clock | Ticktock |
 | 54 | Visorclaw | Monster Factory | Legendary | 10 | 1,250,000 | clock | Gaugekeeper |
-| 55 | Rivet Rex | Monster Factory | Legendary | 10 | 1,620,000 | stomp | RivetRover |
+| 55 | Robo Rex | Monster Factory | Legendary | 10 | 1,620,000 | stomp | RivetRover |
 | 91 | Pistonhog | Monster Factory | Mythical | 10 | 2,200,000 | hop | Pistonhog |
 | 56 | Kilnheart | Monster Factory | Divine | 10 | 2,200,000 | stomp | Kilnheart |
-| 57 | Pressmaster | Monster Factory | Celestial | 10 | 3,000,000 | grump | Pressmaster |
+| 57 | Mech Titan | Monster Factory | Celestial | 10 | 3,600,000 | grump | Pressmaster |
 | 24 | Servo | Monster Factory | Celestial | 10 | 4,500,000 | spring | Twizzle |
 | 25 | Wishwing | Celestial Kingdom | Legendary | 11 | 20,000,000 | flutter | Wishwing |
 | 92 | Cometpup | Celestial Kingdom | Legendary | 11 | 20,000,000 | hop | Cometpup |
@@ -236,6 +236,9 @@ Divine is red and Celestial blends blue and purple. Mythical and higher labels s
 | 145 | Fire Horse | Volcanic Ascent | Absolute | 17 | 1,400,000,000,000,000 | stomp | FireHorse |
 | 146 | Phoenix | Volcanic Ascent | Prismatic | 17 | 2,000,000,000,000,000 | flap | Phoenix |
 | 147 | Fire Dragon | Volcanic Ascent | Prismatic | 17 | 3,000,000,000,000,000 | flap | FireDragon |
+| 153 | Cinder Crab | Volcanic Ascent | Ethereal | 17 | 420,000,000,000,000 | stomp | CinderCrab |
+| 154 | Ember Hare | Volcanic Ascent | Absolute | 17 | 970,000,000,000,000 | hop | EmberHare |
+| 155 | Obsidian Moth | Volcanic Ascent | Prismatic | 17 | 2,100,000,000,000,000 | flap | ObsidianMoth |
 
 ### Selected models (biomes 7–11)
 
@@ -292,10 +295,11 @@ Each biome lists its deposits as `{id, title, rarity, rank, mineral, species, [h
 | 22 | Coin Hoard | Vault | Legendary | 16 | 27T | Large Gold | Coinpurr 48.75%, Crownstripe 0.5%, Topaz Prince 34.45%, Mintcrest 0.05%, Coincub 16.25% |
 | 23 | Jade Idol | Vault | Mythical | 16 | 40.5T | Large Gold | Crownstripe 2%, Coinpurr 78.8%, Gilt Antler 9.75%, Obsidian Rex 6%, Gemhorn 3.25%, Mintcrest 0.2% |
 | 25 | Caldera | Volcano | Mythical | 17 | 351T | LargeDiamond | Lava Lizard 30%, Lava Snake 30%, Fire Monkey 29.1%, Lava Golem 4%, Lava Wolf 4%, Fire Horse 1.5%, Phoenix 1.25%, Fire Dragon 0.15% |
+| 27 | Obsidian | Volcano | Mythical | 17 | 351T | LargeDiamond | Cinder Crab 89.1%, Ember Hare 9.5%, Obsidian Moth 1.4% |
 
-Deposit IDs are persistent and independent of drill ranks. Mythical deposits in biomes 6–11 use 150% HP before size. Caldera has 351T normal HP and 780T Large HP. Anomalies cap at 780T. Seasonal ID 13 and retired Vault Jackpot ID 24 remain reserved. No permanent jackpot spawns. Monster Vat (26) copies the pool, odds and HP of Clockwork.
+Deposit IDs are persistent and independent of drill ranks. Mythical deposits in biomes 6–11 use 150% HP before size. Caldera and Obsidian have 351T normal HP and 780T Large HP. Anomalies cap at 780T. Seasonal ID 13 and retired Vault Jackpot ID 24 remain reserved. No permanent jackpot spawns. Monster Vat (26) copies the pool, odds and HP of Clockwork.
 
-The rarity column above is the internal deposit tier used by effects. The label over an egg uses `C.eggTier`: the best animal rarity that a base roll reaches at least 1% of the time, counting all higher tiers. It ranges from Common in Primal Jungle to Prismatic at Jade Idol and Caldera. Rarer jackpots are not promised.
+The rarity column above is the internal deposit tier used by effects. The label over an egg uses `C.eggTier`: the best animal rarity that a base roll reaches at least 1% of the time, counting all higher tiers. It ranges from Common in Primal Jungle to Prismatic at Jade Idol, Caldera and Obsidian. Rarer jackpots are not promised.
 
 ### Deposit presentation
 
@@ -371,9 +375,9 @@ Reduced FX limits decorative effects while keeping the same server timing. A ski
 
 - A hatched creature stays loose for 35 s after the 1.75 s landing sequence. The server blocks pickup for everyone during the reveal.
 - Pick up within 10 studs plus size-dependent reach with Q (or E when no deposit is nearby), holding the drill slot and with room in the pack. A carried creature cannot enter the pack before extraction.
-- Pickup wakes the biome guardian, which targets the nearest active carrier from its biome: Idle → Alert → Chase → Attack → Recovery → Return. Only the target hears the chase music.
-- A catch drops the creature where the carrier was caught and knocks the carrier toward safety with the biome's `kick`. The drop gets a fresh 35 s lifetime and a 4 s reservation for the original owner. Carriers never lose health.
-- After a pickup, a 3 s grace period protects the carrier.
+- Pickup wakes the biome guardian, which targets the nearest active carrier from its biome: Idle → Alert → Chase → Attack → Return. Only the target hears the chase music.
+- At the attack marker (0.10 s), a catch drops the creature where the carrier was caught and knocks the carrier toward safety with the biome's `kick`. The drop gets a fresh 35 s lifetime and a 4 s reservation for the original owner. Carriers never lose health. With no other target the guardian returns directly to its post.
+- Every pickup locks voluntary dropping for 3 seconds. Pickup grants no immunity. Voluntarily dropped animals retain chase speed and skip the next alert on recovery.
 
 ### Extraction
 

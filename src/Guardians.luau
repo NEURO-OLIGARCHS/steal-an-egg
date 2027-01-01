@@ -137,9 +137,7 @@ local function lanePatrol(world,g,i,dt,now)
     g.model:SetAttribute("BasePose",CFrame.lookAt(point,point-forward))
 end
 
--- States: Idle -> Alert -> Chase -> Attack -> Recovery (short stun) -> Guard (circles the animal
--- that was knocked loose) -> Return (fast, retargets carriers) -> Idle. Only carriers of this
--- zone are targets, so a player who lost the pet is never pursued again.
+-- Lock the swept contact through the authored strike, then return to the post.
 return function(world,states,character,onCatch)
     local group={}
     for i,zone in C.Zones do
@@ -151,6 +149,7 @@ return function(world,states,character,onCatch)
         group[i]={model=m,home=home,pos=home.Position/route,phase="Idle",since=0,speed=0,zone=zone}
         m:SetAttribute("State","Idle")
         m:SetAttribute("BasePose",home)
+        m:SetAttribute("StrikeDuration",T.impact)
         m:SetAttribute("ChaseSpeed",zone.speed*C.RouteScale)
     end
     local function target(g,i)
@@ -181,20 +180,33 @@ return function(world,states,character,onCatch)
         g.listener=p
         if p then p:SetAttribute("Pursued",i) end
     end
+    local function strike(g,i,p,now)
+        pursue(g,i,nil)
+        transition(g,"Attack",now)
+        g.victim,g.cargo=p,states[p].carryInfo
+        g.cargo.struck=true
+    end
     local function step(g,i,dt,now)
         local z=g.zone
         local age=now-g.since
         if g.phase=="Attack" then
-            if age>=.54 then transition(g,"Recovery",now) end
+            local victim=g.victim
+            local s=states[victim]
+            local root=s and s.carryInfo==g.cargo and s.zone==i and character(victim)
+            if root then
+                local delta=(root.Position-g.pos*route)*V(1,0,1)
+                if delta.Magnitude>.01 then
+                    local point=root.Position-delta.Unit*math.min(delta.Magnitude,z.reach*.8)
+                    move(g,V(point.X,g.pos.Y,math.min(-.1,point.Z/C.RouteScale)),dt)
+                end
+                if age+1e-6<T.impact then return end
+                onCatch(victim,s,i,z,now,g.pos*route)
+            end
+            g.victim,g.cargo=nil,nil
+            transition(g,"Return",now)
             return
         end
         local p,dist,goal,root=target(g,i)
-        if g.phase=="Recovery" then
-            -- Short stun after a catch; then chase another carrier or rush home.
-            g.speed=0
-            if age>=T.stun then transition(g,p and "Alert" or "Return",now) end
-            return
-        end
         if not p then
             pursue(g,i,nil)
             if z.patrol and (g.phase=="Idle" or g.phase=="Patrol") then
@@ -218,23 +230,6 @@ return function(world,states,character,onCatch)
                 return
             end
             if g.phase=="Idle" then return end
-            local hold=g.hold
-            if hold and (now>=hold.till or not hold.model.Parent) then hold=nil g.hold=nil end
-            if hold then
-                -- Stay with the dropped animal for a while, outside its pickup reach.
-                if g.phase~="Guard" then
-                    transition(g,"Guard",now)
-                    -- Clients know the walking gait of this state already.
-                    g.model:SetAttribute("State","Patrol")
-                    local away=g.pos-hold.pos
-                    g.angle=math.atan2(away.Z,away.X)
-                end
-                g.angle+=dt*math.min(g.zone.speed,82)*.32/T.ring
-                g.speed=math.min(z.speed,82)*.55
-                local spot=hold.pos+V(math.cos(g.angle),0,math.sin(g.angle))*T.ring
-                move(g,V(math.clamp(spot.X,-62,62),g.pos.Y,math.min(-8/C.RouteScale,spot.Z)),dt)
-                return
-            end
             if g.phase~="Return" then transition(g,"Return",now) end
             g.speed=z.speed*T.returnBoost
             move(g,g.home.Position/route,dt)
@@ -244,7 +239,16 @@ return function(world,states,character,onCatch)
                 g.model:SetAttribute("BasePose",g.home)
                 transition(g,"Idle",now)
             end
-        elseif g.phase=="Idle" or g.phase=="Patrol" or g.phase=="Return" or g.phase=="Guard" then
+        elseif ((goal-g.pos)*route).Magnitude<=z.reach then
+            -- A nearby pickup can be intercepted even before the initial alert.
+            strike(g,i,p,now)
+        elseif g.phase~="Chase" and states[p].carryInfo.pursuitSpeed~=nil then
+            -- The animal keeps pursuit momentum across a drop, including handoffs.
+            -- Never inherit the much faster return speed.
+            g.speed=states[p].carryInfo.pursuitSpeed
+            transition(g,"Chase",now)
+            pursue(g,i,p)
+        elseif g.phase=="Idle" or g.phase=="Patrol" or g.phase=="Return" then
             g.speed=0
             transition(g,"Alert",now)
         elseif g.phase=="Alert" then
@@ -270,39 +274,23 @@ return function(world,states,character,onCatch)
             g.speed=math.min(top,g.speed+dt*z.accel*band)
             local v=root.AssemblyLinearVelocity*V(1,0,1)/route
             local aim=goal+v*math.min(T.lead,dist/math.max(g.speed,1))
-            local protected=s.deadline>now
-            local away=g.pos-goal
-            local buffer=z.reach+T.shadow+cushion
-            if protected and dist>.1 and dist<buffer+g.speed*dt then
-                aim=goal+away.Unit*buffer
-            end
+            s.carryInfo.pursuitSpeed=g.speed
             move(g,V(aim.X,goal.Y,math.min(-4/C.RouteScale,aim.Z)),dt)
             -- A fast carrier can cover several catch radii in one server update.
-            -- Sweep relative movement, excluding all time covered by pickup grace.
             local delta=goal-g.pos
             local nearest=delta*route
-            if g.previous and s.deadline<=now-dt then
+            if g.previous then
                 local change=(delta-g.previous)*route
                 local u=math.clamp(nearest:Dot(change)/math.max(.0001,change:Dot(change)),0,1)
                 nearest-=change*u
             end
             g.previous=delta
-            if not protected and nearest.Magnitude<=z.reach then
-                pursue(g,i,nil)
-                transition(g,"Attack",now)
-                g.hold=nil
-                local model,spot=onCatch(p,states[p],i,z,now,g.pos*route)
-                if model then g.hold={model=model,pos=V(spot.X,g.pos.Y,spot.Z/C.RouteScale),till=now+T.guard} end
-            end
+            if nearest.Magnitude<=z.reach then strike(g,i,p,now) end
         end
     end
-    -- Second result: keep a guardian beside an animal its carrier put down.
-    return function(dt,now)
+    return function(dt,now,attacksOnly)
         for i,g in group do
-            step(g,i,dt,now)
+            if not attacksOnly or g.phase=="Attack" then step(g,i,dt,now) end
         end
-    end,function(i,model,pos,now)
-        local g=group[i]
-        if g then g.hold={model=model,pos=V(pos.X,g.home.Position.Y,pos.Z/C.RouteScale),till=now+T.guard} end
     end
 end

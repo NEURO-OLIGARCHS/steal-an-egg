@@ -84,7 +84,16 @@ function ToolMesh.warm(key)
     busy=false
     entry.ready=ok
     entry.loading=false
-    if not ok then warn("Unable to build drill "..key..". Check Mesh / Image APIs and mesh memory.",err) end
+    if not ok then
+        for _,list in {entry.static,entry.rotor} do
+            for _,item in list do
+                item.part:Destroy()
+                if item.mesh then item.mesh:Destroy() end
+            end
+        end
+        cache[key]=nil
+        warn("Unable to build drill "..key,err)
+    end
     return ok
 end
 
@@ -158,7 +167,8 @@ end
 -- Never yields. Returns nil until warm has finished, so callers can fall back.
 function ToolMesh.build(key,name)
     local entry=cache[key]
-    if not entry or not entry.ready then return nil end
+    if not entry then task.defer(ToolMesh.warm,key) return nil end
+    if not entry.ready then return nil end
     local model=Instance.new("Model")
     model.Name=name
     model.WorldPivot=CF()

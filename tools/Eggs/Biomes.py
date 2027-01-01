@@ -1000,7 +1000,44 @@ def idol():
                 ball((r, h * .62, r), "0fbf6a 5fffa0 f0ffd8", (k * 2.95 + x, 2.65 + h * .45, 1.05), taper=.5, n=9, k=7)
 
 
+def obsidian():
+    shell = Shell(4.05, 2.64, 2.05)
+    rock = "120e26 241938 44365e 806599"
+    fire = "c31436 ff4821 ffad1e fff28a"
+    shell.draw(lambda t,a: shade(rock, .16 + .53*t + .13*cos(8*a+9*t)), 19, 32,
+               lambda t,a: .035*cos(8*a+9*t), ang=22)
+    with group("Glow"):
+        for i in range(7):
+            a = 2*pi*i/7
+            shell.line([(a+.18,1.66),(a-.13,2.77),(a,3.54),(a-.18,4.14),
+                        (a+.12,5.25),(a-.1,6.42)],.09,fire,.055,n=5,dense=1)
+        ring(6.34,1.05,.11,fire,steps=24)
+    for i in range(7):
+        a = 2*pi*i/7
+        with at((0,0,0),ry=a):
+            with at((0,6.28,1.03),rx=.31):
+                lathe([(.34,0),(.38,.31),(.05,1.17 if i%2 else .82)],rock,6)
+            gem((0,6.57,1.42),.2,fire,pi/2)
+    with shell.on(0,4.15,.22):
+        for size,z,pal in [(1.15,0,rock),(.94,.15,GOLD),(.77,.32,fire)]:
+            box((0,0,z),(size,size,.29),pal,.1,rz=pi/4)
+    with group("Mossy1"):
+        lathe([(3.7,0),(3.98,.25),(3.68,.56),(2.83,.77),(2.6,1.27),(2.1,1.47)],rock,16)
+    with group("Ice"):
+        ring(.64,3.43,.14,fire)
+        ring(1.43,2.17,.16,fire)
+    for i in range(12):
+        with at((0,0,0),ry=i*pi/6):
+            with group("Mossy"+str(2+i%4)), at((0,.24,2.93),rx=.25):
+                h=1.28+.57*(i%3)+(.9 if 3<=i<=9 else 0)
+                lathe([(.67,0),(.76,h*.56),(.52,h),(.12,h*1.17)],rock,6)
+                gem((0,h*.53,.74),.38,fire,pi/2)
+            with group("SpinY"):
+                gem((0,2.49+.46*(i%2),2.71),.21,fire,pi)
+
+
 DESIGNS = {
+    "Obsidian": obsidian,
     "Velvet": velvet, "Button": button, "Clockwork": clockwork, "Vat": vat, "Nebula": nebula, "Crown": crown,
     "Dune": dune, "Relic": relic, "Rime": rime, "Font": font, "Regal": halo, "Circuit": circuit, "Overclock": overclock,
     "Hoard": hoard, "Idol": idol,

@@ -358,14 +358,29 @@ function FX.flash(center,radius,color)
     e:Emit(25)
     Debris:AddItem(p,1.2)
 end
-function FX.luckTag(title)
-    local g=Instance.new("UIGradient")
-    g.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,hex("ff81da")),ColorSequenceKeypoint.new(.2,hex("ff5354")),
-        ColorSequenceKeypoint.new(.39,hex("ffeb54")),ColorSequenceKeypoint.new(.54,hex("6eff5d")),ColorSequenceKeypoint.new(.67,hex("39fcff")),
-        ColorSequenceKeypoint.new(.82,hex("9481ff")),ColorSequenceKeypoint.new(1,hex("ff62e6"))})
-    if title:IsA("ImageLabel") then title.ImageColor3=white else title.TextColor3=white end
-    g.Parent=title
-    return g
+-- A short expanding star field with a clear center for the rising animal.
+function FX.revealStars(center,radius,tint,count)
+    local host=part(center)
+    local gui=Instance.new("BillboardGui",host)
+    gui.Size=UDim2.fromScale(radius*2,radius*2)
+    gui.LightInfluence=0
+    gui.ClipsDescendants=false
+    for i=1,count do
+        local angle=i*2.4
+        local x,y=math.cos(angle),math.sin(angle)
+        local r=.34+.055*(i%5)
+        local size=i%3==0 and .24 or .11
+        local star=image(gui,true,i%4==0 and tint:Lerp(white,.65) or white,0)
+        star.Position=UDim2.fromScale(.5+x*.14,.5+y*.14)
+        star.Rotation=-14
+        tween(star,.12,{Size=UDim2.fromScale(size,size)})
+        local life=.48+.055*(i%5)
+        tween(star,life,{Position=UDim2.fromScale(.5+x*r,.44+y*r),Rotation=18})
+        task.delay(.15,function()
+            if star.Parent then tween(star,life-.15,{Size=UDim2.fromScale(0,0),ImageTransparency=1}) end
+        end)
+    end
+    game.Debris:AddItem(host,.8)
 end
 
 -- Spawn and sustained aura share one billboard. Keep permanent glints at 20 Hz.

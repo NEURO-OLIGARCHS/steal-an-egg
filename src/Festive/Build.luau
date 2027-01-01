@@ -637,32 +637,46 @@ function B.emblem(pm,ch,cf)
     end
     part(w,"Disc",V(3,.05,3),cf*CF(0,.28,0),"ffffff","y")
 end
--- Museum stand beside the gate of one pen. Showcase.luau fills it at runtime.
+-- Gate-side trophy. Its wider decorative tiers have no collision or query surface.
 function B.stand(pen)
     if pen:FindFirstChild("Showcase") then pen.Showcase:Destroy() end
     local gate=pen.Gate.Position
     local cf=CF(gate.X-26,0,gate.Z-8)
     local m=group(pen,"Showcase")
     local function p(name,size,at,color,flags) return part(m,name,size,cf*at,color,flags) end
-    p("Base",V(6.4,.8,6.4),CF(0,.4,0),"b8703c","sc")
-    p("Step",V(5.6,.7,5.6),CF(0,1.15,0),"fff2d6","sc")
-    p("Ring",V(5,.3,5),CF(0,1.6,-.1),"ffe27a","Ly")
-    p("Floor",V(4.5,.42,4.5),CF(0,1.66,-.1),"ffc63a","y")
-    p("Backdrop",V(5.2,6.9,.35),CF(0,4.9,2.75),"3a2a66","d")
-    for s=-1,1,2 do
-        p("Post",V(.75,7.6,.75),CF(s*2.75,5.1,2.7),"ffdaaa")
-        p("Strip",V(.22,6.2,.22),CF(s*2.2,4.9,2.45),"ffe48f","L")
+    local function disc(name,d,y,h,color,flags)
+        return p(name,V(d,h,d),CF(0,y,0),color,"y"..(flags or ""))
     end
-    p("Canopy",V(6.8,.7,3),CF(0,9.1,1.9),"a14a2c","sd")
-    p("Trim",V(6.95,.3,3.15),CF(0,8.7,1.9),"ffc63a")
-    p("Crown",V(1.1,1.1,1.1),CF(0,9.9,1.9)*A(.6,.785,.6),"ffd83d","L")
-    local plate=p("Plate",V(6.4,2.6,.35),CF(0,1.55,-3.35)*A(.3,0,0),"3a2a66")
-    m:SetAttribute("Stage",cf*CF(0,1.88,-.1))
+    disc("Base",9.6,.24,.48,"261944","d")
+    disc("Gold",9.35,.54,.17,"ffb43d","g")
+    disc("Step",9,.78,.34,"503675")
+    disc("Core",7.95,1.66,1.5,"241635","g")
+    disc("Inlay",8.12,1.74,.19,"ffce56","L")
+    disc("Lip",8.91,2.52,.38,"ffab31","g")
+    disc("Ring",9.18,2.8,.18,"ffec86","L")
+    disc("Floor",8.83,2.97,.18,"392555")
+    disc("Halo",7.44,3.09,.07,"ffcd4a","L")
+    disc("Mirror",7.06,3.15,.09,"201735","g")
+    for j=0,11 do
+        local pivot=A(0,j*pi/6,0)
+        p("Flute",V(.55,1.52,.46),pivot*CF(0,1.65,4),"ffc662","g")
+        p("Facet",V(.44,.16,.44),pivot*CF(0,3.12,4.04)*A(0,pi/4,0),"fff19a","L")
+    end
+    for _,side in {-1,1} do
+        local at=CF(3.43*side,3.23,1.94)*A(0,.35*side,-.16*side)
+        p("Socket",V(1.25,1.6,1.25),at,"ffb532","g")
+        p("Jewel",V(.94,.94,.94),at*CF(0,1.1,0)*A(.785,0,.785),"ffe77d","L")
+    end
+    local face=CF(0,1.68,-4.97)*A(.2,0,0)
+    p("Bezel",V(8.15,3.02,.37),face,"ffc550","g")
+    local plate=p("Plate",V(7.85,2.73,.24),face*CF(0,0,-.2),"26183f")
+    m:SetAttribute("Stage",cf*CF(0,3.69,0))
     local gui=surface(plate,70)
-    label(gui,"Caption","RAREST ANIMAL",.05,.03,.9,.2,"ffd84a",2.5)
-    label(gui,"Title","",.03,.23,.94,.42,"ffffff",3.5)
-    label(gui,"Tier","",.03,.67,.46,.29,"ffffff",3)
-    label(gui,"Odds","",.51,.67,.46,.29,"ffffff",3)
+    gui.MaxDistance=105
+    label(gui,"Caption","RAREST ANIMAL",.05,.03,.9,.22,"ffd84a",2.5)
+    label(gui,"Title","",.03,.25,.94,.39,"ffffff",3.5)
+    label(gui,"Tier","",.03,.67,.54,.27,"ffffff",3)
+    label(gui,"Odds","",.59,.67,.38,.27,"ffffff",3)
 end
 -- Remove what the hub replaces, from any earlier layout.
 function B.clean(world)

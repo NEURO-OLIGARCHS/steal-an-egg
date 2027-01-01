@@ -1,5 +1,5 @@
 -- Append-only IDs. Percentages, labels, and the server sampler use the same tickets.
-local Rift={first=148,dragon=152,mutation=12,tier=19,seconds=60,range=17}
+local Rift={first=148,dragon=152,mutation=12,tier=19,seconds=120,range=17,deliveries=8}
 Rift.pets={
     [148]={share=80,odds=30,height=6.8},
     [149]={share=120,odds=18,height=6.6},
@@ -7,9 +7,26 @@ Rift.pets={
     [151]={share=250,odds=1.5,height=11.4},
     [152]={share=300,odds=.5,height=20.3},
 }
+-- The common wind-up precedes every branch. Times are seconds from the first rendered frame.
+local standard={impact=.38,reveal=.38,duration=1.16}
+local rare={impact=.46,reveal=.46,duration=1.34}
+local eclipse={impact=.54,reveal=.7,duration=1.62}
+function Rift.timing(row)
+    if row.kind=="pet" then
+        if row.id==Rift.dragon then return eclipse end
+        if row.id>=150 then return rare end
+    elseif row.kind=="item" and (row.id==Rift.mutation or row.id==5 or row.id==8 or row.id==9) then
+        return rare
+    end
+    return standard
+end
 function Rift.catalog(mutations)
-    local total=0
-    for _,m in mutations do total+=m[4] end
+    -- Christmas has a Rift-only weight. Ordinary egg rolls keep their original table.
+    local weights,total={},0
+    for id,m in mutations do
+        weights[id]=id==11 and 50 or m[4]
+        total+=weights[id]
+    end
     local rows,limit={},0
     local function add(kind,id,weight)
         assert(weight>0 and weight%1==0)
@@ -19,7 +36,7 @@ function Rift.catalog(mutations)
     for id=Rift.first,Rift.dragon do add("pet",id,Rift.pets[id].odds*total/25) end
     add("boost",1,total*15/25)
     add("item",Rift.mutation,total*5/25)
-    for id,m in mutations do if m[4]>0 then add("item",id,m[4]) end end
+    for id,weight in weights do if weight>0 then add("item",id,weight) end end
     assert(limit==total*4)
     return rows,limit
 end
@@ -35,12 +52,6 @@ function Rift.nextZone(r)
     return first
 end
 function Rift.odds(row)
-    if row.kind=="item" and row.id~=Rift.mutation then
-        local n,d=row.weight*100,row.total
-        local a,b=n,d
-        while b~=0 do a,b=b,a%b end
-        if (n/a*1000)%(d/a)~=0 then return string.format("%.0f/%.0f%%",n/a,d/a) end
-    end
-    return string.format("%g%%",row.percent)
+    return (string.format("%.4f",row.percent):gsub("0+$",""):gsub("%.$","")).."%"
 end
 return Rift

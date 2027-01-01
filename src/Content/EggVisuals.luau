@@ -22,6 +22,7 @@ Egg.designs={
     [20]={module="BiomeEggs",name="Circuit",bob=true,spark={"a8faff","ff5fdc"},spin=.8,hue="3a7cff",gleam="7ff6ff"},
     [21]={module="BiomeEggs",name="Overclock",bob=true,wings=true,spark={"fff0a0","ff3fd0"},spin=3.4,hue="d03aff",gleam="ffc84a"},
     [22]={module="BiomeEggs",name="Hoard",bob=true,particles="gold",hue="ffc43a",gleam="fffbd0"},
+    [27]={module="BiomeEggs",name="Obsidian",bob=true,spark={"ffd757","ff5539"},hue="ff5227",gleam="ffdc74"},
     [23]={module="BiomeEggs",name="Idol",bob=true,spark={"d0ffe0","2ff09a"},hue="2fe08a",gleam="ffe9a0"},
 }
 -- Special stones use text keys, so they never collide with deposit IDs.

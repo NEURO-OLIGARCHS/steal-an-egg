@@ -19,68 +19,78 @@ function Roaming.pause(m,face,now)
     leg(m,pos,pos,now,.1,1.6,face)
 end
 local function flat(p) return V(p.X,0,p.Z) end
-local function distance(pt,a,b)
-    local line=b-a
-    return (pt-a-line*math.clamp((pt-a):Dot(line)/math.max(.001,line:Dot(line)),0,1)).Magnitude
-end
-function Roaming.makeRoom(s,x,z,a,now)
-    -- Homes, not the current walk, decide whether the new placement is legal.
-    local spot=flat(s.pen.Lawn.Position)+V(x,0,z)
-    for i,m in s.models do
-        local p=Style.sample(m,now)
-        if distance(spot,flat(p),flat(m:GetAttribute("To") or p))<Style.spacing(a)+Style.spacing(s.profile.data.Animals[i]) then
-            leg(m,p,m:GetAttribute("Home"),now,.68,1.3)
-        end
-    end
+-- Manual homes may coincide. Keep them intact and reserve only live destinations.
+local function radius(a)
+    return math.clamp(Style.radius(a),Style.spacing(a),6.6)
 end
 local function plan(s,i,m,now)
-    local home=m:GetAttribute("Home")
     local from=Style.sample(m,now)
     local list=s.profile.data.Animals
     local a=list[i]
-    local r=Style.spacing(a)
+    local r=radius(a)
     local profile=C.Animals[a[1]][5]
     local center=s.pen.Lawn.Position
-    local function clear(to)
-        if math.abs(to.X-center.X)+r>C.RanchBounds.X or math.abs(to.Z-center.Z)+r>C.RanchBounds.Y then return false end
-        for j,other in s.models do
-            if j==i then continue end
-            local min=r+Style.spacing(list[j])
-            local p=flat(Style.sample(other,now))
-            local q=flat(other:GetAttribute("To") or p)
-            local u,v=flat(from),flat(to)
-            if distance(flat(other:GetAttribute("Home")),u,v)<min and (u-flat(other:GetAttribute("Home"))).Magnitude>=min then return false end
-            if distance(p,u,v)<min or distance(q,u,v)<min or distance(v,p,q)<min then return false end
-            for k=1,5 do
-                local point=u:Lerp(v,k/6)
-                if distance(point,p,q)<min then return false end
+    local pad=m:GetAttribute("RiftPad") or 0
+    local bx=math.min(C.RanchBounds.X-r,33-pad)
+    local bz=math.min(C.RanchBounds.Y-r,28-pad)
+    local u=flat(from)
+    local nearby={}
+    local crowded=false
+    local initialRoom=0
+    -- Read each neighbour once per decision, independent of the number of candidates.
+    for j,b in s.models do
+        if j==i then continue end
+        local pos=Style.sample(b,now)
+        local p=flat(pos)
+        local q=flat(b:GetAttribute("To") or pos)
+        local gap=r+radius(list[j])+.5
+        local d=(p-u).Magnitude
+        if d<gap then crowded=true initialRoom=math.min(initialRoom,d-gap) end
+        table.insert(nearby,{model=b,pos=pos,q=q,gap=gap,d=d})
+    end
+    if not crowded then
+        for _,n in nearby do
+            local b=n.model
+            if n.d<12 and rng:NextNumber()<.26 and now>(b:GetAttribute("Depart") or 0)+(b:GetAttribute("Span") or 0)
+                and now>(b:GetAttribute("RestUntil") or 0)-1 then
+                leg(m,from,from,now,.1,2.2,n.pos)
+                leg(b,n.pos,n.pos,now,.1,2.2,from)
+                b:SetAttribute("Greet",now)
+                m:SetAttribute("Greet",now)
+                return
             end
         end
-        return true
     end
-    for j,b in s.models do
-        if j==i or rng:NextNumber()>.26 then continue end
-        local pos=Style.sample(b,now)
-        if (pos-from).Magnitude<12 and now>(b:GetAttribute("Depart") or 0)+(b:GetAttribute("Span") or 0) and now>(b:GetAttribute("RestUntil") or 0)-1 then
-            leg(m,from,from,now,.1,2.2,pos)
-            leg(b,pos,pos,now,.1,2.2,from)
-            b:SetAttribute("Greet",now)
-            m:SetAttribute("Greet",now)
-            return
+    -- Routes may cross. Only the resting spots need separation.
+    local function score(v)
+        local room=10
+        for _,n in nearby do
+            room=math.min(room,(v-n.q).Magnitude-n.gap)
+        end
+        if room<0 and (not crowded or room<initialRoom+.75) then return end
+        return room
+    end
+    local best,value=nil,-math.huge
+    local phase=rng:NextNumber(0,2*math.pi)
+    for k=1,12 do
+        local angle=phase+k*2.399963
+        local range=crowded and rng:NextNumber(9,17) or rng:NextNumber(3,8)
+        local x=math.clamp(from.X-center.X+math.cos(angle)*range,-bx,bx)
+        local z=math.clamp(from.Z-center.Z+math.sin(angle)*range,-bz,bz)
+        local to=V(center.X+x,from.Y,center.Z+z)
+        if (to-from).Magnitude<1.6 then continue end
+        local room=score(flat(to))
+        if room and room>value then
+            best,value=to,room
+            if room>=5 then break end
         end
     end
-    for n=1,9 do
-        local angle=rng:NextNumber(0,math.pi*2)
-        local range=rng:NextNumber(3,profile=="grump" and 6 or 11)
-        local to=home+V(math.cos(angle),0,math.sin(angle))*range
-        if n==1 and rng:NextNumber()<.27 then to=home end
-        local d=(to-from).Magnitude
-        if d>1.5 and clear(to) then
-            leg(m,from,to,now,d/(pace[profile] or 3),rng:NextNumber(1.7,5.4))
-            return
-        end
+    if best then
+        local speed=math.clamp(pace[profile] or 2.6,1.9,3.2)
+        leg(m,from,best,now,(best-from).Magnitude/speed,rng:NextNumber(1.7,4.2))
+    else
+        leg(m,from,from,now,.1,1.3,center)
     end
-    leg(m,from,from,now,.1,2,home)
 end
 function Roaming.step(s,now)
     if now<(s.think or 0) then return end
@@ -88,7 +98,7 @@ function Roaming.step(s,now)
     for i,m in s.models do
         if not m:GetAttribute("RestUntil") then
             local home=m:GetAttribute("Home")
-            leg(m,home,home,now,.1,rng:NextNumber(1,3),home-V(0,0,1))
+            leg(m,home,home,now,.1,rng:NextNumber(.1,.55),home-V(0,0,1))
         elseif now>=m:GetAttribute("RestUntil") then
             plan(s,i,m,now)
         end

@@ -24,7 +24,7 @@ local function luckSign(world,event)
     end
     local base=CFrame.new(0,30,-8)*CFrame.Angles(0,math.pi,0)
     local board=block("Board",Vector3.new(15,4.6,.6),base,"aa6536")
-    block("Frame",Vector3.new(15.4,5,.45),base*CFrame.new(0,0,.2),"6b3a1c")
+    board.Transparency=1
     local gui=Instance.new("SurfaceGui")
     gui.Name="SurfaceGui"
     gui.Face=Enum.NormalId.Front
@@ -53,13 +53,8 @@ local function luckSign(world,event)
         t.Parent=gui
         return t
     end
-    local title=text("Title","??? ×50 / ×100 Eggs",.1,.43,"ffffff")
-    local g=Instance.new("UIGradient")
-    g.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromHex("ffe047")),
-        ColorSequenceKeypoint.new(.32,Color3.fromHex("48ff8b")),ColorSequenceKeypoint.new(.58,Color3.fromHex("32ddff")),
-        ColorSequenceKeypoint.new(.78,Color3.fromHex("df88ff")),ColorSequenceKeypoint.new(1,Color3.fromHex("ff5252"))})
-    g.Parent=title
-    text("Timer","",.55,.36,"ffffff")
+    text("Title","??? ×50 / ×100 Eggs",0,.56,"ffffff")
+    text("Timer","",.56,.42,"ffffff")
     sign.Parent=world
     return gui
 end

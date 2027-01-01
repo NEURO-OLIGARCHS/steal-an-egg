@@ -152,6 +152,8 @@ local highlights={
     -- Bonus classes: Event, Guardian, Secret.
     [16]={{.2,"ff9a62"},{.38,"ffe27a"},{.5,"ffffff"},{.7,"7dffb4"}},
     [17]={{.2,"9dff7a"},{.4,"ffe36a"},{.5,"fffbe6"},{.68,"37ffc4"}},
+    [C.Rift.tier]={{.1,"9550ff"},{.24,"ed73ff"},{.39,"ad55ff"},{.47,"fcadff"},
+        {.51,"ffffff"},{.56,"d8b8ff"},{.68,"894aff"},{.84,"f37aff"}},
     [18]={{.16,"ff3f6a"},{.36,"ff9bf0"},{.5,"ffffff"},{.68,"a34dff"}},
 }
 local ramps,rims={},{}
@@ -164,7 +166,7 @@ local function flair(label,rank,host)
         local tint=hex(C.Colors[rank])
         if not rims[rank] then
             local h,sat=tint:ToHSV()
-            local dark=Color3.fromHSV(h,math.min(1,sat+.35),.36)
+            local dark=rank==C.Rift.tier and hex("6806ab") or Color3.fromHSV(h,math.min(1,sat+.35),.36)
             local deep=Color3.fromHSV((h+.09)%1,math.min(1,sat+.35),.2)
             rims[rank]=ColorSequence.new({ColorSequenceKeypoint.new(0,deep),ColorSequenceKeypoint.new(.5,dark),ColorSequenceKeypoint.new(1,deep)})
         end
@@ -174,8 +176,8 @@ local function flair(label,rank,host)
             f.rim=create("UIGradient",stroke,{Name="RarityRim",Color=rims[rank]})
         end
     end
-    if rank>=11 then f.pop=create("UIScale",label,{Name="RarityPop"}) end
-    for i=1,rank>=15 and 4 or rank>=13 and 2 or 0 do
+    if rank>=11 and rank~=C.Rift.tier then f.pop=create("UIScale",label,{Name="RarityPop"}) end
+    for i=1,rank==C.Rift.tier and 2 or rank>=15 and 4 or rank>=13 and 2 or 0 do
         f.stars[i]=create("ImageLabel",label,{Name="RarityStar",BackgroundTransparency=1,Image="rbxassetid://14960943986",
             AnchorPoint=Vector2.new(.5,.5),SizeConstraint=Enum.SizeConstraint.RelativeYY,
             Size=UDim2.fromScale(i>2 and .85 or 1.25,i>2 and .85 or 1.25),ImageColor3=hex(C.Colors[rank]),ZIndex=label.ZIndex})
@@ -223,6 +225,13 @@ function K.rarity(label,rank,extra)
     label.TextColor3=K.white
     local g=create("UIGradient",label,{Name="RaritySheen",Rotation=10,Color=ramps[rank]})
     bands[g]={rank=rank,speed=.34+.02*(rank-6),phase=rank*.13,host=host,born=os.clock()}
+    if rank==C.Rift.tier then
+        g.Rotation=-16
+        if stroke then
+            stroke.Color=hex("270548")
+            stroke.Thickness=2.7
+        end
+    end
     if extra then flair(label,rank,host) end
     return label
 end
@@ -274,7 +283,12 @@ Run.RenderStepped:Connect(function()
         if not g.Parent then bands[g]=nil
         elseif not reduced and visible(b.host) then
             local span=b.rank and 1 or 1.6
-            g.Offset=Vector2.new(((t*b.speed+b.phase)%span)*2-span,0)
+            if b.rank==C.Rift.tier then
+                -- Keep a violet band on the lettering even at the ends of the sweep.
+                g.Offset=Vector2.new(.49*math.sin(t*2.35+b.phase),0)
+            else
+                g.Offset=Vector2.new(((t*b.speed+b.phase)%span)*2-span,0)
+            end
         end
     end
     if reduced then return end

@@ -142,7 +142,7 @@ local function preview(parent,a,x,y,w,h,hero,ui)
         if not view.Parent then return end
         local model=Models.clone(C.Animals[a[1]][1],true,a[2])
         -- World meshes can still be releasing their budget just after a teleport.
-        if hero and model:FindFirstChild("Bounds") then
+        if (hero or C.Rift.pets[a[1]]) and model:FindFirstChild("Bounds") then
             for attempt=1,3 do
                 if Models.visible(model) or not view.Parent then break end
                 task.wait(.25*attempt)
@@ -150,7 +150,8 @@ local function preview(parent,a,x,y,w,h,hero,ui)
             end
         end
         if not view.Parent then model:Destroy() return end
-        model:PivotTo(CFrame.Angles(.14,-.38,0))
+        local yaw=({[148]=-.52,[149]=-.34,[150]=.42,[151]=-.55,[152]=.5})[a[1]] or -.38
+        model:PivotTo(CFrame.Angles(.14,yaw,0))
         local lo,hi=Vector3.one*math.huge,-Vector3.one*math.huge
         for _,part in model:GetDescendants() do
             if not part:IsA("BasePart") or part.Transparency>=1 then continue end
@@ -171,6 +172,7 @@ local function preview(parent,a,x,y,w,h,hero,ui)
             view.LightColor=hex("e1c2ff")
         end
         local distance=hero and math.max(span,math.sqrt(size.X^2+size.Z^2)*h/w)*2.12 or span*1.47+size.Z*.2
+        if (C.Rift.pets[a[1]] or ui and ui.menu=="Mutate") and not hero then distance=span*2.15+size.Z*.33 end
         local camera=UI.new("Camera",{FieldOfView=28,CFrame=CFrame.new(center+Vector3.zAxis*distance)},view)
         model.Parent=view
         if hero and not ui.reduced then
@@ -531,9 +533,12 @@ function Menu:refresh(force)
     grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(visibleRows)
     grid.CanvasPosition=V(0,scroll)
     task.defer(visibleRows)
-    action(panel,"Best","Equip Best","green",22,ph-39,303,83,32,function()
-        signal:FireServer("Best",0,self.revision)
+    local improve=attr("CanEquipBest")==true
+    local best=action(panel,"Best","Equip Best",improve and "green" or "gray",22,ph-39,303,83,32,function()
+        if improve then signal:FireServer("Best",0,self.revision) end
     end)
+    best.Interactable=improve
+    best.Selectable=improve
     local foot=box(panel,"Capacity",546,ph-29,406,64,hex("131725"),18,14)
     UI.Stroke(foot,ink,3)
     picture(foot,paw,39,32,49)

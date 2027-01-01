@@ -10,6 +10,17 @@ local frame=CFrame.lookAt(origin,origin+V(49,0,17))
 local portal=CF(0,9.85,-3.65)
 local tear=CF(0,14.69,-5.03)
 local core=CF(0,9.32,1.3)
+Rift.frame=frame
+local pulse
+local ready=false
+function Rift.setReady(value)
+    ready=value
+end
+function Rift.pulse(impact)
+    if not pulse or os.clock()-pulse.start>pulse.hit+.35 then
+        pulse={start=os.clock(),hit=impact}
+    end
+end
 
 local function piece(parent,name,size,cf,color,material,solid,shape)
     local p=Instance.new("Part")
@@ -131,11 +142,8 @@ function Rift.build(parent)
     jewel(CF(0,21.059,-1.56),1.399)
     put("Lectern",V(6.08,2.229,2.573),CF(0,1.117,14.517),obsidian,stone,true)
     put("Plinth",V(6.48,.382,2.78),CF(0,.202,14.55),gold,metal)
-    plaque(CF(0,2.864,14.786)*A(-.375,0,0),5.769,1.382,"009abb","OpenEgg","OPEN EGG","005379")
+    plaque(CF(0,2.864,14.786)*A(-.375,0,0),5.769,1.382,"009abb","OpenEgg","REWARDS","005379")
     jewel(CF(0,1.253,15.777),.986)
-    put("OddsStand",V(2.4,1.825,1.685),CF(-5.788,.984,13.701),obsidian,stone,true)
-    put("Foot",V(2.71,.343,1.97),CF(-5.788,.191,13.701),gold,metal)
-    plaque(CF(-5.788,2.323,14.279)*A(-.235,.19,0),2.81,1.082,"533382","Odds","ODDS","3d1979")
     -- Immediate silhouette during streaming and a fallback on mesh-constrained clients.
     local fallback=Instance.new("Model")
     fallback.Name="DormantPortal"
@@ -440,21 +448,32 @@ local function animate(model,layer)
     end
     local function step(t,reduced)
         local wave=sin(t*1.45)
+        local charge,burst,turn=0,0,0
+        if pulse then
+            local age=t-pulse.start
+            local u=math.clamp(age/pulse.hit,0,1)
+            local tail=math.clamp((age-pulse.hit)/.65,0,1)
+            charge=u*u*(1-tail)
+            burst=math.sin(tail*pi)^2
+            turn=2*pi*(.45*u^3+.55*(1-(1-tail)^3))
+            if tail==1 then pulse=nil end
+        end
+        local energy=ready and not pulse and (.75+.25*sin(t*3)) or 0
         local fold=frame*tear*CF(.197*sin(t*.718),.148*wave,-1.7)*A(0,.059*sin(t*.77),.022*sin(t*.903))
         gate.CFrame=fold
         flow.CFrame=fold*CF(.176*cos(t*1.111),.69*sin(t*.851),2.061)
-        flow.Transparency=reduced and .87 or .334+.164*sin(t*1.607)
-        egg.CFrame=frame*core*CF(0,wave*.293,0)*A(.055*wave,t*.36,.046*cos(t))
-        light.Brightness=reduced and .69 or 2.606+.485*wave
-        bounce.Brightness=reduced and .42 or 1.85+.331*sin(t*1.98)
-        motes.Rate=reduced and 0 or 9
+        flow.Transparency=(reduced and .87 or .334+.164*sin(t*1.607))-energy*.155
+        egg.CFrame=frame*core*CF(0,wave*.293+charge*1.1,0)*A(.055*wave,t*.36+turn,.046*cos(t)+.09*charge*sin(t*16))
+        light.Brightness=reduced and (ready and 1.3 or .69) or 2.606+energy*2.7+.485*wave+charge*2+burst*5
+        bounce.Brightness=reduced and .42 or 1.85+energy*2+.331*sin(t*1.98)
+        motes.Rate=reduced and 0 or 9+energy*12+charge*15+burst*30
         for j,m in belt do
             local s=j==1 and 1 or -1
-            m:PivotTo(frame*core*CF(0,s*2.787+wave*.201,0)*A(-.047*s+.091*cos(t*.634),0,.258+.067*sin(t*.71+j))*A(0,s*t*.429,0))
+            m:PivotTo(frame*core*CF(0,s*(2.787+burst*1.3)+wave*.201,0)*A(-.047*s+.091*cos(t*.634),0,.258+.067*sin(t*.71+j))*A(0,s*(t*.429+turn),0))
         end
         for i,p in rocks do
             local d=offsets[i]
-            p.CFrame=frame*CF(d[1],d[2]+.428*sin(i*3+t*1.195),d[3])*A(i*.705+t*.148,i+t*.321,.37*sin(t+i))
+            p.CFrame=frame*CF(d[1],d[2]+charge*1.28+.428*sin(i*3+t*1.195),d[3])*A(i*.705+t*.148,i+t*.321,.37*sin(t+i))
         end
     end
     step(0,false)
@@ -473,6 +492,7 @@ function Rift.start(world)
     return function(now,camera,reduced)
         if not camera or now<nextTick then return end
         local distance=(camera.CFrame.Position-origin).Magnitude
+        if Rift.positionMeter then Rift.positionMeter(camera,distance) end
         if distance>225 then nextTick=now+.35 return end
         nextTick=now+(distance>105 and .09 or reduced and .05 or 1/60-.002)
         if host and host.Parent and step then

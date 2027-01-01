@@ -1,4 +1,4 @@
--- Biomes 3 and 5 to 11. The full scene of each egg comes from tools/Eggs/Biomes.py.
+-- Biomes 3 and 5 to 12. The full scene of each egg comes from tools/Eggs/Biomes.py.
 local R=game.ReplicatedStorage
 local Egg=require(R.Content.EggVisuals)
 local V=Vector3.new
@@ -8,6 +8,7 @@ local looks={
     Velvet={"ff7cc0","fff0fa",4.35,2.6,{{-3.3,1.6,1.6},{3.2,1.5,1.5}}},
     Button={"ffb6e0","fffbe0",4.0,2.7,{{-2.9,2.2,1.6},{2.95,2.1,1.4}}},
     Clockwork={"ffb648","fff3c4",4.0,2.7,{{2.4,5.4,-.6},{-2.7,4.4,-.6}}},
+    Obsidian={"ff571a","ffed99",4.1,2.7,{{-3,1.4,1.4},{3.1,2,1.3}}},
     Vat={"9dff3a","f0ffc0",4.4,2.9,{{-1.9,1.9,2.2},{1.8,1.9,2.2}}},
     Nebula={"a86bff","d8f8ff",4.05,2.5,{{-2.9,2.8,0},{3.0,2.6,0}}},
     Crown={"ffe08c","ffffff",4.2,2.5,{{-3.0,5.0,.8},{3.0,5.0,.8}}},

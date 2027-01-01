@@ -152,4 +152,7 @@ return {
     [150]={"RiftGorilla","Rift Gorilla",1,19,"stomp",.65},
     [151]={"RiftLeviathan","Rift Leviathan",1,19,"float",1.08},
     [152]={"EclipseDragon","Eclipse Dragon",1,19,"flap",1.19},
+    [153]={"CinderCrab","Cinder Crab",17,13,"stomp",1.005},
+    [154]={"EmberHare","Ember Hare",17,14,"hop",.379},
+    [155]={"ObsidianMoth","Obsidian Moth",17,15,"flap",.766},
 }

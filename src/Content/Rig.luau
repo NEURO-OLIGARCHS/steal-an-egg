@@ -37,7 +37,14 @@ function Rig.bakeMesh(g,moon)
         end
     end
     local v,n,c,t=g.v,g.n,g.c,g.t
-    local mesh=assert(AssetService:CreateEditableMesh(),"Mesh memory budget exhausted")
+    -- Let previous conversions release their temporary meshes under load.
+    local mesh=AssetService:CreateEditableMesh()
+    for attempt=1,5 do
+        if mesh then break end
+        task.wait(.035*attempt)
+        mesh=AssetService:CreateEditableMesh()
+    end
+    assert(mesh,"Mesh memory budget exhausted")
     local points,normals,colors={},{},{}
     for i=1,#v/3 do points[i]=mesh:AddVertex(V(v[i*3-2],v[i*3-1],v[i*3])) end
     for i=1,#n/3 do normals[i]=mesh:AddNormal(V(n[i*3-2],n[i*3-1],n[i*3])) end
@@ -163,7 +170,7 @@ function Rig.warm(key,owner,prefetch)
                 if g.id==item.id then group=g break end
             end
             assert(group,"Missing geometry "..item.id)
-            while active>=5 do task.wait() end
+            while active>=3 do task.wait() end
             if failure then break end
             active+=1
             task.spawn(bake,group,item)
@@ -452,10 +459,11 @@ function Rig.update(m,dt,state,root,reduced)
             L.prevState=state
         end
         local attacking=state=="Attack"
-        L.overW=math.clamp(L.overW+dt*(attacking and 12 or -4),0,1)
+        L.overW=math.clamp(L.overW+dt*(attacking and 24 or -4),0,1)
         if attacking or L.overW>0 then
-            if L.overT<.25 and L.overT+dt>=.25 then table.insert(events,"Impact") end
-            L.overT+=dt
+            local advance=attacking and dt*.25/(m:GetAttribute("StrikeDuration") or .25) or dt
+            if L.overT<.25 and L.overT+advance>=.25 then table.insert(events,"Impact") end
+            L.overT+=advance
         end
         for bone,motor in L.motors do
             local pose=sample(L,clips.Idle,bone,L.idleT) or CFrame.identity
@@ -473,7 +481,8 @@ function Rig.update(m,dt,state,root,reduced)
     end
     local wantOver=(state=="Alert" and L.over=="Alert") or (state=="Attack" and L.over=="Attack")
     local prevOverT=L.overT
-    L.overT+=dt
+    -- Compress the wind-up only. Preserve the authored recovery and idle cadence.
+    L.overT+=state=="Attack" and dt*.26/(m:GetAttribute("StrikeDuration") or .26) or dt
     local rise=state=="Alert" and 16 or 24
     if wantOver then L.overW=math.min(1,L.overW+dt*rise) else L.overW=math.max(0,L.overW-dt*6) end
     -- locomotion mix

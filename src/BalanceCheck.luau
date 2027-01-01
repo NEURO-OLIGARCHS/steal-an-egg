@@ -19,13 +19,13 @@ do
         for size=2,3 do
             local pool=C.eggPool(id,size)
             assert(roll.speciesAtLuck(pool,45,3)>0)
-            for _,luck in {25,30,50,100,500} do
+            for _,luck in {24,25,30,50,100,500} do
                 for _,species in pool do
                     if C.Animals[species][4]==1 then assert(roll.speciesAtLuck(pool,species,luck)==0) end
                 end
                 for i=1,100 do
                     local pet=roll.draw(dice,id,0,size,luck,nil,nil,{42,83,43})
-                    assert(tonumber(C.base(pet))>=5)
+                    assert(tonumber(C.base(pet))>=15 and (luck<50 or C.sizeRank(pet[3])>=2))
                 end
             end
         end
@@ -73,7 +73,7 @@ do
         for egg in C.EggSizes do
             local sizes=roll.size(nil,luck,egg)
             local mutations=roll.mutation(nil,luck,0)
-            assert(sizes[2]>0 and mutations[1]>=1-C.MutationCap-1e-10)
+            assert((luck>=24 and sizes[2]==0 or luck<24 and sizes[2]>0) and mutations[1]>=1-C.MutationCap-1e-10)
             if luck==16 then assert(sizes[2]>.25) end
         end
         for _=1,40 do
@@ -474,7 +474,7 @@ for zone,z in C.Zones do
         local target=odds(pool,featured,zone,0)
         local report={id=id,mean=target.rate}
         local previous=0
-        for _,luck in {1,1.25,1.5,2,4,8,16,25,50,100,250,500} do
+        for _,luck in {1,1.25,1.5,2,4,8,16,20,24,25,50,100,250,500} do
             local rate=conditional(pool,zone,0,luck)
             assert(rate>previous,"No expected income gain for egg "..id.." at x"..luck)
             previous=rate
@@ -553,7 +553,7 @@ local function escapes(zone,profile,walk,chase,fraction)
         player+=Vector3.zAxis*walk*dt
         if tick*dt<=.4 then continue end
         local delta=player-guard
-        if tick*dt>=C.Grace and delta.Magnitude<=profile.reach then return false end
+        if delta.Magnitude<=profile.reach then return false end
         speed=math.min(chase,speed+dt*profile.accel*chase/profile.speed)
         if delta.Magnitude>.15 then guard+=delta.Unit*math.min(delta.Magnitude,speed*dt) end
     end

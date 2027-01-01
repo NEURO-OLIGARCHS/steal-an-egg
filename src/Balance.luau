@@ -71,7 +71,7 @@ function C.eggTier(id,size)
 end
 -- Drills share a tier in pairs through Mythical, then climb one tier each.
 function C.drillTier(level)
-    return math.min(#C.Tiers,level<=12 and math.ceil(level/2) or level-6)
+    return math.min(C.SecretTier,level<=12 and math.ceil(level/2) or level-6)
 end
 -- World pets are drawn this much taller (approved 2026-12-19); ranch spacing follows it.
 C.PetScale=1.5
@@ -154,22 +154,17 @@ C.StartSpeed=18
 C.SpeedCap=200*1.97
 C.MaxSpeedTarget="200000000000000000"
 C.MaxEggHP="780000000000000"
--- One background track for the whole map ("Marimba Sunshine", Creator Store, DistrokidOfficial).
--- Alternatives verified to load: 97559387448648 Azure Island, 112135643561867 Calmed Down Mind Adventuring.
-C.Music={asset=86098854099019,volume=.12}
+-- Main background loop: Lo-fi Chill A.
+C.Music={asset=9043887091,volume=.12}
 C.ChaseMusic={asset=9041995870,volume=.19,playback=1.09,duck=.23,fade=.32}
 C.TrainSeconds=1
--- Pickup protection: a carried pet cannot be knocked loose for this long.
-C.Grace=3
 -- Pursuit tuning. Rubber band: beyond near studs the guardian gains pull*v per
 -- stud up to cap*v, so a slower player cannot farm a head start; a faster one
--- still escapes. A caught pet goes back beside the guard post, locked for
--- catchLock, and the guardian returns home at returnBoost after a short stun.
--- While the pickup protection lasts the guardian shadows at reach+shadow studs.
+-- still escapes. A hit locks the loose pet for catchLock seconds.
 -- A fresh hatchling hops, hovers and lands; it cannot be picked up meanwhile.
 C.HatchLock=1.75
-C.Chase={margin=1.05,near=14,sampleWindow=.135,pull=.012,cap=.3,lead=.25,shadow=3,catchLock=3,stun=.6,returnBoost=2.2,
-    base=.96,drive=.22,curve=.7,starter=.94,guard=11,ring=17}
+C.Chase={margin=1.05,near=14,sampleWindow=.135,pull=.012,cap=.3,lead=.25,catchLock=3,impact=.1,returnBoost=2.2,
+    base=.96,drive=.22,curve=.7,starter=.94}
 -- Pursuit of a slower runner. lack is 0 at the recommended speed and 1 at the previous biome's.
 -- A runner just short of the target can still slip away from a good start. A slow one is run down.
 function C.chaseTop(zone,walk)
@@ -179,13 +174,12 @@ function C.chaseTop(zone,walk)
     if lack==0 then return 0 end
     return walk*(C.Chase.base+C.Chase.drive*lack^C.Chase.curve)*(zone==1 and C.Chase.starter or 1)
 end
--- Picking a dropped animal up again never renews the full protection.
-C.Regrace=1
+-- Every pickup locks voluntary dropping, never the guardian attack.
 C.DropDelay=3
 -- First-session guide. New profiles start at step 1 beside the first biome, without a treadmill.
 -- Steps advance on the server from real actions (see Ranch tutorial()).
--- Until the first rescue the guardian is slower and pickup protection covers a direct run home.
-C.Tutorial={firstChase=.8,grace=5,steps={
+-- Until the first rescue the guardian is slower.
+C.Tutorial={firstChase=.8,steps={
     {"Crack","Drill it!"},
     {"Pick","Grab it!"},
     {"Run","RUN!"},
@@ -373,17 +367,18 @@ local economy={
     valley={cash=1500,speed=50,peak=32,rates={[17]=70,[46]=100,[47]=150,[48]=180,[49]=320,[18]=2500,[84]=150,[85]=895}},
     plush={cash=35000,speed=1500,rates={[19]=2000,[86]=2000,[50]=2600,[51]=3400,[52]=4500,[87]=4500,[53]=9000,[20]=20000}},
     cursed={cash=700000,speed=70000,rates={[21]=44000,[88]=44000,[38]=55000,[39]=71280,[89]=96800,[40]=96800,[41]=132000,[22]=198000}},
-    factory={cash=16000000,speed=2500000,rates={[90]=1000000,[23]=1000000,[54]=1250000,[55]=1620000,[91]=2200000,[56]=2200000,[57]=3000000,[24]=4500000}},
+    factory={cash=16000000,speed=2500000,rates={[90]=1000000,[23]=1000000,[54]=1250000,[55]=1620000,[91]=2200000,[56]=2200000,[57]=3600000,[24]=4500000}},
     celestial={cash=320000000,speed=75000000,rates={[25]=20000000,[92]=20000000,[58]=25000000,[60]=32400000,[59]=44000000,[93]=44000000,[61]=60000000,[26]=90000000}},
     savanna={cash=6400000000,speed=2250000000,rates={[28]=400000000,[94]=400000000,[62]=500000000,[64]=648000000,[63]=880000000,[95]=880000000,[65]=1200000000,[29]=1800000000}},
     frost={cash=112000000000,speed=60000000000,rates={[30]=7000000000,[96]=7000000000,[66]=8750000000,[68]=11340000000,[67]=15400000000,[97]=15400000000,[69]=21000000000,[31]=31500000000}},
     marble={cash=1760000000000,speed=1500000000000,rates={[32]=110000000000,[98]=110000000000,[70]=137500000000,[71]=178200000000,[72]=242000000000,[99]=242000000000,[73]=330000000000,[33]=495000000000}},
     neon={cash=28000000000000,speed=30000000000000,rates={[34]=1800000000000,[100]=1800000000000,[74]=2250000000000,[76]=2916000000000,[75]=3960000000000,[101]=3960000000000,[77]=5400000000000,[35]=8100000000000}},
-    volcano={cash="5250000000000000",speed="2000000000000000",peak=4,rates={[140]=350000000000000,[141]=400000000000000,[142]=500000000000000,[143]=820000000000000,[144]=960000000000000,[145]="1400000000000000",[146]="2000000000000000",[147]="3000000000000000"}},
+    volcano={cash="5250000000000000",speed="2000000000000000",peak=4,rates={[153]=420000000000000,[154]=970000000000000,[155]="2100000000000000",[140]=350000000000000,[141]=400000000000000,[142]=500000000000000,[143]=820000000000000,[144]=960000000000000,[145]="1400000000000000",[146]="2000000000000000",[147]="3000000000000000"}},
     vault={cash=390000000000000,speed=500000000000000,peak=4,rates={[36]=26000000000000,[102]=28000000000000,[78]=33000000000000,[80]=48000000000000,[103]=58000000000000,[81]=80000000000000,[37]=110000000000000,[79]=165000000000000}},
 }
 -- Percent at 1x, keyed by fossil ID then species ID. Luck tilts these weights once.
 local loot={
+    [27]={[153]=89.1,[154]=9.5,[155]=1.4},
     [25]={[140]=30,[141]=30,[142]=29.1,[143]=4,[144]=4,[145]=1.5,[146]=1.25,[147]=.15},
     [1]={[15]=30,[82]=30,[45]=22,[42]=10,[83]=7.9,[43]=.099,[16]=.0002,[44]=.0008},
     [2]={[42]=29,[83]=29,[15]=9,[82]=7,[45]=6,[43]=19.65,[16]=.07,[44]=.28},
@@ -730,5 +725,5 @@ end
 -- Developer request (video reference): a guardian catch launches the runner high and far back toward
 -- the plaza. Horizontal and vertical launch speed scale with the zone's kick; flight lifts the
 -- movement checks for its duration.
-C.Fling={horizontal=2.3,lift=34,liftPerKick=.3,push=.38,flight=2.4,maxHeight=90,maxSpeed=240}
+C.Fling={horizontal=2.3,lift=46,liftPerKick=.3,push=.94,flight=2.4,maxHeight=90,maxSpeed=240}
 return C

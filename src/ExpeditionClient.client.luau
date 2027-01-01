@@ -13,8 +13,9 @@ local ToolMesh=require(R:WaitForChild("Content"):WaitForChild("ToolMesh"))
 for _,key in {"Bumble","Surge"} do ToolMesh.warm(key) end
 -- Later drills bake in the background, so shop portraits and other players' tools upgrade as they finish.
 task.spawn(function()
+    task.wait(3)
     for i=3,#C.Drills do
-        if R.Content.Tools:FindFirstChild(C.Drills[i][1]) then ToolMesh.warm(C.Drills[i][1]) task.wait() end
+        if R.Content.Tools:FindFirstChild(C.Drills[i][1]) then ToolMesh.warm(C.Drills[i][1]) task.wait(.36) end
     end
 end)
 local U=require(R:WaitForChild("Interface"))
@@ -330,7 +331,7 @@ end
 local placeSpot
 local function interact()
     if U.menu then return end
-    if active=="Rift" then U.rift("Pets")
+    if active=="Rift" then U.rift()
     elseif active=="Mine" then held=true
     elseif active=="Place" and placeSpot then signal:FireServer(active,subject,placeSpot)
     elseif active then signal:FireServer(active,subject) end
@@ -353,7 +354,7 @@ Input.InputBegan:Connect(function(key,consumed)
         U.toggleStudio()
         return
     end
-    if consumed then return end
+    if consumed or U.hatching then return end
     if key.KeyCode==Enum.KeyCode.Q or key.KeyCode==Enum.KeyCode.ButtonY then U.secondary() return end
     if key.KeyCode==Enum.KeyCode.E or key.KeyCode==Enum.KeyCode.ButtonX then interact()
     elseif key.UserInputType==Enum.UserInputType.MouseButton1 then
@@ -383,7 +384,7 @@ signal.OnClientEvent:Connect(function(event,a,b,...)
     elseif event=="Meteor" then F.meteors(a)
     elseif event=="Message" then
         U.message(a)
-        if b=="upgrade" then F.chime(b) else F.sound(b) end
+        if b=="upgrade" then F.chime(b) elseif b then F.sound(b) end
     elseif event=="Milestone" then U.milestone(C.Biomes[a],F)
     elseif event=="Upgrade" then
         if a==p and (b=="Ranch" or b=="Mill") then U.close() end
@@ -392,7 +393,6 @@ signal.OnClientEvent:Connect(function(event,a,b,...)
     elseif event=="Alert" or event=="Caught" then
         F.alert(a,event=="Caught")
         if event=="Caught" then
-            -- Rainbow streak behind the launched runner (developer video reference).
             local root=b and b.Character and b.Character:FindFirstChild("HumanoidRootPart")
             local launch=...
             if root and b==p and typeof(launch)=="Vector3" then
@@ -402,31 +402,45 @@ signal.OnClientEvent:Connect(function(event,a,b,...)
                 local anchor=Instance.new("Attachment",root)
                 local push=Instance.new("LinearVelocity")
                 push.Attachment0=anchor
-                push.VectorVelocity=launch
+                -- Constrain horizontal motion only. Gravity shapes the arc from the first frame.
+                push.VelocityConstraintMode=Enum.VelocityConstraintMode.Plane
+                push.RelativeTo=Enum.ActuatorRelativeTo.World
+                push.PrimaryTangentAxis=Vector3.xAxis
+                push.SecondaryTangentAxis=Vector3.zAxis
+                push.PlaneVelocity=Vector2.new(launch.X,launch.Z)
                 push.MaxForce=root.AssemblyMass*2600
                 push.Parent=root
                 root.AssemblyLinearVelocity=launch
-                task.delay(C.Fling.push,function() push:Destroy() anchor:Destroy() end)
+                local duration=C.Fling.push
+                local air=math.min(duration-.16,2*launch.Y/workspace.Gravity)
+                task.delay(air,function()
+                    if not push.Parent then return end
+                    game.TweenService:Create(push,TweenInfo.new(duration-air,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),
+                        {PlaneVelocity=Vector2.zero}):Play()
+                end)
+                task.delay(duration,function() push:Destroy() anchor:Destroy() end)
             end
             if root then
+                F.strike(root,b==p,launch)
                 local a0,a1=Instance.new("Attachment"),Instance.new("Attachment")
-                a0.Position,a1.Position=V(0,.9,0),V(0,-.9,0)
+                a0.Position,a1.Position=V(0,.68,0),V(0,-.68,0)
                 a0.Parent,a1.Parent=root,root
                 local trail=Instance.new("Trail")
                 trail.Attachment0,trail.Attachment1=a0,a1
-                trail.Lifetime=.55
-                trail.LightEmission=.6
+                trail.Lifetime=U.reduced and .16 or .48
+                trail.LightEmission=.83
                 trail.FaceCamera=true
-                trail.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,hex("ff4d4d")),ColorSequenceKeypoint.new(.2,hex("ffb23f")),
-                    ColorSequenceKeypoint.new(.4,hex("fff24a")),ColorSequenceKeypoint.new(.6,hex("4dff7a")),
-                    ColorSequenceKeypoint.new(.8,hex("4dc9ff")),ColorSequenceKeypoint.new(1,hex("b56bff"))})
-                trail.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(1,1)})
-                trail.WidthScale=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(1,.3)})
+                trail.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,hex("fffed1")),
+                    ColorSequenceKeypoint.new(.36,hex("fff330")),ColorSequenceKeypoint.new(1,hex("ff7116"))})
+                trail.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.06),
+                    NumberSequenceKeypoint.new(.65,.16),NumberSequenceKeypoint.new(1,1)})
+                trail.WidthScale=NumberSequence.new(1,.12)
                 trail.Parent=root
+                task.delay(C.Fling.push,function() trail.Enabled=false end)
                 task.delay(C.Fling.flight,function() trail:Destroy() a0:Destroy() a1:Destroy() end)
             end
         end
-        if b==p then U.close() held=false F.sound("alert",.29) end
+        if b==p then U.close() held=false if event=="Alert" then F.sound("alert",.29) end end
     end
 end)
 local function attr(k) return p:GetAttribute(k) end
@@ -597,7 +611,7 @@ do
     local cast=RaycastParams.new()
     cast.RespectCanCollide=true
     cast.IncludeInstances={W}
-    cast.ExcludeInstances={W.Biomes.volcano.Terrain}
+    cast.ExcludeInstances={W.Biomes.volcano.Terrain,W:WaitForChild("Residents")}
     -- Start inside the avatar so a sweep still sees a wall after physical contact.
     local body=V(1.4,1.6,1.4)
     local margin=.95
@@ -824,29 +838,29 @@ end
 local function placeEggLabel(camera,gui,focal,headerWidth,headerBottom,arrowSpace)
     local lift=gui:GetAttribute("Lift")
     if not lift or not gui.Parent then return end
-    local base=gui.Parent.Position
-    local point=camera:WorldToViewportPoint(base+V(0,lift,0))
-    local drop=0
-    local push=math.clamp(point.Z-5,0,gui:GetAttribute("Reach"))
-    if point.Z>0 and (point.Z<60 or arrowSpace) then
-        -- The caption is drawn closer to the camera, so it covers more pixels.
-        local depth=math.max(1,point.Z-push)
+    local marker=gui.Parent
+    local base=marker.Parent:GetPivot().Position
+    local top=marker.Position.Y+lift-base.Y
+    local view=camera.CFrame
+    local center=view:PointToObjectSpace(base+V(0,top*.5,0))
+    local crown=view:PointToObjectSpace(base+V(0,top,0))
+    if center.Z>=0 or crown.Z>=0 then return end
+    -- Move along the viewing ray, keeping the shell's projected center X.
+    -- A camera-local Z offset alone slides names sideways near screen edges.
+    local depth=math.max(math.min(5,-crown.Z),-crown.Z-gui:GetAttribute("Reach"))
+    local x=center.X*depth/-center.Z
+    local y=crown.Y*depth/-crown.Z
+    if depth<60 or arrowSpace then
         local mid=camera.ViewportSize*.5
-        local x=(point.X-mid.X)*point.Z/depth
-        local y=mid.Y+(point.Y-mid.Y)*point.Z/depth
         local h=gui.Size.Y.Offset+gui.Size.Y.Scale*focal/depth
         local limit=6
-        if headerWidth and math.abs(x)<headerWidth+math.max(labelWidth(gui)*.5,h) then limit=headerBottom+6 end
+        if headerWidth and math.abs(x*focal/depth)<headerWidth+math.max(labelWidth(gui)*.5,h) then limit=headerBottom+6 end
         if arrowSpace then limit=math.max(limit,game:GetService("GuiService"):GetGuiInset().Y+6)+arrowSpace end
-        local over=limit-(y-(gui:FindFirstChild("Luck") and .76 or .485)*h)
-        if over>0 then
-            local dy=over*depth/math.max(1,focal*camera.CFrame.UpVector.Y-(limit-mid.Y)*camera.CFrame.LookVector.Y)
-            drop=math.min(dy,lift+base.Y-gui.Parent.Parent:GetPivot().Position.Y-2.5)
-        end
+        local cap=(mid.Y-limit-(gui:FindFirstChild("Luck") and .76 or .485)*h)*depth/focal
+        y=math.min(y,math.max(cap,center.Y*depth/-center.Z))
     end
-    local offset=V(0,lift-math.max(0,drop),0)
-    if (gui.StudsOffsetWorldSpace-offset).Magnitude>.02 then gui.StudsOffsetWorldSpace=offset end
-    if math.abs(gui.StudsOffset.Z-push)>.05 then gui.StudsOffset=V(0,0,push) end
+    local offset=view:PointToWorldSpace(V(x,y,-depth))-marker.Position
+    if (gui.StudsOffsetWorldSpace-offset).Magnitude>.005 then gui.StudsOffsetWorldSpace=offset end
 end
 -- Give the current target priority over more distant resource labels.
 local nextLayout=0
@@ -877,7 +891,15 @@ local function layoutLabels()
     end
     local target=typeof(subject)=="Instance" and subject.Parent==W.Fossils and subject:FindFirstChild("Marker")
     if target and target.Parent~=focus and target:FindFirstChild("Info") then placeEggLabel(camera,target.Info,focal,headerWidth,headerBottom) end
-    if not refresh then return end
+    -- Keep visible captions on their rays between overlap checks.
+    if not refresh then
+        for gui in tags do
+            if gui.Enabled and gui.Parent and gui.Parent.Parent~=focus and gui.Parent~=target and gui:GetAttribute("Lift") then
+                placeEggLabel(camera,gui,focal,headerWidth,headerBottom)
+            end
+        end
+        return
+    end
     nextLayout=os.clock()+.12
     local inset=game:GetService("GuiService"):GetGuiInset()
     local function reserve(o)
@@ -1205,13 +1227,118 @@ local function lawnSpot(pen,x,y,viewport)
 end
 local tapSpot
 Input.TouchTapInWorld:Connect(function(position,processed)
-    if processed or U.menu then return end
+    if processed or U.menu or U.hatching then return end
     if require(R.RiftMenu).tap(U,position.X,position.Y,true) then return end
     local pen=W.Pens:FindFirstChild(tostring(attr("Pen")))
     if not pen or not pen:FindFirstChild("Lawn") or attr("Danger") then return end
     tapSpot=lawnSpot(pen,position.X,position.Y,false)
 end)
+-- One reusable, client-only readout. A cash update can trigger it, never award anything.
+local stepEarnings
+do
+    local offset=UDim2.fromOffset
+    local label=HUD.text(U.gui,"ResidentEarnings","",offset(0,0),offset(190,40),32,hex("ffffff"))
+    label.AnchorPoint=Vector2.new(.5,1)
+    label.Visible=false
+    label.Rotation=-6
+    label.AutoLocalize=false
+    local outline=label:FindFirstChildOfClass("UIStroke")
+    outline.Color=hex("103624")
+    local gradient=Instance.new("UIGradient")
+    gradient.Color=ColorSequence.new(hex("ecff84"),hex("45ff62"))
+    gradient.Rotation=90
+    gradient.Parent=label
+    local scale=Instance.new("UIScale",label)
+    local rates,base={},nil
+    local current,start,nextAt,cursor=nil,0,0,0
+    local function refreshRates()
+        rates={}
+        base="0"
+        for i,a in game.HttpService:JSONDecode(attr("Owned") or "[]") do
+            rates[i]=C.rate(a)
+            base=N.add(base,rates[i])
+        end
+    end
+    p:GetAttributeChangedSignal("Owned"):Connect(refreshRates)
+    refreshRates()
+    local function visible(marker)
+        local camera=workspace.CurrentCamera
+        if not marker or not marker:IsDescendantOf(W) or (camera.CFrame.Position-marker.Position).Magnitude>54 then return end
+        local v,shown=camera:WorldToScreenPoint(marker.Position)
+        local size=U.gui.AbsoluteSize
+        if shown and v.X>60 and v.X<size.X-60 and v.Y>85 and v.Y<size.Y-12 then return v end
+    end
+    local previous=attr("Cash") or "0"
+    p:GetAttributeChangedSignal("Cash"):Connect(function()
+        local cash=attr("Cash") or "0"
+        local rising=N.less(previous,cash)
+        previous=cash
+        if not rising then return end
+        local now=os.clock()
+        if now<nextAt or U.menu or U.hatching or not attr("Pen") or #rates==0 then return end
+        local income=attr("Income")
+        local factor=income==base and 1 or C.GoldenIncome
+        if factor~=1 and N.scale(base,factor)~=income then return end
+        local residents=W:FindFirstChild("Residents")
+        if not residents then return end
+        for _=1,#rates do
+            cursor=cursor%#rates+1
+            local model=residents:FindFirstChild(attr("Pen").."_"..cursor)
+            local marker=model and model:FindFirstChild("Marker")
+            if rates[cursor]=="0" or not visible(marker) then continue end
+            current,start,nextAt=marker,now,now+(#rates==1 and 2.6 or 1.65)
+            label.Text="+$"..N.fmt(N.scale(rates[cursor],factor))
+            break
+        end
+    end)
+    stepEarnings=function()
+        if not current then return end
+        local t=(os.clock()-start)/1.32
+        local v=visible(current)
+        if not v or t>=1 or U.menu or U.hatching then
+            label.Visible=false
+            current=nil
+            return
+        end
+        local s=U.phone and .72 or 1
+        local lift=U.reduced and 0 or 51*(1-(1-t)^2)
+        local pop=math.min(t*5,1)
+        local fade=math.clamp((t-.61)/.39,0,1)
+        scale.Scale=s*(U.reduced and 1 or 1+2.7*(pop-1)^3+1.7*(pop-1)^2)
+        label.Position=offset(v.X+(U.reduced and 0 or 14*t),v.Y-(39+lift)*s)
+        label.TextTransparency=fade
+        outline.Transparency=fade
+        label.Visible=true
+    end
+end
+
+-- Protect the near plane while streamed floor tiles are still missing.
+local cameraWalls=RaycastParams.new()
+cameraWalls.RespectCanCollide=true
+local function protectCamera()
+    local cam=workspace.CurrentCamera
+    local char=p.Character
+    local head=char and char:FindFirstChild("Head")
+    if not head or cam.CameraType~=Enum.CameraType.Custom then return end
+    local cf=cam.CFrame
+    local eye=head.Position
+    local target=cf.Position
+    local minY=C.floorY(target.Z)+.85
+    if target.Y<minY then
+        local u=math.clamp((eye.Y-minY)/math.max(.001,eye.Y-target.Y),0,1)
+        target=eye:Lerp(target,u)
+        target=V(target.X,math.max(target.Y,C.floorY(target.Z)+.85),target.Z)
+    end
+    local delta=target-eye
+    if delta.Magnitude>.5 then
+        cameraWalls.FilterDescendantsInstances={char}
+        local hit=workspace:Spherecast(eye,.42,delta,cameraWalls)
+        if hit then target=eye+delta.Unit*math.max(0,hit.Distance-.1) end
+    end
+    if target~=cf.Position then cam.CFrame=cf+(target-cf.Position) end
+end
 local function frame(dt)
+    protectCamera()
     local tap=tapSpot
     tapSpot=nil
     placeSpot=nil
@@ -1219,6 +1346,14 @@ local function frame(dt)
     motes.CFrame=workspace.CurrentCamera.CFrame*CFrame.new(0,3,-23)
     F.reduced=U.reduced
     F.step(dt)
+    stepEarnings()
+    if U.hatching then
+        releaseHold()
+        arrow.Visible=false
+        highlight.Enabled=false
+        updateRoute(nil,nil,dt)
+        return
+    end
     local view=workspace.CurrentCamera.CFrame.Position
     Festive.step(os.clock(),dt,view,U.reduced)
     Board.step(os.clock())
@@ -1358,8 +1493,8 @@ local function frame(dt)
         local range=(open.Position-pos).Magnitude
         if not active and not onBelt and range<=12 then
             active="Rift"
-            hint="Rift Incubator • View rewards and odds"
-        elseif U.freeRift and not guided and not carry and not onBelt and not U.menu and range>12 and pos.Z>=0 and not routed then
+            hint="Rift rewards"
+        elseif U.freeRift and not guided and not onBelt and not U.menu and range>12 and pos.Z>=0 and not routed then
             guide(root,open.Position,false)
             hint="Your free Rift Egg is ready!"
         end

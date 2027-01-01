@@ -19,9 +19,9 @@ local function text(p,key,value,x,y,w,h,size,color,left)
     label.ZIndex=6
     return label
 end
-local function panel(p,name,x,y,w,h,tint)
+local function panel(p,name,x,y,w,h,tint,edge)
     local card=H.box(p,name,px(x,y),px(w,h),hex(tint or "292142"),14,2)
-    UI.Stroke(card,hex("0c071c"),2)
+    UI.Stroke(card,hex(edge or "0c071c"),2)
     return card
 end
 local function button(p,key,title,theme,x,y,w,h,callback)
@@ -31,7 +31,7 @@ local function button(p,key,title,theme,x,y,w,h,callback)
 end
 local function nameOf(row)
     if row.kind=="pet" then return C.Animals[row.id][2] end
-    if row.kind=="boost" then return "2× income • 60s" end
+    if row.kind=="boost" then return "2× income • 2 min" end
     return C.Mutations[row.id][1].." mutation"
 end
 local function preview(parent,a,x,y,w,h,ui)
@@ -91,14 +91,102 @@ local function mutations(ui,f,w,h,r)
     end
     if n==0 then
         text(f,"Empty","Earn mutation items from Rift Eggs.",tx,ty+108,rw,60,24,"cbb6ff")
-        button(f,"Odds","View odds","purple",tx+rw/2-102,ty+178,204,49,function() ui.rift("Odds") end)
+        button(f,"Rewards","Rewards","purple",tx+rw/2-102,ty+178,204,49,function() ui.rift() end)
     end
-    text(f,"Rule","Uses one item • Replaces the current mutation • Size stays the same",tx,ty+height-69,rw,60,18,"dbd6fa")
+    text(f,"Rule","Uses one item • Replaces the current mutation • Size stays the same",tx,h-151,rw,60,18,"dbd6fa")
     button(f,"Cancel","Cancel","red",14,h-72,w*.32,59,function() ui.open(target.owned and "Ranch" or "Pack") end)
     button(f,"Apply",quote and "Confirm replacement" or "Select a mutation",quote and "green" or "gray",
         w*.34+14,h-72,w*.66-28,59,function()
             if quote then ask("RiftApply",quote.serial,quote.revision,quote.token) end
         end)
+end
+
+-- Small vector stickers reuse the HUD palette and scale with the window.
+local function spray(parent,x,y,rift)
+    local can=H.box(parent,"Spray",px(x,y),px(46,66),nil,nil,5)
+    can.AnchorPoint=Vector2.new(.5,.5)
+    can.Rotation=-16
+    local function part(name,left,top,w,h,color)
+        local p=H.box(can,name,px(left,top),px(w,h),hex(color),5,5)
+        UI.Stroke(p,hex("150e31"),3)
+        return p
+    end
+    part("Nozzle",15,0,18,14,"f9ffff")
+    part("Cap",7,11,32,14,rift and "f381ff" or "ffe451")
+    local body=part("Can",3,19,40,46,"ffffff")
+    UI.Gradient(body,rift and UI.seq(hex("ee77ff"),hex("6121ef")) or
+        UI.seq({0,hex("ff5097")},{.35,hex("ffda45")},{.63,hex("3dfddd")},{1,hex("6381ff")}),55)
+    if rift then
+        H.image(body,"rbxassetid://134244641375149",px(20,23),37,0,7)
+    else
+        text(body,"Mark","?",0,0,40,43,32)
+    end
+    for i=-1,1 do
+        H.box(can,"Mist",px(39+math.abs(i)*7,4+i*8),px(6,6),hex(rift and "ffadff" or "fff491"),3,6)
+    end
+end
+
+local function showcase(ui,f,w,top,space,portrait)
+    local gap=10
+    local strip=portrait and 122 or 87
+    local grid=space-strip-gap
+    local heroW=portrait and w-24 or math.floor(w*.4)
+    local heroH=portrait and math.floor(grid*.46) or grid
+    local x0=portrait and 12 or 12+heroW+gap
+    local y0=portrait and top+heroH+gap or top
+    local cellW=(w-x0-12-gap)/2
+    local cellH=(top+grid-y0-gap)/2
+    for id=R.first,R.dragon do
+        local hero=id==R.dragon
+        local i=id-R.first
+        local x=hero and 12 or x0+i%2*(cellW+gap)
+        local y=hero and top or y0+math.floor(i/2)*(cellH+gap)
+        local cw,ch=hero and heroW or cellW,hero and heroH or cellH
+        local card=panel(f,"Pet"..id,x,y,cw,ch,"ffffff",hero and "ffd076" or "7955c2")
+        UI.Gradient(card,UI.seq(hex(hero and "391360" or "211744"),hex(hero and "a238df" or "533292")),65)
+        local rays=H.box(card,"Light",px(3,3),px(cw-6,ch-6),nil,nil,3)
+        rays.ClipsDescendants=true
+        local burst=UI.Sunburst(rays,math.max(cw,ch)*1.45,{Transparency=hero and .76 or .92,ZIndex=3})
+        if hero and not ui.reduced then
+            local spin=game:GetService("TweenService"):Create(burst,TweenInfo.new(45,Enum.EasingStyle.Linear,Enum.EasingDirection.InOut,-1),{Rotation=360})
+            spin:Play()
+            card.Destroying:Once(function() spin:Cancel() end)
+        end
+        local foot=hero and 43 or 31
+        preview(card,{id,1,2},hero and 4 or 21,3,hero and cw-8 or cw-42,ch-foot,ui)
+        local badge=panel(card,"Chance",7,7,hero and 99 or 71,hero and 40 or 30,hero and "ffad28" or "281b53",hero and "ffe998" or "ac84ff")
+        badge.ZIndex=5
+        text(badge,"Percent",R.pets[id].odds.."%",0,0,badge.Size.X.Offset,badge.Size.Y.Offset,hero and 28 or 22,hero and "ffffff" or "ffe782")
+        text(card,"PetName",C.Animals[id][2],4,ch-foot,cw-8,foot-2,hero and 33 or 23,hero and "ffe586" or "ffffff")
+    end
+    local width=(w-44)/3
+    for i,data in {{"Random Mutation","25%","244279","52e5ff"},{"Rift Mutation","5%","552278","ee83ff"},{"×2 Cash · 2 min","15%","125261","4effbd"}} do
+        local tile=panel(f,"Bonus"..i,12+(i-1)*(width+gap),top+grid+gap,width,strip,data[3],data[4])
+        H.pattern(tile,14).ImageTransparency=.93
+        local cx=portrait and width*.26 or 48
+        if i==3 then H.image(tile,"rbxassetid://88694661500877",px(cx,42),78,-9)
+        else spray(tile,cx,42,i==2) end
+        text(tile,"Percent",data[2],portrait and width*.47 or 88,portrait and 18 or 6,portrait and width*.51 or width-96,42,33,data[4])
+        text(tile,"Name",data[1],portrait and 4 or 88,strip-39,portrait and width-8 or width-96,33,22)
+    end
+end
+
+local function details(f,w,h)
+    local shade=H.box(f,"Details",px(0,0),px(w,h),hex("0d0625"),20,20)
+    shade.BackgroundTransparency=.22
+    shade.Active=true
+    local pw,ph=math.min(w-32,494),394
+    local box=panel(shade,"Rates",(w-pw)/2,(h-ph)/2,pw,ph,"261948","bc89ff")
+    text(box,"Heading","Random Mutation · 25%",10,6,pw-20,39,26,"ffe995")
+    local y=49
+    for _,row in C.RiftPool do
+        if row.kind~="item" or row.id==R.mutation then continue end
+        local m=C.Mutations[row.id]
+        text(box,"Name",m[1],24,y,pw*.6,29,21,m[3],true)
+        text(box,"Rate",R.odds(row),pw-137,y,119,29,21)
+        y+=30
+    end
+    button(box,"Dismiss","OK","blue",pw/2-85,ph-63,170,52,function() shade:Destroy() end)
 end
 
 function Menu.draw(ui,f,w,h)
@@ -108,28 +196,24 @@ function Menu.draw(ui,f,w,h)
     local portrait=w<700
     local zone=R.nextZone(r)
     local level=C.highest(player:GetAttribute("Speed"))
-    local source=zone or level
-    local total,items=0,0
+    local total=0
     for _,v in r.caps do total+=v end
-    for _,v in r.items do items+=v end
-    local bar=panel(f,"Progress",12,10,w-24,85,"39235c")
-    H.pattern(bar,14).ImageTransparency=.93
-    local bw=w-24
-    local progress=r.used and r.progress or r.initial
-    local goal=r.used and 10 or 3
-    local title=r.used and C.Zones[level].name.." deliveries" or "First free egg"
-    text(bar,"Goal",title.."   "..progress.." / "..goal,16,6,bw*.58,32,22,"ffffff",true)
-    local track=H.box(bar,"Track",px(16,49),px(bw*.54,18),hex("140d28"),9,4)
-    if progress>0 then H.box(track,"Fill",px(0,0),px(bw*.54*progress/goal,18),hex("50efda"),9,5) end
-    text(bar,"Capsules","Capsules  ×"..total,bw*.59,6,bw*.4,33,23,"ffdd64")
-    local sub=r.used and "Free egg claimed" or zone and "Free egg ready!" or progress==3 and "Finish the tutorial" or "Complete tutorial + 3 rescues"
-    text(bar,"Free",sub,bw*.58,42,bw*.41,30,18,"c4faff")
-    local tabs={"Pets","Odds","Items"}
-    for i,k in tabs do
-        local width=(w-20)/3
-        button(f,k,k=="Items" and "Items  ×"..items or k,tab==k and "purple" or "blue",13+(i-1)*width,106,width-7,47,function() ui.rift(k) end)
-    end
-    local top,space=164,h-256
+    local header=f.Parent
+    header.BackgroundColor3=hex("301c56")
+    f.BackgroundColor3=hex("170e31")
+    header.Emblem.Image="rbxassetid://134244641375149"
+    header.Title.Size=px(w-311,63)
+    header.Title.UIGradient.Color=UI.seq(hex("ffffff"),hex("c18aff"))
+    local bag=button(header,"Inventory",tab=="Items" and "<" or "","purple",w-121,-21,68,69,function()
+        if tab=="Items" then tab=nil else tab="Items" end
+        result=nil
+        ui.open("Rift",Vector2.zero)
+    end)
+    if tab~="Items" then H.image(bag,"rbxassetid://128512969418141",px(34,31),61,-10,15) end
+    button(header,"Info","i","blue",w-200,-21,68,69,function()
+        if f:FindFirstChild("Details") then f.Details:Destroy() else details(f,w,h) end
+    end)
+    local top,space=12,h-105
     if result then
         local card=panel(f,"Reward",13,top,w-26,space,"271448")
         local pet=result.kind=="pet"
@@ -145,18 +229,10 @@ function Menu.draw(ui,f,w,h)
             or result.kind=="item" and "Saved to mutation items" or "Income bonus active"
         text(card,"RewardInfo",details,left+8,y+100,width-16,36,22,"a0ff83")
         text(card,"Chance",result.odds.."  •  "..C.Zones[result.zone].name,left+8,y+143,width-16,30,19,"e9defd")
-    elseif tab=="Odds" then
-        local rows=math.ceil(#C.RiftPool/2)
-        local width=(w-23)/2
-        local stride=space/rows
-        for i,row in C.RiftPool do
-            local x=11+math.floor((i-1)/rows)*width
-            local y=top+(i-1)%rows*stride
-            local line=panel(f,"Odds"..i,x,y,width-6,stride-4,row.id==R.dragon and "672b8b" or i%2==0 and "292543" or "202039")
-            text(line,"Reward",nameOf(row),10,1,width*.65,stride-6,19,"ffffff",true)
-            text(line,"Odds",R.odds(row),width*.68,1,width*.28,stride-6,19,"ffdc66")
-        end
     elseif tab=="Items" then
+        text(f,"Inventory","Mutation items",12,top,w-24,38,28)
+        top+=45
+        space-=45
         local count=0
         for id=2,#C.Mutations do
             local amount=r.items[tostring(id)]
@@ -171,39 +247,80 @@ function Menu.draw(ui,f,w,h)
         text(f,"How","Select a pet in Ranch or tap it on your lawn to replace its mutation.",12,top+space-76,w-24,32,19)
         button(f,"Ranch","Open Ranch","green",w/2-119,top+space-42,238,43,function() ui.open("Ranch") end)
     else
-        local columns=portrait and 3 or 5
-        local width=(w-18)/columns
-        local height=(space-37)/(portrait and 2 or 1)
-        for id=R.first,R.dragon do
-            local i=id-R.first
-            local left=12+(i%columns)*width+(portrait and i>=3 and width/2 or 0)
-            local card=panel(f,"Pet"..id,left,top+math.floor(i/columns)*height,width-6,height-6,id==R.dragon and "522076" or "29204d")
-            UI.Stroke(card,hex(id==R.dragon and "ffcd66" or "8c52d1"),2)
-            text(card,"Odds",R.pets[id].odds.."%",6,4,width-18,26,22,"ffdf73")
-            preview(card,{id,1,2},4,31,width-14,height-101,ui)
-            text(card,"PetName",C.Animals[id][2],4,height-67,width-14,29,21)
-            text(card,"Income","$"..N.fmt(C.base({id,[9]=source})).."/s",4,height-37,width-14,24,18,"98fcad")
-        end
-        text(f,"Other","Mutation items 25%   •   2× income 15%   •   Rift mutation 5%",12,top+space-35,w-24,30,18,"d7cbff")
+        showcase(ui,f,w,top,space,portrait)
     end
-    local line=zone and (r.used and "Next capsule • " or "Free egg • ")..C.Zones[zone].name or "Base income • "..C.Zones[source].name
-    text(f,"Biome",line,16,h-83,w*.51,34,21,"b9fcff",true)
-    local small=text(f,"Boost","",16,h-49,w*.51,29,17,"ffdf90",true)
+    local bw=portrait and 221 or 350
+    local lw=w-bw-42
+    local title=zone and (r.used and C.Zones[zone].name or "Free Rift Egg") or
+        (r.used and C.Zones[level].name.." deliveries" or "First free egg")
+    text(f,"Biome",title,17,h-82,lw,35,24,"c6faff",true)
+    local remaining=(r.used and C.Rift.deliveries-r.progress or 3-r.initial)
+    local small=text(f,"Boost","",17,h-46,lw,30,19,"ffdf90",true)
     local function tickBoost()
-        local remaining=math.ceil(r.boostEnd-workspace:GetServerTimeNow())
-        small.Text=remaining>0 and "2× income • "..remaining.."s left" or r.used and "10 top-biome deliveries per capsule" or "Complete the tutorial and 3 rescues"
-        if remaining>0 and small.Parent then task.delay(1,tickBoost) end
+        if not small.Parent then return end
+        local seconds=math.ceil(r.boostEnd-workspace:GetServerTimeNow())
+        small.Text=seconds>0 and string.format("×2 Cash  %d:%02d",seconds//60,seconds%60)
+            or zone and (r.used and (total==1 and "Capsule ready" or total.." capsules ready") or C.Zones[zone].name)
+            or remaining==0 and "Finish the tutorial" or remaining.." more "..(remaining==1 and "delivery" or "deliveries")
+        if seconds>0 then task.delay(1,tickBoost) end
     end
     tickBoost()
-    button(f,"Open",zone and (r.used and "Open capsule" or "Open free egg") or "Egg locked",zone and "green" or "gray",
-        w*.55,h-78,w*.45-13,66,function()
-            if zone then ask("RiftOpen",r.serial,player:GetAttribute("Revision"),zone) end
+    button(f,"Open",result and "Rewards" or zone and (r.used and "Open capsule" or "Open free egg") or "Locked",
+        result and "blue" or zone and "green" or "gray",w-bw-13,h-79,bw,66,function()
+            if result then ui.rift()
+            elseif zone then ask("RiftOpen",r.serial,player:GetAttribute("Revision"),zone) end
         end)
 end
 
+local function trackDeliveries(ui)
+    local stand=require(Rep.RiftIncubator)
+    local bar=panel(ui.gui,"RiftDeliveries",0,0,230,51,"24133f","b668ff")
+    bar.Visible=false
+    bar.AnchorPoint=Vector2.new(.5,1)
+    local scale=UI.new("UIScale",{},bar)
+    local label=text(bar,"Label","",4,1,222,28,21)
+    local fill=H.box(bar,"Fill",px(8,32),px(0,11),hex("53fff2"),6,5)
+    H.box(bar,"Track",px(8,32),px(214,11),hex("130b20"),6,3)
+    local available=false
+    local anchor=stand.frame:PointToWorldSpace(Vector3.new(0,22,-1.882))
+    -- Share the portal's distance and frame throttle. Keep the meter in reach at the lectern.
+    stand.positionMeter=function(camera,distance)
+        if not available or distance>105 or ui.menu or ui.hatching then
+            bar.Visible=false
+            return
+        end
+        local point=camera:WorldToScreenPoint(anchor)
+        local size=ui.gui.AbsoluteSize
+        local factor=math.clamp(size.Y/760,.62,1)
+        local margin=118*factor
+        bar.Visible=point.Z>0 and point.X>margin and point.X<size.X-margin and point.Y<size.Y
+        if bar.Visible then
+            scale.Scale=factor
+            bar.Position=px(point.X,math.max(58*factor,point.Y))
+        end
+    end
+    local function update()
+        local r=read("Rift")
+        available=r.items~=nil
+        if not available then return end
+        local ready=R.nextZone(r)~=nil
+        stand.setReady(ready)
+        local goal=r.used and C.Rift.deliveries or 3
+        local done=r.used and r.progress or r.initial
+        label.Text=ready and "EGG READY!" or done==goal and "Finish tutorial" or done==goal-1 and "1 delivery left" or (goal-done).." deliveries left"
+        label.TextColor3=hex(ready and "ffe271" or "ffffff")
+        fill.Size=px(214*done/goal,11)
+        fill.Visible=done>0
+        fill.BackgroundColor3=hex(ready and "ffcb46" or "53fff2")
+    end
+    player:GetAttributeChangedSignal("Rift"):Connect(update)
+    update()
+end
+
 function Menu.bind(ui)
-    function ui.rift(page)
-        tab=page or "Pets"
+    trackDeliveries(ui)
+    function ui.rift()
+        tab=nil
         result=nil
         ui.open("Rift")
     end
@@ -230,10 +347,26 @@ function Menu.bind(ui)
     signal.OnClientEvent:Connect(function(event,a,b)
         if event=="RiftResult" then
             pending=nil
-            result=a
-            if ui.menu=="Rift" then ui.open("Rift",Vector2.zero)
-            else ui.message("Rift reward • "..nameOf(a)) end
-            if a.kind=="pet" then task.defer(ui.capture,a.id,a.new) end
+            local function complete(reopen)
+                tab=nil
+                result=a
+                if reopen then ui.open("Rift",Vector2.zero)
+                else ui.message("Rift reward • "..nameOf(a)) end
+                if a.kind=="pet" then task.defer(ui.capture,a.id,a.new) end
+            end
+            if ui.menu=="Rift" then
+                require(Rep.RiftHatch).play(ui,a,nameOf(a),complete)
+            else complete(false) end
+        elseif event=="RiftPulse" then
+            local camera=workspace.CurrentCamera
+            local stand=require(Rep.RiftIncubator)
+            if camera and (camera.CFrame.Position-stand.frame.Position).Magnitude<105 then stand.pulse(b) end
+        elseif event=="RiftDiscovery" then
+            local msg=a.." hatched "..C.Animals[b][2].." ("..R.pets[b].odds.."%)!"
+            local channels=game:GetService("TextChatService"):FindFirstChild("TextChannels")
+            local channel=channels and channels:FindFirstChild("RBXGeneral")
+            if channel then channel:DisplaySystemMessage(msg) end
+            if not ui.hatching then ui.message(msg,4) end
         elseif event=="RiftQuote" then
             pending=nil
             if ui.menu=="Mutate" and target and target.revision==b.revision and target.mutation==b.mutation
@@ -283,8 +416,7 @@ function Menu.tap(ui,x,y,touch)
     local hub=world.Hub:FindFirstChild("Permanent")
     local host=hub and hub:FindFirstChild("RiftIncubator")
     if host and host:FindFirstChild("OpenEgg") and (root.Position-host.OpenEgg.Position).Magnitude<=42 then
-        if host:FindFirstChild("Odds") and hits(host.Odds,.44) then ui.rift("Odds") return true end
-        if hits(host.OpenEgg,.48) then ui.rift("Pets") return true end
+        if hits(host.OpenEgg,.48) then ui.rift() return true end
     end
     if player:GetAttribute("Carry") or root.Position.Z<25 then return false end
     local index,best=nil,math.huge

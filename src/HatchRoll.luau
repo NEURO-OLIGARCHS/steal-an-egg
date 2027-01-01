@@ -19,21 +19,53 @@ local function highestRarity(pool)
     for _,id in pool do best=math.max(best,C.Animals[id][4]) end
     return best
 end
--- Match the Jungle's first guaranteed Uncommon to the rainbow egg aura.
--- Fade Common weight smoothly so fractional luck still matters below x25.
-local jungleCommon={}
-for _,id in C.Biomes.jungle.animals do
-    if C.Animals[id][4]==1 then jungleCommon[id]=true end
+-- Rank distinct incomes within the actual egg, including its Large pool.
+-- Thin out the bottom group progressively without changing the base tickets.
+local floors={}
+local function incomeFloor(pool)
+    if floors[pool] then return floors[pool] end
+    local rates={}
+    for _,id in pool do
+        local rate=tonumber(C.Animals[id][3])
+        if not table.find(rates,rate) then table.insert(rates,rate) end
+    end
+    table.sort(rates)
+    local floor=rates[math.max(1,#rates-(#rates>=5 and 2 or 1))]
+    floors[pool]=floor
+    return floor
 end
-local function weight(pool,id,best,luck)
+local function smooth(t)
+    t=math.clamp(t,0,1)
+    return t*t*(3-2*t)
+end
+local function baseWeight(pool,id,best,luck)
     local gap=best-C.Animals[id][4]
     local weights=C.PoolWeights[pool]
     local w=(weights and weights[id] or 1)*luck^(-gap*C.RarityExponent)
-    if jungleCommon[id] and best>1 and luck>4 then
-        local t=math.min(1,(luck-4)/21)
-        w*=(1-t)^2*(1+2*t)
+    if luck>4 and C.Animals[id][4]==1 and table.find(C.Biomes.jungle.animals,id) then
+        w*=1-smooth((luck-4)/21)
     end
     return w
+end
+-- Move only the weak tickets to the floor. Keep the rarer tail intact.
+local function weight(pool,id,best,luck)
+    local w=baseWeight(pool,id,best,luck)
+    if luck<=8 then return w end
+    -- Jungle already suppresses Commons. Reserve the stronger floor for near-aura eggs.
+    local start=table.find(C.Biomes.jungle.animals,id) and 20 or 8
+    if luck<=start then return w end
+    local floor=incomeFloor(pool)
+    local rate=tonumber(C.Animals[id][3])
+    local share=smooth((luck-start)/(24-start))
+    if rate<floor then return w*(1-share) end
+    if rate>floor then return w end
+    local low,at=0,0
+    for _,other in pool do
+        local value=tonumber(C.Animals[other][3])
+        if value<floor then low+=baseWeight(pool,other,best,luck)
+        elseif value==floor then at+=baseWeight(pool,other,best,luck) end
+    end
+    return at>0 and w*(1+share*low/at) or w
 end
 function Roll.speciesAtLuck(pool,species,luck,best)
     best=best or highestRarity(pool)
@@ -73,7 +105,7 @@ function Roll.species(rng,pool,luck)
     for _,id in pool do if C.Animals[id][4]==best then return id end end
 end
 -- Weighted pick over rows {id, weight, exponent}. No forced cutoffs, even at x500.
-local function tilted(rng,rows,luck)
+local function tilted(rng,rows,luck,upgrade)
     local total=0
     for _,row in rows do
         total+=row[2]*luck^row[3]
@@ -84,13 +116,22 @@ local function tilted(rng,rows,luck)
         for _,row in rows do
             probabilities[row[1]]=row[2]*luck^row[3]/total
         end
+        if upgrade then
+            local moved=probabilities[2]*upgrade
+            probabilities[2]-=moved
+            probabilities[3]+=moved
+        end
         return probabilities
     end
     local cursor=rng:NextNumber()*total
     local last
     for _,row in rows do
         last=row[1]
-        cursor-=row[2]*luck^row[3]
+        local weight=row[2]*luck^row[3]
+        if upgrade and row[1]==2 and cursor<weight then
+            return cursor<weight*(1-upgrade) and 2 or 3
+        end
+        cursor-=weight
         if cursor<0 then return row[1] end
     end
     return last
@@ -112,7 +153,10 @@ end
 function Roll.size(rng,luck,eggSize,zone,id)
     local factor=C.sizesFor(id)[eggSize or 2][4]
     local k=math.max(1,factor)+factor*(luck^C.SizeExponent-1)
-    return tilted(rng,sizeRowsFor(zone),k)
+    -- Transfer Normal rolls to Big without affecting Giant odds or consuming another ticket.
+    local start,finish=16,24
+    if zone==1 then start,finish=24,50 end
+    return tilted(rng,sizeRowsFor(zone),k,luck>start and smooth((luck-start)/(finish-start)) or nil)
 end
 local mutationRows={}
 for id=2,#C.Mutations do
@@ -172,14 +216,16 @@ function Roll.eventMutation(rng,luck,prism,special,event)
     return Roll.mutation(rng,luck,prism)
 end
 -- A species the player hatched just before is swapped for another ordinary one of the same egg.
--- Only frequent animals of similar or lower income take part, so rare chances and income stay put.
+-- Lucky rolls retain the selected income and rarity when breaking repeats.
 local function vary(rng,pool,luck,species,recent)
     local weights=C.PoolWeights[pool]
     if not recent or not weights or not table.find(recent,species) or weights[species]<4 then return species end
     local best,rate=highestRarity(pool),tonumber(C.Animals[species][3])
     local options={}
     for _,id in pool do
-        if weights[id]>=4 and not table.find(recent,id) and tonumber(C.Animals[id][3])<=rate*1.6 then
+        local candidate=C.Animals[id]
+        local comparable=luck<=4 or (tonumber(candidate[3])==rate and candidate[4]==C.Animals[species][4])
+        if comparable and weights[id]>=4 and not table.find(recent,id) and tonumber(candidate[3])<=rate*1.6 then
             local w=weight(pool,id,best,luck)
             if w>0 then table.insert(options,{id,w}) end
         end

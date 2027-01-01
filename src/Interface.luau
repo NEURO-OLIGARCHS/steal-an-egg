@@ -163,7 +163,8 @@ local function counters()
     local goal=C.target(speed)
     U.speed.Text=N.fmt(speed).." / "..N.fmt(goal).."  Speed"
     setSpeed(speed)
-    speedRate.Text="Speed"
+    local gain=attr("Training") and C.training(attr("Mill") or 0,attr("Trail") or 0) or "0"
+    speedRate.Text="+"..N.fmt(gain).."/s"
     if changing then return end
     if currentGoal and currentGoal~=goal then
         changing=true
@@ -179,7 +180,7 @@ local function counters()
         tween(fill,.33,{Size=scale(math.min(1,N.ratio(speed,goal)),1),BackgroundColor3=hex("00ddfc")})
     end
 end
-p:GetAttributeChangedSignal("Speed"):Connect(counters)
+for _,key in {"Speed","Training","Mill","Trail"} do p:GetAttributeChangedSignal(key):Connect(counters) end
 counters()
 -- Guidance pill: the objective line sits in a navy pill that sizes to its text and
 -- pops whenever the objective changes. Toasts use a gold-edged pill below it.
@@ -900,14 +901,24 @@ local function index(field,cw,ch,f,focusReward)
         finish(detail,tint,16)
         H.foil(detail,hex(tint),not U.reduced)
         H.pattern(detail,15).ImageTransparency=.91
-        label(detail,id==C.Rift.dragon and "☾ Eclipse Dragon ☽" or (isKnown or rift) and spec[2] or "???",.05,.02,.9,.09,id==C.Rift.dragon and "ffe596" or nil)
+        if id==C.Rift.dragon then
+            label(detail,spec[2],.14,.02,.72,.09,"ffe596")
+            for _,x in {.082,.918} do
+                local moon=create("Frame",detail,{Name="Eclipse",AnchorPoint=Vector2.one*.5,Position=scale(x,.065),
+                    Size=offset(18,18),BackgroundColor3=hex("130b24"),BorderSizePixel=0})
+                K.corner(moon,999)
+                K.stroke(moon,hex("ffccff"),2)
+            end
+        else
+            label(detail,(isKnown or rift) and spec[2] or "???",.05,.02,.9,.09)
+        end
         rarityBadge(detail,spec[4],.19,.112,.62,.063)
         local reward,rewardId=C.discovery(id,read("EventOrigins"))
         local stage=create("Frame",detail,{Position=scale(.05,.185),Size=scale(.9,reward and .315 or .42),BackgroundColor3=K.ink,BackgroundTransparency=.55,BorderSizePixel=0})
         K.corner(stage,14)
         UI.Sunburst(stage,math.min(detailW-15,detailH*(reward and .32 or .43)),{Transparency=.68,ZIndex=1})
         -- Build the interactive panel immediately. Only the current selection needs a live model.
-        local placeholder=thumbnails:static(stage,spec[1],1)
+        local placeholder=not rift and thumbnails:static(stage,spec[1],1)
         if placeholder and not isKnown then placeholder.ImageColor3=hex("1c1730") end
         if not isKnown and not rift then label(stage,"?",.38,.3,.24,.4).ZIndex=6 end
         local function preview()
@@ -935,14 +946,19 @@ local function index(field,cw,ch,f,focusReward)
                 end)
             end
         end
-        if isKnown or not placeholder then task.defer(preview) end
+        if rift then
+            stage.BackgroundColor3=hex("140932")
+            stage.BackgroundTransparency=.05
+            require(R.RanchMenu).preview(stage,{id,1,2},0,0,detailW*.9,detailH*.315,false,U)
+        elseif isKnown or not placeholder then task.defer(preview) end
         local stats=create("Frame",detail,{Position=scale(.05,reward and .515 or .63),Size=scale(.9,reward and .175 or .22),BackgroundColor3=K.ink,BackgroundTransparency=.35,BorderSizePixel=0})
         K.corner(stats,12)
         local home,hint,event=origin(id)
         local place=event and "Event" or "Biome"
         local owned=0
-        for j=2,#C.Mutations do if variants["a"..id.."m"..j] then owned+=1 end end
-        local rows=isKnown and {{"Income",event and "Grows by biome" or "$"..N.fmt(spec[3]).."/s","9dff6e"},{place,home,"ffffff"},{"Variants",owned.." / "..(#C.Mutations-1),"ffef5c"}}
+        local lastMutation=C.Rift.canApply(spec) and #C.Mutations or C.Rift.mutation-1
+        for j=2,lastMutation do if variants["a"..id.."m"..j] then owned+=1 end end
+        local rows=isKnown and {{"Income",event and "Grows by biome" or "$"..N.fmt(spec[3]).."/s","9dff6e"},{place,home,"ffffff"},{"Variants",owned.." / "..(lastMutation-1),"ffef5c"}}
             or {{place,home,"ffffff"},{"Hint",hint,"d7d0f0"}}
         if rift then
             local source=read("EventOrigins")[tostring(id)] or C.Rift.nextZone(read("Rift")) or C.highest(attr("Speed"))
@@ -959,9 +975,9 @@ local function index(field,cw,ch,f,focusReward)
         -- Variant dots: lit when that mutation was ever found. Pointing at one names it.
         local summary=owned>0 and "Variants found" or "No variants yet"
         local legend=label(detail,summary,.05,reward and .756 or .945,.9,.045,"e8e2ff")
-        local count=#C.Mutations-1
+        local count=lastMutation-1
         local step=1/count
-        for j=2,#C.Mutations do
+        for j=2,lastMutation do
             local m=C.Mutations[j]
             local lit=variants["a"..id.."m"..j]
             local dot=create("TextButton",detail,{Name=m[1],Text="",AutoButtonColor=false,AnchorPoint=Vector2.new(.5,.5),Position=scale(.08+(j-2)*step*.84+step*.42,reward and .726 or .91),
@@ -1021,8 +1037,10 @@ local function index(field,cw,ch,f,focusReward)
         top=36
     end
     local columns=math.max(2,math.floor((leftW-8)/128))
+    if zone=="rift" then columns=math.min(columns,3) end
     local cardW=math.floor((leftW-8)/columns)
     local cardH=math.floor(cardW*1.16)
+    if zone=="rift" and columns==3 then cardH=math.min(cardH,math.floor((ch-top-96)/2)) end
     local cards={}
     local function select(id)
         U.indexPet=id
@@ -1037,13 +1055,15 @@ local function index(field,cw,ch,f,focusReward)
     for i,id in roster do
         local spec=C.Animals[id]
         local isKnown=found[tostring(id)]
+        local gap=zone=="rift" and columns==3 and i>3 and cardW*.5 or 0
         local card=button(f,"Card"..id,C.Colors[spec[4]],
-            offset(4+(i-1)%columns*cardW,top+4+math.floor((i-1)/columns)*(cardH+6)),offset(cardW-8,cardH),function() select(id) end)
+            offset(4+gap+(i-1)%columns*cardW,top+4+math.floor((i-1)/columns)*(cardH+6)),offset(cardW-8,cardH),function() select(id) end)
         cards[id]=card
         H.pattern(card,12).ImageTransparency=.91
         UI.Sunburst(card,cardW-12,{Position=scale(.5,.34),Transparency=.78,ZIndex=1})
         local slot=H.box(card,"Specimen",scale(.04,.01),scale(.92,.6))
-        local pet=thumbnails:attach(slot,spec[1],1,function()
+        local pet=C.Rift.pets[id] and require(R.RanchMenu).preview(slot,{id,1,2},0,0,(cardW-8)*.92,cardH*.6,false,U)
+            or thumbnails:attach(slot,spec[1],1,function()
             local view=petView(slot,id)
             view.Size=scale(1,1)
             view.Position=scale(0,0)
@@ -1222,7 +1242,7 @@ local function settings(field)
     end)
 end
 function U.open(mode,keep,stall)
-    if not attr("Tier") then return end
+    if U.hatching or not attr("Tier") then return end
     local focusReward=mode=="Index" and U.menu~="Index" and not keep
     if focusReward then
         local pet,zone=oldestReward()

@@ -80,6 +80,7 @@ function F.sound(key,volume,pitch)
     sound.PlaybackSpeed=pitch or 1
     sound.Parent=effects
     playVoice(sound)
+    return sound
 end
 local function part(pos,color,size)
     local t=Instance.new("Part")
@@ -1053,6 +1054,7 @@ function F.hit(player,pos,id,hp,damage,crit,luck,duration,power,revealTint,echo,
         if not F.reduced then
             impactTime=os.clock()
             local color=hex(C.Colors[rarity or 1]):Lerp(hue,.38)
+            FX.revealStars(center,6.6*math.sqrt(grow),color,exceptional and 6 or 11)
             hatchImpact(center,base,(5.8+grade*4.8)*math.sqrt(grow),color,grade)
         end
         halo(base+V(0,.23,0),V(0,1,0),V(1,0,0),7.2*math.sqrt(grow),glow,.72,true)
@@ -1354,10 +1356,7 @@ function F.result(size,mutation,rarity,luck)
         task.delay(.18,function() F.sound("coin",.05,1.3) end)
     end
 end
--- Playtest stage 6: one stacking Speed tally above the runner instead of a new popup every second.
--- Each gain adds to the total and pulses it; the colour climbs with the treadmill level; it fades
--- out once training pauses.
-local tally={total="0",last=0,id=0}
+local tally={id=0}
 function F.setTallyHidden(hidden)
     tally.hidden=hidden
     if tally.gui and tally.gui.Parent then tally.gui.Enabled=not hidden end
@@ -1369,16 +1368,15 @@ function F.gain(amount,level)
     local char=p.Character
     local head=char and (char:FindFirstChild("Head") or char.PrimaryPart)
     if not head then return end
-    local now=os.clock()
     local g=tally.gui
-    if not g or not g.Parent or g.Adornee~=head or now-tally.last>1.8 then
+    if not g or not g.Parent or g.Adornee~=head then
         if g then g:Destroy() end
         g=Instance.new("BillboardGui")
         g.Name="SpeedTally"
         g.Enabled=not tally.hidden
         g.RootLocalizationTable=HUD.locale
         g.Adornee=head
-        g.Size=UDim2.fromOffset(200,56)
+        g.Size=UDim2.fromOffset(145,42)
         g.StudsOffset=V(0,3.4,0)
         g.AlwaysOnTop=true
         g.LightInfluence=0
@@ -1403,14 +1401,11 @@ function F.gain(amount,level)
         Instance.new("UIScale",g).Name="Pop"
         g.Parent=p:FindFirstChildOfClass("PlayerGui")
         tally.gui=g
-        tally.total="0"
     end
-    tally.total=N.add(tally.total,tostring(amount))
-    tally.last=now
     tally.id+=1
     local id=tally.id
     local label=g.Value
-    label.Text="+"..N.fmt(tally.total).." Speed"
+    label.Text="+"..N.fmt(amount)
     label.TextColor3=tallyColor(level or 1)
     label.TextTransparency=0
     label.UIStroke.Transparency=0
@@ -1420,7 +1415,9 @@ function F.gain(amount,level)
         pop.Scale=1.28
         tween(pop,.22,{Scale=1})
     end
-    task.delay(1.8,function()
+    g.StudsOffset=V(0,2.4,0)
+    tween(g,.86,{StudsOffset=V(F.reduced and 0 or (id%2-.5)*.84,F.reduced and 2.85 or 4.7,0)})
+    task.delay(.54,function()
         if tally.id~=id or not g.Parent then return end
         tween(label,.35,{TextTransparency=1})
         tween(label.UIStroke,.35,{Transparency=1})
@@ -1536,6 +1533,41 @@ function F.upgrade(player,kind,slot)
                 if v.Name=="Socket" then burst(cf.Position+V(0,1.7,0),"72ff99",10) end
             end)
         end
+    end
+end
+-- Rotate the animated body around the hips without tilting the collision root.
+local function tumble(root,launch)
+    local torso=root.Parent:FindFirstChild("LowerTorso")
+    local joint=torso and torso:FindFirstChild("Root") or root:FindFirstChild("RootJoint")
+    if not joint or not (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then return end
+    local pivot=joint:IsA("Motor6D") and joint.C0 or joint.Attachment0.CFrame
+    local axis=V(launch.Z,0,-launch.X).Unit
+    local start=os.clock()
+    local last,base,conn
+    conn=game.RunService.PreSimulation:Connect(function()
+        if not joint.Parent or not root.Parent then conn:Disconnect() return end
+        local u=(os.clock()-start)/C.Fling.push
+        if joint.Transform==last then joint.Transform=base end
+        if u>=1 then conn:Disconnect() return end
+        local fall=math.clamp((u-.14)/.46,0,1)
+        local rise=math.clamp((u-.72)/.28,0,1)
+        local angle=(1.34*fall*fall*(3-2*fall)-.29*math.sin(math.min(1,u*3)*math.pi))*(1-rise*rise*(3-2*rise))
+        local localAxis=(root.CFrame*pivot):VectorToObjectSpace(axis)
+        base=joint.Transform
+        joint.Transform=CFrame.fromAxisAngle(localAxis,angle)*base
+        last=joint.Transform
+    end)
+end
+function F.strike(root,localHit,launch)
+    if not F.reduced and typeof(launch)=="Vector3" then tumble(root,launch) end
+    if localHit then
+        F.sound("impact",.44,.88)
+        F.sound("whoosh",.21,1.14)
+        punch(5,.055,.26)
+        shake(.24,.12)
+    end
+    if localHit or (workspace.CurrentCamera.CFrame.Position-root.Position).Magnitude<105 then
+        burst(root.Position,"ffcf49",14)
     end
 end
 function F.alert(zone,caught)
@@ -1910,7 +1942,12 @@ local function register(m,retry)
     if not spec then return end
     local rarity=spec[4]
     local info=m:FindFirstChild("Marker") and m.Marker:FindFirstChild("Info")
-    if info and rarity~=C.Rift.tier then K.rarity(info.Title,rarity) end
+    if info and rarity==C.Rift.tier then
+        local badge=info:FindFirstChild("RiftOdds")
+        if badge then K.rarity(badge,rarity,true) end
+    elseif info then
+        K.rarity(info.Title,rarity)
+    end
     local ticket={}
     registering[m]=ticket
     local ok,err=pcall(Models.attach,m,true)
@@ -1928,6 +1965,18 @@ local function register(m,retry)
     end
     registering[m]=nil
     Models.dress(m)
+    if m.Parent==W.Residents then
+        -- Local mesh and rig parts are added after the server bounds replicate.
+        for _,part in m:GetDescendants() do
+            if part:IsA("BasePart") then
+                part.CanCollide=false
+                part.CanTouch=false
+                part.CanQuery=false
+            end
+        end
+        local pos=Style.sample(m,workspace:GetServerTimeNow())
+        m:PivotTo(CF(pos)*m:GetPivot().Rotation)
+    end
     local initial=m:GetPivot()
     local fresh=m.Parent==W.Hatchlings and m:GetAttribute("Fresh")
     local left=fresh and (m:GetAttribute("Locked") or 0)-workspace:GetServerTimeNow() or 0
@@ -1960,6 +2009,11 @@ local function register(m,retry)
         TS:Create(glow,TweenInfo.new(.3,Enum.EasingStyle.Sine),target):Play()
         if not existing then Debris:AddItem(glow,.35) end
         FX.flash(initial.Position,math.min(15,radius*1.35),tint)
+        task.delay(.17,function()
+            if m.Parent and not F.reduced then
+                FX.revealStars(initial.Position+V(0,pose.height*.65,0),math.min(12,radius*1.3),tint,7)
+            end
+        end)
         FX.ring(initial.Position,math.min(14,radius*1.25),tint,.62)
     end
 end
@@ -2108,7 +2162,7 @@ local function sampleGuardian(m,cf,moving,now,dt)
         table.insert(samples,{now,cf})
         g.last=cf
     end
-    local drawTime=now-.085
+    local drawTime=now-(m:GetAttribute("State")=="Attack" and 0 or .085)
     while #samples>2 and samples[2][1]<=drawTime do table.remove(samples,1) end
     local a,b=samples[1],samples[2]
     local target=a[2]
@@ -2845,8 +2899,10 @@ local function fossil(m)
     if luck and luck>=25 then
         local number=C.luckMultiplier(luck)
         local _,value,word=luckRow(info,number,0,.285)
-        FX.luckTag(value)
-        FX.luckTag(word)
+        value.TextColor3=hex("ffffff")
+        word.TextColor3=value.TextColor3
+        value.Parent.Size=UDim2.fromScale(1,.34)
+        value.Parent.Position=UDim2.fromScale(0,-.055)
         info.MaxDistance=140
     end
     K.rarity(info.Detail,C.eggTier(kind,m:GetAttribute("EggSize")),true)
@@ -2959,9 +3015,19 @@ function F.step(dt)
         end
     end
     for _,player in Players:GetPlayers() do updateActor(player,now,dt) end
+    local serverNow=workspace:GetServerTimeNow()
     for m,pose in poses do
         if not m.Parent then poses[m]=nil continue end
-        if (workspace.CurrentCamera.CFrame.Position-pose.base.Position).Magnitude>100 then
+        local resident=m.Parent==W.Residents
+        if resident then
+            -- Keep distant walkers moving at low cost. A home can be across the lawn
+            -- from the current path, so it cannot be the animation cutoff.
+            if (camera.CFrame.Position-(pose.at or pose.base.Position)).Magnitude>100 then
+                if now<(pose.nextFar or 0) then continue end
+                pose.nextFar=now+.1
+            end
+            pose.at,pose.speed=Style.sample(m,serverNow)
+        elseif (camera.CFrame.Position-pose.base.Position).Magnitude>100 then
             if pose.hatch and now-pose.start>C.HatchLock then pose.hatch,pose.light,pose.rays=false,nil,nil end
             continue
         end
@@ -2975,7 +3041,7 @@ function F.step(dt)
         local age=now-pose.start
         local id=m:GetAttribute("Animal")
         if C.Rift.pets[id] and m:GetAttribute("RigReady") then
-            local at,speed=Style.sample(m,workspace:GetServerTimeNow())
+            local at,speed=pose.at,pose.speed or 0
             at=at or pose.base.Position
             local dir=(m:GetAttribute("Look") or at)-at
             local yaw=pose.angle or math.pi
@@ -2984,11 +3050,6 @@ function F.step(dt)
                 yaw+=math.atan2(math.sin(delta),math.cos(delta))*(1-math.exp(-7*dt))
             end
             pose.angle=yaw
-            local center=m:GetAttribute("RiftCenter")
-            if center then
-                local pad=m:GetAttribute("RiftPad")
-                at=V(math.clamp(at.X,center.X-33+pad,center.X+33-pad),at.Y,math.clamp(at.Z,center.Z-28+pad,center.Z+28-pad))
-            end
             m:PivotTo(CF(at)*A(0,yaw,0))
             Rig.pose(m,speed>.1 and "Walk" or "Idle",age,F.reduced)
             continue
@@ -3029,9 +3090,9 @@ function F.step(dt)
         elseif not pose.finished then m:ScaleTo(pose.scale) pose.finished=true end
         local center=pose.base
         local step=0
-        if m:GetAttribute("Home") then
-            local clock=workspace:GetServerTimeNow()
-            local at,speed=Style.sample(m,clock)
+        if resident then
+            local clock=serverNow
+            local at,speed=pose.at,pose.speed
             local dir=(m:GetAttribute("Look") or at)-at
             if Vector2.new(dir.X,dir.Z).Magnitude>.05 then
                 local aim=math.atan2(dir.X,dir.Z)
@@ -3113,7 +3174,7 @@ function F.step(dt)
             retireGuardian(m)
             m:PivotTo(cf)
         end
-        if range<325 and m:GetAttribute("Sculpture") and not m:GetAttribute("Rendering") then
+        if range<385 and m:GetAttribute("Sculpture") and not m:GetAttribute("Rendering") then
             m:PivotTo(cf)
             m:SetAttribute("Rendering",true)
             task.defer(function()
@@ -3129,6 +3190,9 @@ function F.step(dt)
                 end
             end)
         end
+        local marker=m:FindFirstChild("Marker")
+        local tag=marker and marker:FindFirstChild("Info")
+        if tag then tag.Enabled=Models.visible(m) end
         if distant and not pursuit[m] and not m:GetAttribute("Rendering") then continue end
         -- Throttle distant patrol poses only. Active chases remain per-frame.
         local poseDt=dt
@@ -3139,7 +3203,6 @@ function F.step(dt)
         distantTicks[m]=nil
         local alert=math.max(0,(guards[tonumber(m.Name)] or 0)-now)
         local moving=state=="Patrol" or state=="Chase" or state=="Return" or state=="Recovery"
-        local tag=m:FindFirstChild("Marker") and m.Marker:FindFirstChild("Info")
         if tag then
             dressDifficulty(m,tag)
             local beat=tag.Detail:FindFirstChild("Beat")

@@ -25,7 +25,7 @@ Add a compact Odds button or sign beside the incubator. The interface must displ
 
 - Available hatch capsules.
 - Initial free opening progress (0/3).
-- Regular capsule delivery progress (0/10) after the free opening.
+- Regular capsule delivery progress (0/8) after the free opening.
 - Free opening availability.
 - Every reward's actual numerical probability.
 
@@ -39,7 +39,7 @@ Use the existing UI style, mobile-friendly controls and English source text comp
 - Display initial delivery progress from 0/3 to 3/3.
 - Once both requirements are completed, display a notification: "Your free Rift Egg is ready!" and provide a clear visual guide toward the incubator.
 - Do not interrupt or modify the existing main tutorial.
-- After the free opening is used, every 10 qualifying successful deliveries earn one stackable hatch capsule.
+- After the free opening is used, every 8 qualifying successful deliveries earn one stackable hatch capsule.
 - Only deliveries from the highest biome currently accessible based on the player's Speed qualify toward regular hatch capsules.
 - Recalculate eligibility immediately when the next biome unlocks.
 - Each newly rescued animal counts exactly once upon its first successful delivery.

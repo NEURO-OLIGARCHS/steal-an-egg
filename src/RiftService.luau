@@ -10,7 +10,14 @@ function Service.init(d)
     if not d.Rift then
         d.Rift={initial=math.min(3,d.Rescues or 0),used=false,progress=0,caps={},items={},serial=0,boostEnd=0}
     end
-    return d.Rift
+    local r=d.Rift
+    -- Older profiles can be at 8/10 or 9/10. Bank the capsule once and retain the excess.
+    if r.used and r.progress>=R.deliveries then
+        local key=tostring(C.highest(d.Speed))
+        r.caps[key]=(r.caps[key] or 0)+math.floor(r.progress/R.deliveries)
+        r.progress%=R.deliveries
+    end
+    return r
 end
 
 function Service.unlock(d)
@@ -30,10 +37,10 @@ function Service.deliver(d,info)
         r.initial=math.min(3,r.initial+1)
     elseif info.zone==C.highest(d.Speed) then
         r.progress+=1
-        if r.progress==10 then
+        if r.progress>=R.deliveries then
             local key=tostring(info.zone)
             r.caps[key]=(r.caps[key] or 0)+1
-            r.progress=0
+            r.progress-=R.deliveries
             return true
         end
     end
@@ -116,18 +123,57 @@ function Service.apply(d,serial,request)
     return a
 end
 
--- Pick one equipped dragon. The origin in slot 9 is never rewritten.
+-- Slot 9 is immutable. Give slot 10 to the equipped dragon with the largest income gain.
+local function rates(a,zone)
+    if a[1]~=R.dragon then return C.rate(a) end
+    local copy=table.clone(a)
+    copy[10]=nil
+    local fixed=C.rate(copy)
+    copy[10]=zone
+    return fixed,C.rate(copy)
+end
 function Service.scale(d)
-    local active
+    local active,gain,zone=nil,"0",C.highest(d.Speed)
     for _,list in {d.Animals,d.Bag} do
         for _,a in list do
-            if a[1]==R.dragon then
-                a[10]=nil
-                if list==d.Animals and not active then active=a end
+            if a[1]~=R.dragon then continue end
+            a[10]=nil
+            if list==d.Animals then
+                local fixed,scaled=rates(a,zone)
+                local delta=N.sub(scaled,fixed)
+                if not active or N.less(gain,delta) then active,gain=a,delta end
             end
         end
     end
-    if active then active[10]=C.highest(d.Speed) end
+    if active then active[10]=zone end
+end
+
+-- Start with the best fixed rates. At most one boosted dragon can displace the last slot.
+function Service.best(d,slots)
+    local all,zone={},C.highest(d.Speed)
+    for _,list in {d.Animals,d.Bag} do
+        for _,a in list do
+            local rate,scaled=rates(a,zone)
+            table.insert(all,{a=a,rate=rate,scaled=scaled,order=#all+1})
+        end
+    end
+    table.sort(all,function(x,y)
+        if x.rate==y.rate then return x.order<y.order end
+        return N.less(y.rate,x.rate)
+    end)
+    local chosen,gain,extra={},"0",nil
+    for i,row in all do
+        if i<=slots then chosen[row.a]=true end
+        if row.scaled then
+            local cost=all[math.min(i,slots)].rate
+            if N.less(N.add(cost,gain),row.scaled) then
+                gain=N.sub(row.scaled,cost)
+                extra=i>slots and row.a or nil
+            end
+        end
+    end
+    if extra then chosen[all[slots].a]=nil chosen[extra]=true end
+    return chosen
 end
 
 function Service.income(d,event,now)

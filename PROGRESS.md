@@ -1,12 +1,60 @@
 # Progress
 
-## Rift Incubator Stage 1 — visual approval pending
+## Egg caption centering and lucky drops
 
-Revised the tall violet tear and faceted egg beside Trail Shop. Four rebuilt Blender rigs in 3d_models/Rift replace the earlier drafts. Rift Turtle remains approved and unchanged. Preserve the developer-selected [lineup lighting](tools/Rift/Lineup.luau) for future Rift presentation. Checked articulated flight, the stationary eclipse with flowing currents, cosmetic breath and reduced effects. Verified mirrors, removed Play fixtures and saved locally. See [RIFT_PROGRESS.md](RIFT_PROGRESS.md) for images, tests and remaining approval. No Stage 2 work.
+Egg captions follow the projected center of the shell. Lucky rolls transfer low-income tickets to the third-highest distinct income in larger pools or second-highest in smaller pools. Transfer completes at x24. Normal size upgrades to at least Big by x24 outside Jungle and x50 in Jungle. No changes to x1, luck frequency, Giant or mutation tickets. Repeat mitigation preserves income and tier above x4.
 
-Studio F4 now previews the five Rift pets locally through Pet species. Verified all five animated models using field submission, replacement, clear and the unchanged server fallback for unknown species. No reward registration or profile changes. Stopped Play and saved locally.
+Checked visible captions from three angles and 1,000 x24 draws per active pool and size in all 12 zones. Jungle minimum 15/s. BalanceCheck passed in Edit and Play. Median first drill 29 s and Oasis 123 s unchanged. Two runtime mirrors verified and saved locally. Visual approval pending.
 
-Rift preview size revision pending developer review. Applied 3.5x to Dragon, 3x to Leviathan and Gorilla, 2x to Fox and Turtle before existing size traits. Matte animated moon surface uses the existing mesh. Tested each default preview on a ranch lawn in Studio. No gameplay or economy changes.
+## Guardian drop anti-abuse
+
+The three-second timer blocks voluntary drops on every pickup. Removed pickup immunity and the visual standoff, including for the tutorial. The first chase speed multiplier remains 0.8. Voluntary drops preserve pursuit speed on the animal for immediate recovery or handoff. No new alert on re-pick. Forced drops retain their separate pickup lock.
+
+Studio verified all 12 in-range contacts, BalanceCheck and a live drop sequence. Drop requests at 0.2 and 2.76 seconds failed, 3.08 succeeded. Re-pick resumed Chase and blocked the next early drop. Four mirrors verified and saved locally. Multiplayer handoff untested.
+
+## Guardian strike and launch
+
+Shortened contact to 100 ms after a valid swept catch. Protected carriers see extra visual separation. Chase steering, speed, reach and grace deadlines are unchanged. Game Feel 02 at 85 s guided the ballistic launch, gold streak, body tilt and sliding landing. Studio server simulations passed all twelve zones. Live Jungle hit arrived 116 ms after the attack began, rose 9.1 studs and moved 76 studs along the route. Upright again by 0.9 s. Six mirrors verified, saved locally. Visual approval and multiplayer checks pending.
+
+## Guardian contact, Rift cadence and Obsidian
+
+Implemented locally. Guardian attack markers trigger drop, impact and launch before direct return. Staggered drill baking and bounded mesh retries reduce contention. Added camera clearance, per-second Speed and individual gain popups, Equip Best availability, transparent luck signage and two hatch star bursts. Rift uses 8 qualifying deliveries after the unchanged 3-delivery tutorial opening. Existing 8/10 and 9/10 credit banks one capsule and retains any excess. Presentation takes 1.16–1.62 s. Fuse Machine remains a proposal.
+
+[Obsidian](reviews/Eggs/Obsidian.jpg) (27) alternates with Caldera at startup. Cinder Crab (153), Ember Hare (154) and Obsidian Moth (155) preserve the 89.1/9.5/1.4 tier split. Weighted base income at 1x is 495.77T vs 492.2T for Caldera. The 3Qa peak is unchanged. Factory Mech Titan now earns 3.6M/s vs Robo Rex 1.62M/s, verified over 96 matching size/mutation pairs.
+
+Studio checks passed for BalanceCheck, Rift migration and 5,000 tickets, all 12 guardian rigs and simulated returns, one live Jungle catch (268 ms), camera floor clamp, individual gains, Equip Best toggle, three Rift timings, egg batches, both Obsidian sizes, drilling, hatch and respawn. Cold restart showed no further mesh budget warnings. Physical mobile and multiplayer remain unverified. Visual approval pending.
+
+64 paired BalanceCheck routes per threshold with immediate free opening on rescue three, independent reward tickets, auto-equipped pets and timed boosts. Excludes item use, dragon rescaling and Rift Index payouts. Median first drill 29 s and Oasis 119 s at both thresholds. First repeat 443 to 380 s, active route 24,849 to 24,571.5 s. These are estimates, not player telemetry.
+
+## Ranch movement fixes
+
+Walks can cross. Only destinations reserve space. Unchanged residents keep their live paths across roster edits and mutation rebuilds retain the current leg. Distant residents use throttled sampling instead of freezing at their home cutoff. Pet geometry is excluded from runner sweeps. Movement validation runs independently of roaming. Invalid falls from the lawn recover to the last validated grounded lawn position when available.
+
+Studio checks: 80 stacked groups, near/far camera, removal during a walk, simulated lawn fall and a round trip to the biome entrance at speed 40 carrying a pet. No rollback observed. The reported unexpected return to the first biome was not reproduced. Pending player confirmation.
+
+## Ranch showcase and Rift captions
+
+[Display](reviews/Rift/RanchTrophy.jpg) and [resident labels](reviews/Rift/RanchBadge.jpg) implemented locally, pending review. Rift and Secret rank first, then Guardian and Event, then ordinary pets. Recorded rarity breaks ties within each group. Restored lower-priority legacy records from existing inventory and exclusive discoveries. No roll or income changes. Verified all five animated badges, six nonblocking stands, display changes and retention, 5,000 tickets and 1,152 rate cases. A short desktop sample near the dragon ran at 60 FPS. Physical mobile and multiplayer verification remain open.
+
+## Resident walks and earnings feedback
+
+Manual and saved homes stay intact. Residents walk from their current positions and choose spaced destinations, including exits from stacked placements. A single reusable green +$ label cycles through nearby visible owned pets on cash increases, using one second of income including the active multiplier. No payout changes.
+
+Local Studio simulations: 80 center/corner runs with 5 or 12 pets, no coincident positions at 30 seconds. Verified normal and doubled text and cleanup in Play. Large silhouettes can still intersect in transit. Awaiting review.
+
+## Rift Incubator rewards refresh
+
+Implemented locally, awaiting review. One rewards screen, spray icons, inventory shortcut, rate details, single Rewards plaque, delivery meter and ready lighting. Christmas takes 1% per egg within the unchanged 25% random pool. Cash boosts stack in 120-second increments. No changes to opening sequences or capsule provenance.
+
+Verified in Studio on desktop and iPhone 17 Pro landscape. Synthetic server checks covered all 5,000 tickets, 1,152 rate combinations, boost stacking, progress and capsule origins across biome changes and profile reloads. No publishing.
+
+## Rift Incubator Stage 3
+
+Cinematic openings implemented locally and ready for review. [Stage 3 results](RIFT_PROGRESS.md) cover the five pets, mutation and boost reveals, recovery, mobile simulation and remaining live checks. No balance changes or publishing.
+
+## Rift Incubator Stage 2
+
+Stage 1 approved. Stage 2 implemented and tested locally, awaiting review. Server-bound openings, the five Rift pets, Index claims, inventory and mutation confirmation are live in the local place. [Rift progress](RIFT_PROGRESS.md) includes screenshots, Studio checks and the 64-route comparison. Modeled active progression fell from 7.54 to 6.69 hours with immediate reinvestment. Multipliers unchanged. No publishing.
 
 ## Bonus Index rewards
 

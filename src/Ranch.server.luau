@@ -27,7 +27,7 @@ local random=Random.new()
 local Roll=require(script.Parent.HatchRoll)
 -- Roll once at spawn. Keep ordinary rolls private until the shell breaks.
 local rolls={}
-local director,watch
+local director
 local function seed(m)
     local luck=Roll.luck(random,m:GetAttribute("Zone"))
     rolls[m]=luck
@@ -36,7 +36,7 @@ end
 -- Rotate the first design on each server so the odd slot is unbiased.
 local rotation={}
 for zone,z in C.Zones do
-    if z.id=="valley" or z.id=="factory" then rotation[zone]=random:NextInteger(1,#z.nodes) end
+    if z.id=="valley" or z.id=="factory" or z.id=="volcano" then rotation[zone]=random:NextInteger(1,#z.nodes) end
 end
 local junglePoints={}
 local mawSlot=false
@@ -135,6 +135,12 @@ local function stats(p,state)
     local d=state.profile.data
     if N.less(d.Peak,d.Cash) then d.Peak=d.Cash end
     Rift.scale(d)
+    local chosen=Rift.best(d,C.RanchSlots[d.Ranch])
+    local improve=false
+    for _,a in d.Bag do
+        if chosen[a] then improve=true break end
+    end
+    p:SetAttribute("CanEquipBest",improve)
     state.income=Rift.income(d,director and director.income,os.time())
     for i,a in d.Animals do
         if a[1]==C.Rift.dragon and state.models[i] then
@@ -230,7 +236,24 @@ local function animal(a,pos,height,loosePet)
     if rift then
         gui.Size=UDim2.fromOffset(238,66)
         gui.Title.Size=UDim2.fromScale(1,.32)
-        gui.Title.Text=a[1]==C.Rift.dragon and "☾  ECLIPSE DRAGON  ☽" or spec[2]
+        gui.Title.Text=a[1]==C.Rift.dragon and "ECLIPSE DRAGON" or spec[2]
+        if a[1]==C.Rift.dragon then
+            gui.Title.UIStroke.Color=hex("64169c")
+            for _,x in {.08,.92} do
+                local moon=Instance.new("Frame")
+                moon.Name="Eclipse"
+                moon.AnchorPoint=Vector2.one*.5
+                moon.Position=UDim2.fromScale(x,.16)
+                moon.Size=UDim2.fromOffset(13,13)
+                moon.BackgroundColor3=hex("100720")
+                moon.BorderSizePixel=0
+                Instance.new("UICorner",moon).CornerRadius=UDim.new(1,0)
+                local rim=Instance.new("UIStroke",moon)
+                rim.Thickness=2
+                rim.Color=hex("eb9aff")
+                moon.Parent=gui
+            end
+        end
         gui.Title.TextColor3=hex(a[1]==C.Rift.dragon and "ffe596" or "ffffff")
         local badge=gui.Title:Clone()
         badge.Name="RiftOdds"
@@ -252,23 +275,35 @@ local function exhibit(state)
     local a=best.a
     Showcase.set(state.pen,{id=a[1],variant=a[2],title=C.Animals[a[1]][2],tier=C.Animals[a[1]][4],odds=best.odds})
 end
-local function consider(state,a)
-    local d=state.profile.data
-    local odds=Roll.oddsOf(a)
-    if d.Best and d.Best.odds>=odds then return end
-    d.Best={odds=math.floor(odds),a={a[1],a[2],a[3] or 2}}
-    return true
-end
-local function placeAnimal(state,i)
+local function placeAnimal(state,i,previous)
     local a=state.profile.data.Animals[i]
     local m=animal(a,Style.position(state.pen,state.profile.data.Animals,i),(3.2+C.petGrade(C.Animals[a[1]][4])*.28)*C.PetScale)
     m:PivotTo(m:GetPivot()*CFrame.Angles(0,math.pi,0))
     if C.Rift.pets[a[1]] then
-        m:SetAttribute("RiftCenter",state.pen.Lawn.Position)
-        m:SetAttribute("RiftPad",math.min(27,m.Bounds.Size.Y*C.Animals[a[1]][6]*1.05))
+        local center=state.pen.Lawn.Position
+        local pad=math.min(27,m.Bounds.Size.Y*C.Animals[a[1]][6]*1.05)
+        local cf=m:GetPivot()
+        local x=math.clamp(cf.X,center.X-33+pad,center.X+33-pad)
+        local z=math.clamp(cf.Z,center.Z-28+pad,center.Z+28-pad)
+        m:PivotTo(cf+V(x-cf.X,0,z-cf.Z))
+        m:SetAttribute("RiftPad",pad)
+    end
+    for _,part in m:GetDescendants() do
+        if part:IsA("BasePart") then
+            part.CanCollide=false
+            part.CanTouch=false
+            part.CanQuery=false
+        end
     end
     m:SetAttribute("Owner",state.profile.key)
     m:SetAttribute("Home",m:GetPivot().Position)
+    if previous then
+        -- Mutation rebuilds the art, but the same animal keeps walking its current leg.
+        for _,name in {"From","To","Depart","Span","Look","RestUntil","Greet"} do
+            m:SetAttribute(name,previous:GetAttribute(name))
+        end
+        previous:Destroy()
+    end
     m.Name=state.slot.."_"..i
     m.Parent=residents
     state.models[i]=m
@@ -304,7 +339,7 @@ local function home(p,state)
     if not root then return end
     clearCarry(p,state)
     -- The first character starts just inside the plaza, facing the first egg.
-    local first=state.profile.data.FirstSpawnPending
+    local first=state.profile.data.FirstSpawnPending and not state.homeCharacter and not state.last
     state.profile.data.FirstSpawnPending=nil
     state.homeCharacter=p.Character
     local spawnAt=first and V(0,3.4,8) or state.pen.Gate.Position+V(0,3.4,-9)
@@ -312,6 +347,7 @@ local function home(p,state)
     root.AssemblyLinearVelocity=Vector3.zero
     root.AssemblyAngularVelocity=Vector3.zero
     state.outside=nil
+    state.lawnSafe=nil
     state.knockUntil=nil
     root:SetAttribute("KnockUntil",nil)
     setRoute(p,state,h,false)
@@ -344,8 +380,7 @@ local function join(p)
         end
     end
     p:SetAttribute("EventOrigins",Http:JSONEncode(d.EventOrigins))
-    -- Profiles from before the winter update get their exhibit from what they still own.
-    if not d.Best then for _,list in {d.Animals,d.Bag} do for _,a in list do consider(state,a) end end end
+    Showcase.restore(d)
     if d.Title>0 and not Achievements.check(d.Title,d.Feats,d) then d.Title=0 end
     appearance(state)
     exhibit(state)
@@ -396,7 +431,7 @@ task.spawn(function()
         end
     end
 end)
--- extra: regrab (no new protection), private (only this player, for its whole life), life in seconds.
+-- extra: pursuitSpeed (voluntary drops only), private (only this player, for its whole life), life in seconds.
 local function spawnAnimal(a,pos,zone,owner,finder,lock,extra)
     local height=(3.4+C.petGrade(C.Animals[a[1]][4])*.34)*C.PetScale
     local m=animal(a,pos,height,true)
@@ -404,7 +439,7 @@ local function spawnAnimal(a,pos,zone,owner,finder,lock,extra)
     local lifetime=(extra and extra.life or C.Lifetime)+(finder and lock or 0)
     local info={animal=a,zone=zone,untilTime=now+lifetime,pos=pos,owner=owner or finder,release=now+(owner and (lock or 0)+C.Reserve or (lock or 0)+C.FinderReserve),lock=now+(lock or 0)}
     if extra then
-        info.regrab=extra.regrab
+        info.pursuitSpeed=extra.pursuitSpeed
         info.testSpawn=extra.testSpawn
         info.private=extra.private
         if extra.private then info.owner=extra.private info.release=info.untilTime end
@@ -554,13 +589,11 @@ local function pick(p,s,root,m)
     m:Destroy()
     s.carry=info.animal
     s.carryAt=clock()
-    s.carryInfo={untilTime=info.untilTime,private=info.private,zone=info.zone,testSpawn=info.testSpawn}
+    s.carryInfo={pursuitSpeed=info.pursuitSpeed,untilTime=info.untilTime,private=info.private,zone=info.zone,testSpawn=info.testSpawn}
     if info.testSpawn and root.Position.Z>=0 then
         return secure(p,s)
     end
     s.zone=info.zone
-    local novice=info.zone==1 and s.profile.data.Rescues==0 and s.profile.data.Tutorial<=steps
-    s.deadline=clock()+(novice and C.Tutorial.grace or info.regrab and C.Regrace or C.Grace)
     p:SetAttribute("CarryAt",s.carryAt)
     p:SetAttribute("CarrySize",info.animal[3])
     p:SetAttribute("Variant",info.animal[2])
@@ -598,7 +631,7 @@ function secure(p,s)
     if C.sizeRank(a[3])>=5 then count("giants") end
     if a[3]==8 then count("extra") end
     if tier==C.SecretTier then count("secrets") elseif tier==C.GuardianTier then count("guardians") end
-    if consider(s,a) then exhibit(s) end
+    if Showcase.consider(s.profile.data,a) then exhibit(s) end
     selectSlot(p,s,#d.Bag)
     stats(p,s)
     signal:FireClient(p,"Secured",a[1],isNew)
@@ -619,7 +652,6 @@ local function deposit(p,s,root,index,spot)
     end
     if not valid then notify(p,"Choose an open spot on your ranch","pop") return end
     local a=table.remove(d.Bag,index)
-    roaming.makeRoom(s,x,z,a,clock())
     a[6],a[7]=x,z
     table.insert(d.Animals,a)
     placeAnimal(s,#d.Animals)
@@ -629,6 +661,8 @@ local function deposit(p,s,root,index,spot)
 end
 local function manage(p,s,action,index,replace)
     local d=s.profile.data
+    local previous={}
+    for i,a in d.Animals do previous[a]=s.models[i] end
     local message="Ranch updated"
     if action=="Equip" then
         local a=d.Bag[index]
@@ -646,16 +680,8 @@ local function manage(p,s,action,index,replace)
             table.insert(d.Animals,table.remove(d.Bag,index))
         end
     elseif action=="Best" then
-        local all={}
-        for _,list in {d.Animals,d.Bag} do
-            for _,a in list do table.insert(all,{a=a,rate=C.rate(a),order=#all+1}) end
-        end
-        table.sort(all,function(x,y)
-            if x.rate==y.rate then return x.order<y.order end
-            return N.less(y.rate,x.rate)
-        end)
-        local chosen={}
-        for i=1,math.min(#all,C.RanchSlots[d.Ranch]) do chosen[all[i].a]=true end
+        if not p:GetAttribute("CanEquipBest") then return end
+        local chosen=Rift.best(d,C.RanchSlots[d.Ranch])
         local residents,bag={},{}
         for _,list in {d.Animals,d.Bag} do
             for _,a in list do
@@ -695,9 +721,19 @@ local function manage(p,s,action,index,replace)
             table.insert(d.Bag,table.remove(d.Animals,index))
         else return end
     end
-    for _,m in s.models do m:Destroy() end
+    -- Keep live paths and rigs for every resident that stayed on the lawn.
     table.clear(s.models)
-    for i in d.Animals do placeAnimal(s,i) end
+    for i,a in d.Animals do
+        local m=previous[a]
+        if m then
+            previous[a]=nil
+            m.Name=s.slot.."_"..i
+            s.models[i]=m
+        else
+            placeAnimal(s,i)
+        end
+    end
+    for _,m in previous do m:Destroy() end
     selectSlot(p,s,0)
     stats(p,s)
     notify(p,message,"coin")
@@ -725,6 +761,7 @@ local function claim(p,s,id)
     end
     signal:FireClient(p,"Upgrade",p,"Collection",s.slot)
     stats(p,s)
+    if reward.zone=="rift" then checkpoint(s) end
     notify(p,"Collection  +$"..N.fmt(reward.cash)..(reward.speed and "  +"..N.fmt(reward.speed).." Speed" or ""),"upgrade")
 end
 local limits={Drill=#C.Drills,Trail=#C.Trails,Mill=#C.Economy,Ranch=#C.RanchSlots}
@@ -824,30 +861,36 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
             checkpoint(s)
             if result.kind=="pet" then
                 p:SetAttribute("EventOrigins",Http:JSONEncode(d.EventOrigins))
-                if consider(s,d.Bag[#d.Bag]) then exhibit(s) end
+                if Showcase.consider(s.profile.data,d.Bag[#d.Bag]) then exhibit(s) end
             end
             stats(p,s)
             signal:FireClient(p,"RiftResult",result)
+            local timing=C.Rift.timing(result)
+            signal:FireAllClients("RiftPulse",p,timing.impact)
+            if result.kind=="pet" and result.id>=151 then
+                local name,id=p.DisplayName,result.id
+                task.delay(timing.reveal,function() signal:FireAllClients("RiftDiscovery",name,id) end)
+            end
         elseif action=="RiftConfirm" then
             local a=Rift.target(d,arg,option)
             if not a then return reject() end
             local token=Http:GenerateGUID(false)
-            s.confirm={animal=a,request=option,token=token,expires=clock()+60}
+            s.confirm={animal=a,request=option,token=token,expires=clock()+60,revision=revision,serial=arg}
             local after=table.clone(a)
             after[2]=option.mutation
             signal:FireClient(p,"RiftQuote",token,{old=C.rate(a),new=C.rate(after),revision=revision,serial=arg,
                 mutation=option.mutation,index=option.index,owned=option.owned})
         else
             local q=s.confirm
-            if not q or q.token~=option or clock()>q.expires or Rift.target(d,arg,q.request)~=q.animal then return reject() end
+            if not q or q.token~=option or q.revision~=revision or q.serial~=arg or clock()>q.expires
+                or Rift.target(d,arg,q.request)~=q.animal then return reject() end
             s.confirm=nil
             local a=Rift.apply(d,arg,q.request)
             if not a then return reject() end
             checkpoint(s)
             if q.request.owned then
                 local index=q.request.index
-                s.models[index]:Destroy()
-                placeAnimal(s,index)
+                placeAnimal(s,index,s.models[index])
             elseif s.selected==q.request.index then selectSlot(p,s,s.selected) end
             stats(p,s)
             signal:FireClient(p,"RiftApplied",C.Mutations[a[2]][1])
@@ -858,12 +901,11 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
     if action=="Pick" and typeof(arg)=="Instance" then pick(p,s,root,arg) return end
     if action=="Drop" then
         local info=s.carryInfo
-        if not s.carry or not info or not s.zone or root.Position.Z>=-3 or clock()-s.carryAt<C.DropDelay then return end
+        if not s.carry or not info or info.struck or not s.zone or root.Position.Z>=-3 or clock()-s.carryAt<C.DropDelay then return end
         if clock()<(s.knockUntil or 0) or root.Position.Y>C.floorY(root.Position.Z)+9 then return end
         local spot=footing(root.Position)
-        local m=spawnAnimal(s.carry,spot,s.zone,p,nil,nil,{regrab=true,private=info.private,testSpawn=info.testSpawn,
+        spawnAnimal(s.carry,spot,s.zone,p,nil,nil,{pursuitSpeed=info.pursuitSpeed or 0,private=info.private,testSpawn=info.testSpawn,
             life=math.clamp(info.untilTime-clock(),12,C.Lifetime)})
-        watch(s.zone,m,spot,clock())
         clearCarry(p,s)
         -- Keep the rescue step. The client can guide recovery without rewinding progress.
         stats(p,s)
@@ -948,26 +990,23 @@ signal.OnServerEvent:Connect(function(p,action,arg,revision,option)
 end)
 local function capture(p,s,i,z,now,from)
     local root=character(p)
-    -- The animal stays where it was knocked loose. The guardian circles it for a while and a second
-    -- pickup has almost no protection, so catches cannot be chained towards the red line.
     local spot=footing(root.Position)
-    local model=spawnAnimal(s.carry,spot,i,p,nil,C.Chase.catchLock,{regrab=true,private=s.carryInfo and s.carryInfo.private})
+    spawnAnimal(s.carry,spot,s.carryInfo.zone,p,nil,C.Chase.catchLock,
+        {private=s.carryInfo.private,testSpawn=s.carryInfo.testSpawn})
     clearCarry(p,s)
 
     s.knockUntil=now+C.Fling.flight
     root:SetAttribute("KnockUntil",s.knockUntil)
-    -- Immediate knockback: the runner's own client applies the launch the moment Caught arrives, so
-    -- nothing waits for a network-ownership swap or the attack clip.
+    -- The owning client applies the impulse when the strike lands.
     local away=from and (root.Position-from)*V(1,0,1) or V()
     away=away.Magnitude>.1 and away.Unit or V()
     local dir=(V(0,0,1)+V(away.X,0,0)*.35).Unit
     local launch=dir*z.kick*C.Fling.horizontal+V(0,C.Fling.lift+z.kick*C.Fling.liftPerKick,0)
     signal:FireAllClients("Caught",i,p,launch)
-    notify(p,"Caught!  Your animal is where you dropped it","whoosh")
-    return model,spot
+    notify(p,"Caught!  Your animal is where you dropped it")
 end
 local guardians
-guardians,watch=require(script.Parent.Guardians)(W,states,character,capture)
+guardians=require(script.Parent.Guardians)(W,states,character,capture)
 director=require(script.Parent.EventDirector)(W,signal,function()
     -- Golden Rush changes the income shown on the HUD.
     for p,s in states do stats(p,s) end
@@ -993,16 +1032,15 @@ walls.RespectCanCollide=true
 -- A chord between replicated samples can cut through a ramp seam even
 -- when the runner followed the surface. The volcanic walls live in Scenery.
 walls.IncludeInstances={W}
-walls.ExcludeInstances={W.Biomes.volcano.Terrain}
+walls.ExcludeInstances={W.Biomes.volcano.Terrain,residents}
 local function update(p,s,dt)
     local root,h=character(p)
     if not root then
         if s.carry then clearCarry(p,s) end
         return
     end
-    roaming.step(s,clock())
     local pos=root.Position
-    if not s.last then home(p,s) return end
+    if s.homeCharacter~=p.Character or not s.last then home(p,s) return end
     local floor=C.floorY(pos.Z)
     -- A last sample over the void is not a safe respawn point. Clear the
     -- unbanked rescue before evaluating a crossing of the finish line.
@@ -1012,7 +1050,19 @@ local function update(p,s,dt)
         -- bank it or use it for recovery. A fall below the world is definitive.
         local now=clock()
         s.outside=s.outside or now
-        if pos.Y< -6 or now-s.outside>=.4 then home(p,s) end
+        if pos.Y< -6 or now-s.outside>=.4 then
+            -- A bad physics sample on the lawn must not trigger the spawn routine.
+            if s.lawnSafe and not s.zone and not s.carry then
+                root.CFrame=root.CFrame.Rotation+s.lawnSafe
+                root.AssemblyLinearVelocity=V()
+                root.AssemblyAngularVelocity=V()
+                s.last=s.lawnSafe
+                s.outside=nil
+                s.credit=4
+            else
+                home(p,s)
+            end
+        end
         return
     end
     s.outside=nil
@@ -1034,8 +1084,14 @@ local function update(p,s,dt)
     end
     s.credit=math.min(limit*.35+6,remaining)
     s.last=pos
+    local offset=pos-s.pen.Lawn.Position
+    if math.abs(offset.X)>32 or math.abs(offset.Z)>26 then
+        s.lawnSafe=nil
+    elseif offset.Y>=2 and offset.Y<=6 and h.FloorMaterial~=Enum.Material.Air then
+        s.lawnSafe=pos
+    end
     setRoute(p,s,h,pos.Z<0)
-    if s.zone and pos.Z>=0 then secure(p,s) end
+    if s.zone and pos.Z>=0 and not s.carryInfo.struck then secure(p,s) end
     local zone=pos.Z<0 and C.zoneAt(pos.Z) or 0
     local d=s.profile.data
     if zone>(d.Feats.deepest or 0) then
@@ -1057,7 +1113,8 @@ local tickTime,bank=0,0
 Run.Heartbeat:Connect(function(dt)
     tickTime+=dt
     bank+=dt
-    if tickTime<.05 then return end
+    -- Sample only pending blows between the 20 Hz simulation ticks.
+    if tickTime<.05 then guardians(dt,clock(),true) return end
     local step=tickTime
     tickTime=0
     local now=clock()
@@ -1069,6 +1126,14 @@ Run.Heartbeat:Connect(function(dt)
         if not ok and now>=(s.faultAt or 0) then
             s.faultAt=now+10
             warn("Player update failed for "..p.Name,err)
+        end
+        -- A resident that is still loading must never stall movement validation.
+        if now>=(s.think or 0) then
+            local walked,why=pcall(roaming.step,s,now)
+            if not walked then
+                s.think=now+2
+                warn("Ranch walk failed",why)
+            end
         end
         s.profile.data.Playtime+=seconds
         local data=s.profile.data

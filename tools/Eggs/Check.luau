@@ -2,7 +2,7 @@
 local R=game.ReplicatedStorage
 local running=game.RunService:IsRunning()
 -- Glacier Heart uses the PolarisGeode template inside OreVisuals instead of a registered design.
-local templates={[17]=true}
+local templates={[17]=true,[25]=true}
 local function check(C,Egg)
     local S=running and require(R.Specimens)
     local Roll=running and require(game.ServerScriptService.HatchRoll)
@@ -10,7 +10,7 @@ local function check(C,Egg)
     local report={}
     local checked={}
     for index,zone in C.Zones do
-        if not zone.eggSizes and not Egg.designs[zone.nodes[1]] then continue end
+        if not zone.eggSizes and not Egg.designs[zone.nodes[1]] and not Egg.designs[zone.nodes[2]] then continue end
         local species={}
         local hp=0
         local large=0
@@ -103,7 +103,7 @@ local content=Instance.new("Folder",root)
 content.Name="Content"
 local ok,result=pcall(function()
     for _,m in {R.Amount,R.Balance} do m:Clone().Parent=root end
-    for _,m in {R.Content.Biomes,R.Content.Calendar,R.Content.Creatures,R.Content.EggVisuals} do
+    for _,m in {R.Content.Biomes,R.Content.Calendar,R.Content.Rift,R.Content.Creatures,R.Content.EggVisuals} do
         m:Clone().Parent=content
     end
     return check(require(root.Balance),require(content.EggVisuals))

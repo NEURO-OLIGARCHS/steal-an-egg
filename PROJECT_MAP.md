@@ -29,10 +29,13 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | Content.IndexPortraits | Static Volcanic Ascent cards from the packed sculpt geometry. Rebuild with CreaturePipeline/tools/index_portraits.py after changing the models. The selected discovered pet still uses a live 3D preview. |
 | ReplicatedStorage.HatchFX | Shared client textures, rare egg spawn and aura, rarity rays, rings, lift and landing dust |
 | ReplicatedStorage.Content.EggVisuals | Egg design registry, shared mesh bake, rocks and aura masks. Workflow and Studio checks in tools/Eggs/README.md. |
-| Content.BiomeEggs | Eggs of biomes 3 and 5 to 11 except Glacier Heart. One StringValue per design, plus a Tail for long ones. Sources: tools/Eggs/Kit.py and Biomes.py. |
+| Content.BiomeEggs | Eggs of biomes 3 and 5 to 12 except Glacier Heart and Caldera. One StringValue per design, plus a Tail for long ones. Sources: tools/Eggs/Kit.py and Biomes.py. |
 | Content.JungleEggs, OasisEggs | Biome decorations and approved StringValue exports. Preserve all children when syncing. Existing Blender scripts live in tools/Jungle and tools/Oasis. |
 | ReplicatedStorage.OreVisuals | Client ore skins and HP-driven breakup for every EggVisuals design plus 17 and 25. Ore.range sets load distances. Preserve the JadeBloom, CinderCrown and PolarisGeode model children when syncing the module. ServerStorage.OreConcepts holds the original studies. |
 | ReplicatedStorage.SakuraPractice | Local Sakura Oni plaza performance. Motion steps the four clips in Content.Rigs.SakuraOni through Rig.pose |
+| ReplicatedStorage.Content.Rift, RiftMenu | Stable IDs, reward tickets, eligibility display, opening panel, mutation quotes and world taps. Interface and RanchMenu expose collection and selection |
+| ServerScriptService.RiftService | Profile transitions, delivery credit, rolls, item replacement, income and single-dragon scaling. Ranch validates the player, range, revisions and confirmation tokens. Run tools/Rift/Checks.luau in Studio Play Server |
+| ReplicatedStorage.RiftHatch | Client-only opening stage and recovery. Content.Rift.timing drives presentation and server notifications. RiftIncubator.pulse animates the world copy |
 | ReplicatedStorage.RiftIncubator | Festive/Build creates Hub.Permanent.RiftIncubator in Edit. Motion drives the client mesh layers. Content.Rig uses Content.RiftEffects for the dragon. Studio F4 calls Content.RiftPreview for local visual inspection only. See RIFT_PROGRESS.md for Blender masters, lineup lighting and approval status |
 | ReplicatedStorage.LocustVigil | Non-interactive Locust performance opposite Sakura Oni. Motion plays the four Content.Rigs.Locust clips with Rig.pose. Blender, GLB and the standalone viewer are in 3d_models/Locust |
 | ReplicatedStorage.UiKit | Shared UI style: candy surfaces with a bottom lip, navy pills, patterned fields, rarity shimmer, counting numbers |
@@ -41,7 +44,7 @@ Open `Steal an Egg.rbxl` locally. Studio owns the scene and hosted asset links. 
 | ServerScriptService.Ranch | Authoritative loop, movement validation, fall recovery, rewards, inventory and remote handling |
 | ServerScriptService.HatchRoll, Roaming | Server luck, species, size and mutation rolls and resident paths. RanchStyle.sample shares travel positions with Motion |
 | ServerScriptService.Profiles, Rankings | Profile migration, leases, saves and global scores |
-| ServerScriptService.Guardians, Events | Patrol (biome field patrol: true, "terraces" or "lanes"), pursuit, guarding dropped animals, the scheduled ×50 and ×100 pair and entrance countdown |
+| ServerScriptService.Guardians, Events | Patrol (biome field patrol: true, "terraces" or "lanes"), pursuit, timed strikes and immediate return after drops, the scheduled ×50 and ×100 pair and entrance countdown |
 | ServerScriptService.EventDirector, Showcase | Turns deposits into special stones during events, removes seasonal decor, fills the exhibit beside each ranch |
 | ServerStorage.Treadmills | Themed treadmill skins by tier (see ASSET_CATALOG.md). RanchStyle.apply places one on each pen's invisible Mill/Belt |
 | Workspace.Expedition | Terrain, biome scenery, stalls, Standings, Fossils and Guardians. Pens/<slot> holds Lawn, Mill/Belt, RanchBoard, MillBoard and Showcase. Hub holds Permanent and Christmas, built by src/Festive/Build.luau |
